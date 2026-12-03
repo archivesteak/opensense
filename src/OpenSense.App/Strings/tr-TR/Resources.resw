@@ -250,6 +250,12 @@
     <value>Şarj cihazı takılı: {0}</value>
     <comment>Toast text: the adapter was plugged in, so operating mode {0} runs again (e.g. "Turbo").</comment>
   </data>
+  <data name="Notice_RefreshRateOnBattery" xml:space="preserve">
+    <value>Pil gücünde: {0} Hz</value>
+  </data>
+  <data name="Notice_RefreshRatePluggedIn" xml:space="preserve">
+    <value>Şarj cihazı takılı: {0} Hz</value>
+  </data>
   <data name="Notice_ModeLowBattery" xml:space="preserve">
     <value>Pil zayıf: şarj olana kadar {0}</value>
     <comment>Toast text: on AC, but the battery is too low to help the adapter, so operating mode {0} (Balanced or Quiet) runs until it charges.</comment>
@@ -770,6 +776,22 @@
     <value>Renk seçin</value>
     <comment>Tooltip.</comment>
   </data>
+  <data name="Lighting_AllZonesPill" xml:space="preserve">
+    <value>Tüm bölgeler</value>
+    <comment>Short pill button label that applies colour to all zones at once.</comment>
+  </data>
+  <data name="Lighting_Keyboard4Zone" xml:space="preserve">
+    <value>4 Bölgeli RGB Klavye</value>
+    <comment>Preview card heading for a 4-zone RGB laptop keyboard.</comment>
+  </data>
+  <data name="Lighting_ZoneSelectHint" xml:space="preserve">
+    <value>Rengini seçip özelleştirmek için doğrudan Bölge 1–4 üzerine tıklayın.</value>
+    <comment>Subtitle under the 4-zone keyboard preview explaining click-to-select.</comment>
+  </data>
+  <data name="Lighting_EffectSummary" xml:space="preserve">
+    <value>Efekt · {0}</value>
+    <comment>Status pill shown in effect mode; {0} = active effect name (e.g. Breathing).</comment>
+  </data>
   <data name="Lighting_AllZones.Text" xml:space="preserve">
     <value>Tüm bölgeler için tek renk</value>
   </data>
@@ -1136,6 +1158,12 @@
   </data>
   <data name="System_LcdOverdrive.Description" xml:space="preserve">
     <value>Dizüstü bilgisayarın yerleşik ekranı için (harici monitörler için değil): oyunlarda daha az hareket bulanıklığı için daha hızlı piksel yanıtı. En iyi, ekranın en yüksek yenileme hızında çalışır; hareketli nesnelerin arkasında hale görürseniz kapatın.</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Header" xml:space="preserve">
+    <value>Pilde 60 Hz</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Description" xml:space="preserve">
+    <value>Pil gücünde ekran yenileme hızını 60 Hz&apos;e düşürün ve prize takıldığında en yüksek hıza geri döndürün.</value>
   </data>
   <data name="System_Graphics.Text" xml:space="preserve">
     <value>Grafik</value>
@@ -1654,6 +1682,14 @@ Yanlış bir değer dizüstü bilgisayarın açılmasını engelleyebilir veya k
     <value>Şimdi yeniden başlat</value>
     <comment>Button: restart OpenSense now.</comment>
   </data>
+  <data name="Settings_Accent.Header" xml:space="preserve">
+    <value>Vurgu rengi</value>
+    <comment>Setting: accent colour preset.</comment>
+  </data>
+  <data name="Settings_Accent.Description" xml:space="preserve">
+    <value>Etkin denetimler, göstergeler ve grafikler için vurgu rengi.</value>
+    <comment>Description of the accent colour setting.</comment>
+  </data>
   <data name="Settings_Theme.Header" xml:space="preserve">
     <value>Tema</value>
     <comment>Setting: light or dark colours.</comment>
@@ -1836,20 +1872,6 @@ GPU: {1}</value>
     <value>Bunlar kapalıyken dizüstü bilgisayar varsayılan modunda kalır.</value>
     <comment>They = the operating modes.</comment>
   </data>
-  <data name="Settings_Updates.Text" xml:space="preserve">
-    <value>Güncelleştirmeler</value>
-    <comment>Section title: app updates.</comment>
-  </data>
-  <data name="Settings_CheckNow.Content" xml:space="preserve">
-    <value>Şimdi denetle</value>
-    <comment>Button: check for updates now.</comment>
-  </data>
-  <data name="Settings_AutoUpdate.Header" xml:space="preserve">
-    <value>Güncelleştirmeleri otomatik olarak denetle</value>
-  </data>
-  <data name="Settings_AutoUpdate.Description" xml:space="preserve">
-    <value>Günde bir kez, projenin GitHub sürümlerinden. İndirilenler yüklenmeden önce GitHub'ın yayımladığı SHA-256 sağlama toplamıyla karşılaştırılır.</value>
-  </data>
   <data name="Settings_Troubleshooting.Text" xml:space="preserve">
     <value>Sorun giderme</value>
     <comment>Section title.</comment>
@@ -1906,9 +1928,17 @@ GPU: {1}</value>
     <value>Yenilikler</value>
     <comment>Link to the release notes.</comment>
   </data>
-  <data name="Update_Skip.Content" xml:space="preserve">
-    <value>Bu sürümü atla</value>
-    <comment>Link.</comment>
+  <data name="Update_AvailablePill" xml:space="preserve">
+    <value>Güncelleme mevcut</value>
+    <comment>Short Dashboard notification title shown when a new CI/CD release is available.</comment>
+  </data>
+  <data name="Update_PromptStay" xml:space="preserve">
+    <value>{0} sürümünde kal</value>
+    <comment>Decline button in update confirmation dialog; {0} = current version number.</comment>
+  </data>
+  <data name="Update_PromptMessage" xml:space="preserve">
+    <value>{0} sürümünden {1} sürümüne güncellemek istiyor musunuz?</value>
+    <comment>Confirmation question when user clicks Update available; {0} = current version, {1} = new version.</comment>
   </data>
   <data name="Update_BannerTitle" xml:space="preserve">
     <value>OpenSense {0} kullanılabilir</value>
@@ -1929,35 +1959,9 @@ GPU: {1}</value>
     <value>Bu taşınabilir kopyayı değiştirip yeniden açmak için "Şimdi güncelleştir"e tıklayın.</value>
     <comment>'Update now' = Update_Install.Content.</comment>
   </data>
-  <data name="Update_Checking" xml:space="preserve">
-    <value>Güncelleştirmeler denetleniyor…</value>
-  </data>
-  <data name="Update_UpToDate" xml:space="preserve">
-    <value>Güncel. {0}</value>
-    <comment>{0} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Skipped" xml:space="preserve">
-    <value>{0} sürümü atlandı. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Available" xml:space="preserve">
-    <value>{0} sürümü kullanılabilir. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_LastChecked" xml:space="preserve">
-    <value>Son denetim: {0}.</value>
-    <comment>{0} = a date and time.</comment>
-  </data>
-  <data name="Update_NotChecked" xml:space="preserve">
-    <value>Henüz denetlenmedi.</value>
-  </data>
   <data name="Update_OpenToUpdate" xml:space="preserve">
     <value>Güncelleştirmek için OpenSense'i açın.</value>
     <comment>Notification balloon.</comment>
-  </data>
-  <data name="Update_CheckFailed" xml:space="preserve">
-    <value>Güncelleştirmeler denetlenemedi: {0}</value>
-    <comment>{0} = a technical error message.</comment>
   </data>
   <data name="Update_Cancelled" xml:space="preserve">
     <value>Güncelleştirme iptal edildi.</value>
@@ -2039,5 +2043,20 @@ Ayrıntılar: {1}</value>
   <data name="Navigation_Retry" xml:space="preserve">
     <value>Yeniden dene</value>
     <comment>Button to retry opening the page after a navigation failure.</comment>
+  </data>
+  <data name="Settings_Updates.Text" xml:space="preserve">
+    <value>Güncelleştirmeler</value>
+  </data>
+  <data name="Settings_CheckNow.Content" xml:space="preserve">
+    <value>Şimdi denetle</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>Güncelleştirmeler denetleniyor…</value>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>Güncelleştirmeler denetlenemedi: {0}</value>
+  </data>
+  <data name="Update_UpToDate" xml:space="preserve">
+    <value>Güncel.</value>
   </data>
 </root>

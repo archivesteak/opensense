@@ -250,6 +250,12 @@
     <value>Alimentatore collegato: {0}</value>
     <comment>Toast text: the adapter was plugged in, so operating mode {0} runs again (e.g. "Turbo").</comment>
   </data>
+  <data name="Notice_RefreshRateOnBattery" xml:space="preserve">
+    <value>A batteria: {0} Hz</value>
+  </data>
+  <data name="Notice_RefreshRatePluggedIn" xml:space="preserve">
+    <value>Alimentatore collegato: {0} Hz</value>
+  </data>
   <data name="Notice_ModeLowBattery" xml:space="preserve">
     <value>Batteria scarica: {0} finché non si ricarica</value>
     <comment>Toast text: on AC, but the battery is too low to help the adapter, so operating mode {0} (Balanced or Quiet) runs until it charges.</comment>
@@ -770,6 +776,22 @@
     <value>Scegli un colore</value>
     <comment>Tooltip.</comment>
   </data>
+  <data name="Lighting_AllZonesPill" xml:space="preserve">
+    <value>Tutte le zone</value>
+    <comment>Short pill button label that applies colour to all zones at once.</comment>
+  </data>
+  <data name="Lighting_Keyboard4Zone" xml:space="preserve">
+    <value>Tastiera RGB a 4 zone</value>
+    <comment>Preview card heading for a 4-zone RGB laptop keyboard.</comment>
+  </data>
+  <data name="Lighting_ZoneSelectHint" xml:space="preserve">
+    <value>Fai clic direttamente sulla Zona 1–4 per selezionarla e personalizzarne il colore.</value>
+    <comment>Subtitle under the 4-zone keyboard preview explaining click-to-select.</comment>
+  </data>
+  <data name="Lighting_EffectSummary" xml:space="preserve">
+    <value>Effetto · {0}</value>
+    <comment>Status pill shown in effect mode; {0} = active effect name (e.g. Breathing).</comment>
+  </data>
   <data name="Lighting_AllZones.Text" xml:space="preserve">
     <value>Un colore per tutte le zone</value>
   </data>
@@ -1136,6 +1158,12 @@
   </data>
   <data name="System_LcdOverdrive.Description" xml:space="preserve">
     <value>Per lo schermo integrato del portatile (non per i monitor esterni): risposta dei pixel più rapida e meno sfocatura di movimento nei giochi. Funziona meglio alla frequenza di aggiornamento più alta dello schermo; disattivalo se vedi aloni dietro gli oggetti in movimento.</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Header" xml:space="preserve">
+    <value>60 Hz a batteria</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Description" xml:space="preserve">
+    <value>Riduci la frequenza di aggiornamento dello schermo a 60 Hz a batteria e ripristina la frequenza massima quando è collegato.</value>
   </data>
   <data name="System_Graphics.Text" xml:space="preserve">
     <value>Grafica</value>
@@ -1654,6 +1682,14 @@ Un valore errato può impedire l'avvio del portatile o isolarlo da tastiera, uni
     <value>Riavvia ora</value>
     <comment>Button: restart OpenSense now.</comment>
   </data>
+  <data name="Settings_Accent.Header" xml:space="preserve">
+    <value>Colore principale</value>
+    <comment>Setting: accent colour preset.</comment>
+  </data>
+  <data name="Settings_Accent.Description" xml:space="preserve">
+    <value>Colore di evidenziazione per controlli attivi, indicatori e grafici.</value>
+    <comment>Description of the accent colour setting.</comment>
+  </data>
   <data name="Settings_Theme.Header" xml:space="preserve">
     <value>Tema</value>
     <comment>Setting: light or dark colours.</comment>
@@ -1836,20 +1872,6 @@ GPU: {1}</value>
     <value>Quando sono disattivate, il portatile resta nella modalità predefinita.</value>
     <comment>They = the operating modes.</comment>
   </data>
-  <data name="Settings_Updates.Text" xml:space="preserve">
-    <value>Aggiornamenti</value>
-    <comment>Section title: app updates.</comment>
-  </data>
-  <data name="Settings_CheckNow.Content" xml:space="preserve">
-    <value>Controlla ora</value>
-    <comment>Button: check for updates now.</comment>
-  </data>
-  <data name="Settings_AutoUpdate.Header" xml:space="preserve">
-    <value>Controlla automaticamente gli aggiornamenti</value>
-  </data>
-  <data name="Settings_AutoUpdate.Description" xml:space="preserve">
-    <value>Una volta al giorno, dalle release GitHub del progetto. Prima dell'installazione, i download vengono verificati con il checksum SHA-256 pubblicato da GitHub.</value>
-  </data>
   <data name="Settings_Troubleshooting.Text" xml:space="preserve">
     <value>Risoluzione dei problemi</value>
     <comment>Section title.</comment>
@@ -1906,9 +1928,17 @@ GPU: {1}</value>
     <value>Novità</value>
     <comment>Link to the release notes.</comment>
   </data>
-  <data name="Update_Skip.Content" xml:space="preserve">
-    <value>Salta questa versione</value>
-    <comment>Link.</comment>
+  <data name="Update_AvailablePill" xml:space="preserve">
+    <value>Aggiornamento disponibile</value>
+    <comment>Short Dashboard notification title shown when a new CI/CD release is available.</comment>
+  </data>
+  <data name="Update_PromptStay" xml:space="preserve">
+    <value>Rimani su {0}</value>
+    <comment>Decline button in update confirmation dialog; {0} = current version number.</comment>
+  </data>
+  <data name="Update_PromptMessage" xml:space="preserve">
+    <value>Vuoi aggiornare da {0} a {1}?</value>
+    <comment>Confirmation question when user clicks Update available; {0} = current version, {1} = new version.</comment>
   </data>
   <data name="Update_BannerTitle" xml:space="preserve">
     <value>È disponibile OpenSense {0}</value>
@@ -1929,35 +1959,9 @@ GPU: {1}</value>
     <value>Fai clic su "Aggiorna ora" per sostituire questa copia portatile e riaprirla.</value>
     <comment>'Update now' = Update_Install.Content.</comment>
   </data>
-  <data name="Update_Checking" xml:space="preserve">
-    <value>Ricerca di aggiornamenti in corso…</value>
-  </data>
-  <data name="Update_UpToDate" xml:space="preserve">
-    <value>Aggiornato. {0}</value>
-    <comment>{0} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Skipped" xml:space="preserve">
-    <value>Versione {0} saltata. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Available" xml:space="preserve">
-    <value>È disponibile la versione {0}. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_LastChecked" xml:space="preserve">
-    <value>Ultimo controllo: {0}.</value>
-    <comment>{0} = a date and time.</comment>
-  </data>
-  <data name="Update_NotChecked" xml:space="preserve">
-    <value>Non ancora controllato.</value>
-  </data>
   <data name="Update_OpenToUpdate" xml:space="preserve">
     <value>Apri OpenSense per aggiornare.</value>
     <comment>Notification balloon.</comment>
-  </data>
-  <data name="Update_CheckFailed" xml:space="preserve">
-    <value>Impossibile cercare gli aggiornamenti: {0}</value>
-    <comment>{0} = a technical error message.</comment>
   </data>
   <data name="Update_Cancelled" xml:space="preserve">
     <value>L'aggiornamento è stato annullato.</value>
@@ -2039,5 +2043,20 @@ Dettagli: {1}</value>
   <data name="Navigation_Retry" xml:space="preserve">
     <value>Riprova</value>
     <comment>Button to retry opening the page after a navigation failure.</comment>
+  </data>
+  <data name="Settings_Updates.Text" xml:space="preserve">
+    <value>Aggiornamenti</value>
+  </data>
+  <data name="Settings_CheckNow.Content" xml:space="preserve">
+    <value>Controlla ora</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>Ricerca di aggiornamenti in corso…</value>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>Impossibile cercare gli aggiornamenti: {0}</value>
+  </data>
+  <data name="Update_UpToDate" xml:space="preserve">
+    <value>Aggiornato.</value>
   </data>
 </root>

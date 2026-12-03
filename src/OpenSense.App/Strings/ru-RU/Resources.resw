@@ -250,6 +250,12 @@
     <value>Зарядное устройство подключено: {0}</value>
     <comment>Toast text: the adapter was plugged in, so operating mode {0} runs again (e.g. "Turbo").</comment>
   </data>
+  <data name="Notice_RefreshRateOnBattery" xml:space="preserve">
+    <value>От батареи: {0} Гц</value>
+  </data>
+  <data name="Notice_RefreshRatePluggedIn" xml:space="preserve">
+    <value>Зарядное устройство подключено: {0} Гц</value>
+  </data>
   <data name="Notice_ModeLowBattery" xml:space="preserve">
     <value>Низкий заряд: {0}, пока батарея не зарядится</value>
     <comment>Toast text: on AC, but the battery is too low to help the adapter, so operating mode {0} (Balanced or Quiet) runs until it charges.</comment>
@@ -770,6 +776,22 @@
     <value>Выбрать цвет</value>
     <comment>Tooltip.</comment>
   </data>
+  <data name="Lighting_AllZonesPill" xml:space="preserve">
+    <value>Все зоны</value>
+    <comment>Short pill button label that applies colour to all zones at once.</comment>
+  </data>
+  <data name="Lighting_Keyboard4Zone" xml:space="preserve">
+    <value>4-зонная RGB-клавиатура</value>
+    <comment>Preview card heading for a 4-zone RGB laptop keyboard.</comment>
+  </data>
+  <data name="Lighting_ZoneSelectHint" xml:space="preserve">
+    <value>Нажмите прямо на Зону 1–4, чтобы выбрать её и настроить цвет.</value>
+    <comment>Subtitle under the 4-zone keyboard preview explaining click-to-select.</comment>
+  </data>
+  <data name="Lighting_EffectSummary" xml:space="preserve">
+    <value>Эффект · {0}</value>
+    <comment>Status pill shown in effect mode; {0} = active effect name (e.g. Breathing).</comment>
+  </data>
   <data name="Lighting_AllZones.Text" xml:space="preserve">
     <value>Один цвет для всех зон</value>
   </data>
@@ -1136,6 +1158,12 @@
   </data>
   <data name="System_LcdOverdrive.Description" xml:space="preserve">
     <value>Для встроенного экрана ноутбука (не для внешних мониторов): более быстрый отклик пикселей и меньше размытия в движении в играх. Лучше всего работает на максимальной частоте обновления экрана; отключите, если видите ореолы за движущимися объектами.</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Header" xml:space="preserve">
+    <value>60 Гц от батареи</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Description" xml:space="preserve">
+    <value>Снижать частоту обновления экрана до 60 Гц при работе от батареи и возвращать максимальную частоту при подключении питания.</value>
   </data>
   <data name="System_Graphics.Text" xml:space="preserve">
     <value>Графика</value>
@@ -1654,6 +1682,14 @@
     <value>Перезапустить сейчас</value>
     <comment>Button: restart OpenSense now.</comment>
   </data>
+  <data name="Settings_Accent.Header" xml:space="preserve">
+    <value>Акцентный цвет</value>
+    <comment>Setting: accent colour preset.</comment>
+  </data>
+  <data name="Settings_Accent.Description" xml:space="preserve">
+    <value>Цвет выделения активных элементов управления, индикаторов и графиков.</value>
+    <comment>Description of the accent colour setting.</comment>
+  </data>
   <data name="Settings_Theme.Header" xml:space="preserve">
     <value>Тема</value>
     <comment>Setting: light or dark colours.</comment>
@@ -1836,20 +1872,6 @@
     <value>Пока они отключены, ноутбук остаётся в режиме по умолчанию.</value>
     <comment>They = the operating modes.</comment>
   </data>
-  <data name="Settings_Updates.Text" xml:space="preserve">
-    <value>Обновления</value>
-    <comment>Section title: app updates.</comment>
-  </data>
-  <data name="Settings_CheckNow.Content" xml:space="preserve">
-    <value>Проверить сейчас</value>
-    <comment>Button: check for updates now.</comment>
-  </data>
-  <data name="Settings_AutoUpdate.Header" xml:space="preserve">
-    <value>Автоматически проверять наличие обновлений</value>
-  </data>
-  <data name="Settings_AutoUpdate.Description" xml:space="preserve">
-    <value>Раз в день, по выпускам проекта на GitHub. Перед установкой загруженные файлы сверяются с контрольной суммой SHA-256, которую публикует GitHub.</value>
-  </data>
   <data name="Settings_Troubleshooting.Text" xml:space="preserve">
     <value>Устранение неполадок</value>
     <comment>Section title.</comment>
@@ -1906,9 +1928,17 @@
     <value>Что нового</value>
     <comment>Link to the release notes.</comment>
   </data>
-  <data name="Update_Skip.Content" xml:space="preserve">
-    <value>Пропустить эту версию</value>
-    <comment>Link.</comment>
+  <data name="Update_AvailablePill" xml:space="preserve">
+    <value>Доступно обновление</value>
+    <comment>Short Dashboard notification title shown when a new CI/CD release is available.</comment>
+  </data>
+  <data name="Update_PromptStay" xml:space="preserve">
+    <value>Остаться на {0}</value>
+    <comment>Decline button in update confirmation dialog; {0} = current version number.</comment>
+  </data>
+  <data name="Update_PromptMessage" xml:space="preserve">
+    <value>Обновить с {0} до {1}?</value>
+    <comment>Confirmation question when user clicks Update available; {0} = current version, {1} = new version.</comment>
   </data>
   <data name="Update_BannerTitle" xml:space="preserve">
     <value>Доступна версия OpenSense {0}</value>
@@ -1929,35 +1959,9 @@
     <value>Нажмите «Обновить сейчас», чтобы заменить эту портативную копию и снова открыть её.</value>
     <comment>'Update now' = Update_Install.Content.</comment>
   </data>
-  <data name="Update_Checking" xml:space="preserve">
-    <value>Проверка обновлений…</value>
-  </data>
-  <data name="Update_UpToDate" xml:space="preserve">
-    <value>Обновлений нет. {0}</value>
-    <comment>{0} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Skipped" xml:space="preserve">
-    <value>Версия {0} пропущена. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Available" xml:space="preserve">
-    <value>Доступна версия {0}. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_LastChecked" xml:space="preserve">
-    <value>Последняя проверка: {0}.</value>
-    <comment>{0} = a date and time.</comment>
-  </data>
-  <data name="Update_NotChecked" xml:space="preserve">
-    <value>Проверка ещё не выполнялась.</value>
-  </data>
   <data name="Update_OpenToUpdate" xml:space="preserve">
     <value>Откройте OpenSense, чтобы обновить.</value>
     <comment>Notification balloon.</comment>
-  </data>
-  <data name="Update_CheckFailed" xml:space="preserve">
-    <value>Не удалось проверить наличие обновлений: {0}</value>
-    <comment>{0} = a technical error message.</comment>
   </data>
   <data name="Update_Cancelled" xml:space="preserve">
     <value>Обновление отменено.</value>
@@ -2039,5 +2043,20 @@
   <data name="Navigation_Retry" xml:space="preserve">
     <value>Повторить попытку</value>
     <comment>Button to retry opening the page after a navigation failure.</comment>
+  </data>
+  <data name="Settings_Updates.Text" xml:space="preserve">
+    <value>Обновления</value>
+  </data>
+  <data name="Settings_CheckNow.Content" xml:space="preserve">
+    <value>Проверить сейчас</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>Проверка обновлений…</value>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>Не удалось проверить наличие обновлений: {0}</value>
+  </data>
+  <data name="Update_UpToDate" xml:space="preserve">
+    <value>Обновлений нет.</value>
   </data>
 </root>

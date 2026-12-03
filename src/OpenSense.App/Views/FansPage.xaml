@@ -24,13 +24,15 @@
 
         <!-- Temperature → boost -->
         <DataTemplate x:Key="CurveEditorTemplate" x:DataType="vm:CurveFanViewModel">
-            <StackPanel Spacing="12">
-                <controls:FanCurveEditor
-                    Height="300"
-                    Curve="{x:Bind Curve, Mode=TwoWay}"
-                    LivePercent="{x:Bind LivePercent, Mode=OneWay}"
-                    LiveTemperature="{x:Bind LiveTemperature, Mode=OneWay}"
-                    UseFahrenheit="{x:Bind UseFahrenheit, Mode=OneWay}" />
+            <StackPanel Spacing="10">
+                <Border Padding="8" Style="{StaticResource InsetContainerStyle}">
+                    <controls:FanCurveEditor
+                        Height="280"
+                        Curve="{x:Bind Curve, Mode=TwoWay}"
+                        LivePercent="{x:Bind LivePercent, Mode=OneWay}"
+                        LiveTemperature="{x:Bind LiveTemperature, Mode=OneWay}"
+                        UseFahrenheit="{x:Bind UseFahrenheit, Mode=OneWay}" />
+                </Border>
                 <TextBlock x:Uid="Fans_CurveHelp" Style="{StaticResource CaptionMutedStyle}" TextWrapping="Wrap" />
             </StackPanel>
         </DataTemplate>
@@ -41,46 +43,88 @@
             MaxWidth="{StaticResource PageMaxWidth}"
             Padding="{StaticResource PagePadding}"
             Spacing="16">
-            <TextBlock x:Uid="Fans_Title" Style="{StaticResource PageTitleStyle}" />
+            <TextBlock
+                x:Uid="Fans_Title"
+                AutomationProperties.HeadingLevel="Level1"
+                Style="{StaticResource PageTitleStyle}" />
 
+            <!-- Top Control Card: Synced 3-way Cooling Segmented Control -->
             <Border Style="{StaticResource CardStyle}">
                 <StackPanel Spacing="10">
                     <toolkit:Segmented
+                        x:Name="CoolingModeSegmented"
                         HorizontalAlignment="Stretch"
                         IsEnabled="{x:Bind Fans.HasFans, Mode=OneWay}"
-                        ItemsSource="{x:Bind vm:FanControlViewModel.ModeNames}"
-                        SelectedIndex="{x:Bind Fans.ModeIndex, Mode=TwoWay}" />
-                    <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind Fans.ModeDescription, Mode=OneWay}" />
+                        SelectedIndex="{x:Bind Fans.ModeIndex, Mode=TwoWay}">
+                        <toolkit:SegmentedItem Content="{x:Bind vm:FanControlViewModel.AutoModeName}" />
+                        <toolkit:SegmentedItem Content="{x:Bind vm:FanControlViewModel.MaxModeName}" />
+                        <toolkit:SegmentedItem Content="{x:Bind vm:FanControlViewModel.CustomModeName}" />
+                    </toolkit:Segmented>
+                    <TextBlock
+                        Style="{StaticResource CaptionMutedStyle}"
+                        Text="{x:Bind Fans.ModeDescription, Mode=OneWay}"
+                        TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
 
+            <!-- Radial Gauges (2-column grid) -->
             <ItemsControl ItemsSource="{x:Bind Monitor.Fans}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <controls:TileGrid MinColumnWidth="260" />
+                        <controls:TileGrid MaxColumns="2" MinColumnWidth="280" Spacing="16" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:FanReadingViewModel">
                         <Border Style="{StaticResource CardStyle}">
-                            <StackPanel Spacing="12">
-                                <StackPanel>
-                                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Name}" />
-                                    <TextBlock Style="{StaticResource CaptionMutedStyle}" Text="{x:Bind BehaviorText, Mode=OneWay}" />
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Spacing="6">
+                                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{x:Bind Name}" />
+                                    <TextBlock
+                                        Style="{StaticResource CaptionMutedStyle}"
+                                        Text="{x:Bind BehaviorText, Mode=OneWay}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Margin="0,6,0,0" Orientation="Horizontal" Spacing="5">
+                                        <TextBlock
+                                            VerticalAlignment="Bottom"
+                                            Style="{StaticResource FanRpmHeroStyle}"
+                                            Text="{x:Bind helpers:Units.RpmNumber(Rpm), Mode=OneWay}" />
+                                        <TextBlock
+                                            Margin="0,0,0,6"
+                                            VerticalAlignment="Bottom"
+                                            Style="{StaticResource CaptionMutedStyle}"
+                                            Text="{x:Bind helpers:Units.RpmSuffix}" />
+                                    </StackPanel>
                                 </StackPanel>
-                                <controls:FanRotor
-                                    Height="200"
-                                    Boost="{x:Bind local:FansPage.BoostValue(Boost), Mode=OneWay}"
-                                    Rpm="{x:Bind local:FansPage.RpmValue(Rpm), Mode=OneWay}" />
-                                <TextBlock HorizontalAlignment="Center">
-                                    <Run
-                                        FontFamily="Segoe UI Variable Display"
-                                        FontSize="32"
-                                        FontWeight="SemiBold"
-                                        Text="{x:Bind helpers:Units.RpmNumber(Rpm), Mode=OneWay}" />
-                                    <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind helpers:Units.RpmSuffix}" />
-                                </TextBlock>
-                            </StackPanel>
+                                <Grid
+                                    Grid.Column="1"
+                                    Width="96"
+                                    Height="96"
+                                    VerticalAlignment="Center">
+                                    <controls:FanRotor
+                                        Boost="{x:Bind CapacityPercent, Mode=OneWay}"
+                                        Rpm="{x:Bind local:FansPage.RpmValue(Rpm), Mode=OneWay}" />
+                                    <Border
+                                        Padding="6,2"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Bottom"
+                                        Background="{ThemeResource ObsidianCardInnerBrush}"
+                                        BorderBrush="{ThemeResource ObsidianBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="6">
+                                        <TextBlock
+                                            FontSize="11"
+                                            FontWeight="SemiBold"
+                                            Foreground="{StaticResource AppAccentBrush}"
+                                            Text="{x:Bind CapacityText, Mode=OneWay}"
+                                            Typography.NumeralAlignment="Tabular" />
+                                    </Border>
+                                </Grid>
+                            </Grid>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -89,61 +133,15 @@
             <InfoBar
                 IsClosable="False"
                 IsOpen="{x:Bind Fans.IsLocked, Mode=OneWay}"
-                Visibility="{x:Bind Fans.IsLocked, Mode=OneWay}"
                 Message="{x:Bind Fans.LockReason, Mode=OneWay}"
-                Severity="Informational" />
+                Severity="Informational"
+                Visibility="{x:Bind Fans.IsLocked, Mode=OneWay}" />
 
-            <!-- Auto: the firmware, boosted along a fixed curve when it gets hot (full speed where Custom speeds are the fans' own) -->
-            <toolkit:SettingsCard
-                x:Uid="Fans_AutoBoost"
-                Description="{x:Bind Fans.AutoBoostDescription, Mode=OneWay}"
-                HeaderIcon="{ui:FontIcon Glyph=&#xEA18;}"
-                Visibility="{x:Bind Fans.IsAuto, Mode=OneWay}">
-                <ToggleSwitch IsOn="{x:Bind Fans.AutoBoostEnabled, Mode=TwoWay}" />
-            </toolkit:SettingsCard>
-
-            <!-- CoolBoost raises the firmware's own speed: Auto uses it, Custom adds to it (unless Custom speeds are the fans' own) -->
-            <toolkit:SettingsCard
-                Description="{x:Bind Fans.CoolBoostDescription, Mode=OneWay}"
-                Header="CoolBoost"
-                HeaderIcon="{ui:FontIcon Glyph=&#xE9CA;}"
-                Visibility="{x:Bind Fans.ShowCoolBoost, Mode=OneWay}">
-                <ToggleSwitch IsOn="{x:Bind Fans.CoolBoost, Mode=TwoWay}" />
-            </toolkit:SettingsCard>
-
-            <!-- The embedded controller's own fan curve (Acer's software picks it with the GPU overclock level) -->
-            <toolkit:SettingsCard
-                x:Uid="Fans_FanTable"
-                HeaderIcon="{ui:FontIcon Glyph=&#xE9D9;}"
-                Visibility="{x:Bind Fans.ShowFanTable, Mode=OneWay}">
-                <ComboBox MinWidth="160" SelectedIndex="{x:Bind Fans.FanTableIndex, Mode=TwoWay}">
-                    <ComboBoxItem x:Uid="Fans_FanTableStandard" />
-                    <ComboBoxItem x:Uid="Fans_FanTableFaster" />
-                    <ComboBoxItem x:Uid="Fans_FanTableFastest" />
-                </ComboBox>
-            </toolkit:SettingsCard>
-
-            <!-- Dust Defender: the firmware runs the fans backwards for a moment; fan control waits meanwhile -->
-            <toolkit:SettingsCard
-                Description="{x:Bind Fans.DustDefenderStatus, Mode=OneWay}"
-                Header="DustDefender"
-                HeaderIcon="{ui:FontIcon Glyph=&#xEA99;}"
-                Visibility="{x:Bind Fans.DustDefenderAvailable, Mode=OneWay}">
-                <StackPanel Orientation="Horizontal" Spacing="12">
-                    <ProgressRing
-                        Width="20"
-                        Height="20"
-                        IsActive="{x:Bind Fans.DustDefenderRunning, Mode=OneWay}"
-                        Visibility="{x:Bind Fans.DustDefenderRunning, Mode=OneWay}" />
-                    <Button x:Uid="Fans_CleanNow" Command="{x:Bind Fans.CleanFansCommand}" />
-                </StackPanel>
-            </toolkit:SettingsCard>
-
-            <!-- Custom: per fan, a fixed boost or a curve -->
-            <ItemsControl ItemsSource="{x:Bind Fans.ManualFans}" Visibility="{x:Bind Fans.IsCustom, Mode=OneWay}">
+            <!-- Custom Fan Targets (adjusting a slider automatically switches Cooling mode to Custom) -->
+            <ItemsControl ItemsSource="{x:Bind Fans.ManualFans}" Visibility="{x:Bind Fans.HasFans, Mode=OneWay}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel Spacing="16" />
+                        <StackPanel Spacing="12" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -158,7 +156,7 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBlock
                                         VerticalAlignment="Center"
-                                        Style="{StaticResource SubtitleTextBlockStyle}"
+                                        Style="{StaticResource CardTitleStyle}"
                                         Text="{x:Bind Name}" />
                                     <ContentControl
                                         Grid.Column="1"
@@ -170,17 +168,47 @@
                                         <toolkit:SegmentedItem x:Uid="Fans_BoostCurve" />
                                     </toolkit:Segmented>
                                 </Grid>
-                                <StackPanel Spacing="12" Visibility="{x:Bind IsFixed, Mode=OneWay}">
-                                    <TextBlock Style="{StaticResource BigNumberStyle}" Text="{x:Bind PercentText, Mode=OneWay}" />
-                                    <Slider
-                                        Header="{x:Bind PercentHeader}"
-                                        Maximum="100"
-                                        Minimum="0"
-                                        SmallChange="10"
-                                        StepFrequency="10"
-                                        TickFrequency="10"
-                                        TickPlacement="Outside"
-                                        Value="{x:Bind Percent, Mode=TwoWay}" />
+                                <StackPanel Spacing="8" Visibility="{x:Bind IsFixed, Mode=OneWay}">
+                                    <Grid>
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            Style="{StaticResource CaptionMutedStyle}"
+                                            Text="{x:Bind PercentHeader}" />
+                                        <TextBlock
+                                            HorizontalAlignment="Right"
+                                            FontSize="20"
+                                            FontWeight="SemiBold"
+                                            Foreground="{StaticResource AppAccentBrush}"
+                                            Text="{x:Bind PercentText, Mode=OneWay}"
+                                            Typography.NumeralAlignment="Tabular" />
+                                    </Grid>
+                                    <Grid ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button
+                                            Command="{x:Bind StepDownCommand}"
+                                            Style="{StaticResource StepperButtonStyle}">
+                                            <FontIcon FontSize="12" Glyph="&#xE738;" />
+                                        </Button>
+                                        <Slider
+                                            Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            Maximum="100"
+                                            Minimum="0"
+                                            SmallChange="10"
+                                            StepFrequency="10"
+                                            TickPlacement="None"
+                                            Value="{x:Bind Percent, Mode=TwoWay}" />
+                                        <Button
+                                            Grid.Column="2"
+                                            Command="{x:Bind StepUpCommand}"
+                                            Style="{StaticResource StepperButtonStyle}">
+                                            <FontIcon FontSize="12" Glyph="&#xE710;" />
+                                        </Button>
+                                    </Grid>
                                 </StackPanel>
                                 <ContentControl
                                     HorizontalContentAlignment="Stretch"
@@ -193,10 +221,68 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
+            <!-- Grouped Settings Card -->
             <TextBlock x:Uid="Fans_Safety" Style="{StaticResource SectionHeaderStyle}" />
-            <toolkit:SettingsCard x:Uid="Fans_HandBack" HeaderIcon="{ui:FontIcon Glyph=&#xE7E8;}">
-                <ToggleSwitch IsOn="{x:Bind Fans.RestoreAutoOnExit, Mode=TwoWay}" />
-            </toolkit:SettingsCard>
+            <Border Style="{StaticResource GroupedCardStyle}">
+                <StackPanel>
+                    <toolkit:SettingsCard
+                        x:Uid="Fans_AutoBoost"
+                        Description="{x:Bind Fans.AutoBoostDescription, Mode=OneWay}"
+                        HeaderIcon="{ui:FontIcon Glyph=&#xEA18;}"
+                        Style="{StaticResource GroupedSettingsCardStyle}"
+                        Visibility="{x:Bind Fans.IsAuto, Mode=OneWay}">
+                        <ToggleSwitch IsOn="{x:Bind Fans.AutoBoostEnabled, Mode=TwoWay}" />
+                    </toolkit:SettingsCard>
+                    <Border Style="{StaticResource HairlineDividerStyle}" Visibility="{x:Bind Fans.IsAuto, Mode=OneWay}" />
+
+                    <toolkit:SettingsCard
+                        Description="{x:Bind Fans.CoolBoostDescription, Mode=OneWay}"
+                        Header="CoolBoost"
+                        HeaderIcon="{ui:FontIcon Glyph=&#xE9CA;}"
+                        Style="{StaticResource GroupedSettingsCardStyle}"
+                        Visibility="{x:Bind Fans.ShowCoolBoost, Mode=OneWay}">
+                        <ToggleSwitch IsOn="{x:Bind Fans.CoolBoost, Mode=TwoWay}" />
+                    </toolkit:SettingsCard>
+                    <Border Style="{StaticResource HairlineDividerStyle}" Visibility="{x:Bind Fans.ShowCoolBoost, Mode=OneWay}" />
+
+                    <toolkit:SettingsCard
+                        x:Uid="Fans_FanTable"
+                        HeaderIcon="{ui:FontIcon Glyph=&#xE9D9;}"
+                        Style="{StaticResource GroupedSettingsCardStyle}"
+                        Visibility="{x:Bind Fans.ShowFanTable, Mode=OneWay}">
+                        <ComboBox MinWidth="170" SelectedIndex="{x:Bind Fans.FanTableIndex, Mode=TwoWay}">
+                            <ComboBoxItem x:Uid="Fans_FanTableStandard" />
+                            <ComboBoxItem x:Uid="Fans_FanTableFaster" />
+                            <ComboBoxItem x:Uid="Fans_FanTableFastest" />
+                        </ComboBox>
+                    </toolkit:SettingsCard>
+                    <Border Style="{StaticResource HairlineDividerStyle}" Visibility="{x:Bind Fans.ShowFanTable, Mode=OneWay}" />
+
+                    <toolkit:SettingsCard
+                        Description="{x:Bind Fans.DustDefenderStatus, Mode=OneWay}"
+                        Header="DustDefender"
+                        HeaderIcon="{ui:FontIcon Glyph=&#xEA99;}"
+                        Style="{StaticResource GroupedSettingsCardStyle}"
+                        Visibility="{x:Bind Fans.DustDefenderAvailable, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <ProgressRing
+                                Width="20"
+                                Height="20"
+                                IsActive="{x:Bind Fans.DustDefenderRunning, Mode=OneWay}"
+                                Visibility="{x:Bind Fans.DustDefenderRunning, Mode=OneWay}" />
+                            <Button x:Uid="Fans_CleanNow" Command="{x:Bind Fans.CleanFansCommand}" />
+                        </StackPanel>
+                    </toolkit:SettingsCard>
+                    <Border Style="{StaticResource HairlineDividerStyle}" Visibility="{x:Bind Fans.DustDefenderAvailable, Mode=OneWay}" />
+
+                    <toolkit:SettingsCard
+                        x:Uid="Fans_HandBack"
+                        HeaderIcon="{ui:FontIcon Glyph=&#xE7E8;}"
+                        Style="{StaticResource GroupedSettingsCardStyle}">
+                        <ToggleSwitch IsOn="{x:Bind Fans.RestoreAutoOnExit, Mode=TwoWay}" />
+                    </toolkit:SettingsCard>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollView>
 </Page>

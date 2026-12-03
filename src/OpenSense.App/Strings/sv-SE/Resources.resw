@@ -250,6 +250,12 @@
     <value>Laddaren ansluten: {0}</value>
     <comment>Toast text: the adapter was plugged in, so operating mode {0} runs again (e.g. "Turbo").</comment>
   </data>
+  <data name="Notice_RefreshRateOnBattery" xml:space="preserve">
+    <value>På batteri: {0} Hz</value>
+  </data>
+  <data name="Notice_RefreshRatePluggedIn" xml:space="preserve">
+    <value>Laddaren ansluten: {0} Hz</value>
+  </data>
   <data name="Notice_ModeLowBattery" xml:space="preserve">
     <value>Låg batterinivå: {0} tills det har laddats</value>
     <comment>Toast text: on AC, but the battery is too low to help the adapter, so operating mode {0} (Balanced or Quiet) runs until it charges.</comment>
@@ -770,6 +776,22 @@
     <value>Välj en färg</value>
     <comment>Tooltip.</comment>
   </data>
+  <data name="Lighting_AllZonesPill" xml:space="preserve">
+    <value>Alla zoner</value>
+    <comment>Short pill button label that applies colour to all zones at once.</comment>
+  </data>
+  <data name="Lighting_Keyboard4Zone" xml:space="preserve">
+    <value>4-zons RGB-tangentbord</value>
+    <comment>Preview card heading for a 4-zone RGB laptop keyboard.</comment>
+  </data>
+  <data name="Lighting_ZoneSelectHint" xml:space="preserve">
+    <value>Klicka direkt på Zon 1–4 för att välja den och anpassa dess färg.</value>
+    <comment>Subtitle under the 4-zone keyboard preview explaining click-to-select.</comment>
+  </data>
+  <data name="Lighting_EffectSummary" xml:space="preserve">
+    <value>Effekt · {0}</value>
+    <comment>Status pill shown in effect mode; {0} = active effect name (e.g. Breathing).</comment>
+  </data>
   <data name="Lighting_AllZones.Text" xml:space="preserve">
     <value>En färg för alla zoner</value>
   </data>
@@ -1136,6 +1158,12 @@
   </data>
   <data name="System_LcdOverdrive.Description" xml:space="preserve">
     <value>För den bärbara datorns inbyggda skärm (inte externa bildskärmar): snabbare pixelrespons och mindre rörelseoskärpa i spel. Fungerar bäst med skärmens högsta uppdateringsfrekvens; stäng av om du ser halor bakom föremål som rör sig.</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Header" xml:space="preserve">
+    <value>60 Hz på batteri</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Description" xml:space="preserve">
+    <value>Sänk skärmens uppdateringsfrekvens till 60 Hz på batteri och återställ till högsta frekvens vid nätström.</value>
   </data>
   <data name="System_Graphics.Text" xml:space="preserve">
     <value>Grafik</value>
@@ -1654,6 +1682,14 @@ Ett felaktigt värde kan hindra datorn från att starta eller skära av den frå
     <value>Starta om nu</value>
     <comment>Button: restart OpenSense now.</comment>
   </data>
+  <data name="Settings_Accent.Header" xml:space="preserve">
+    <value>Accentfärg</value>
+    <comment>Setting: accent colour preset.</comment>
+  </data>
+  <data name="Settings_Accent.Description" xml:space="preserve">
+    <value>Markeringsfärg för aktiva kontroller, mätare och diagram.</value>
+    <comment>Description of the accent colour setting.</comment>
+  </data>
   <data name="Settings_Theme.Header" xml:space="preserve">
     <value>Tema</value>
     <comment>Setting: light or dark colours.</comment>
@@ -1836,20 +1872,6 @@ GPU: {1}</value>
     <value>När de är avstängda stannar datorn i sitt standardläge.</value>
     <comment>They = the operating modes.</comment>
   </data>
-  <data name="Settings_Updates.Text" xml:space="preserve">
-    <value>Uppdateringar</value>
-    <comment>Section title: app updates.</comment>
-  </data>
-  <data name="Settings_CheckNow.Content" xml:space="preserve">
-    <value>Sök nu</value>
-    <comment>Button: check for updates now.</comment>
-  </data>
-  <data name="Settings_AutoUpdate.Header" xml:space="preserve">
-    <value>Sök efter uppdateringar automatiskt</value>
-  </data>
-  <data name="Settings_AutoUpdate.Description" xml:space="preserve">
-    <value>En gång om dagen, bland projektets versioner på GitHub. Hämtade filer kontrolleras mot den SHA-256-kontrollsumma som GitHub publicerar innan de installeras.</value>
-  </data>
   <data name="Settings_Troubleshooting.Text" xml:space="preserve">
     <value>Felsökning</value>
     <comment>Section title.</comment>
@@ -1906,9 +1928,17 @@ GPU: {1}</value>
     <value>Nyheter</value>
     <comment>Link to the release notes.</comment>
   </data>
-  <data name="Update_Skip.Content" xml:space="preserve">
-    <value>Hoppa över den här versionen</value>
-    <comment>Link.</comment>
+  <data name="Update_AvailablePill" xml:space="preserve">
+    <value>Uppdatering tillgänglig</value>
+    <comment>Short Dashboard notification title shown when a new CI/CD release is available.</comment>
+  </data>
+  <data name="Update_PromptStay" xml:space="preserve">
+    <value>Stanna på {0}</value>
+    <comment>Decline button in update confirmation dialog; {0} = current version number.</comment>
+  </data>
+  <data name="Update_PromptMessage" xml:space="preserve">
+    <value>Vill du uppdatera från {0} till {1}?</value>
+    <comment>Confirmation question when user clicks Update available; {0} = current version, {1} = new version.</comment>
   </data>
   <data name="Update_BannerTitle" xml:space="preserve">
     <value>OpenSense {0} är tillgängligt</value>
@@ -1929,35 +1959,9 @@ GPU: {1}</value>
     <value>Klicka på ”Uppdatera nu” för att ersätta den här portabla versionen och öppna den igen.</value>
     <comment>'Update now' = Update_Install.Content.</comment>
   </data>
-  <data name="Update_Checking" xml:space="preserve">
-    <value>Söker efter uppdateringar…</value>
-  </data>
-  <data name="Update_UpToDate" xml:space="preserve">
-    <value>Uppdaterad. {0}</value>
-    <comment>{0} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Skipped" xml:space="preserve">
-    <value>Version {0} hoppades över. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Available" xml:space="preserve">
-    <value>Version {0} är tillgänglig. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_LastChecked" xml:space="preserve">
-    <value>Senast kontrollerat: {0}.</value>
-    <comment>{0} = a date and time.</comment>
-  </data>
-  <data name="Update_NotChecked" xml:space="preserve">
-    <value>Inte kontrollerat ännu.</value>
-  </data>
   <data name="Update_OpenToUpdate" xml:space="preserve">
     <value>Öppna OpenSense för att uppdatera.</value>
     <comment>Notification balloon.</comment>
-  </data>
-  <data name="Update_CheckFailed" xml:space="preserve">
-    <value>Det gick inte att söka efter uppdateringar: {0}</value>
-    <comment>{0} = a technical error message.</comment>
   </data>
   <data name="Update_Cancelled" xml:space="preserve">
     <value>Uppdateringen avbröts.</value>
@@ -2039,5 +2043,20 @@ Information: {1}</value>
   <data name="Navigation_Retry" xml:space="preserve">
     <value>Försök igen</value>
     <comment>Button to retry opening the page after a navigation failure.</comment>
+  </data>
+  <data name="Settings_Updates.Text" xml:space="preserve">
+    <value>Uppdateringar</value>
+  </data>
+  <data name="Settings_CheckNow.Content" xml:space="preserve">
+    <value>Sök nu</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>Söker efter uppdateringar…</value>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>Det gick inte att söka efter uppdateringar: {0}</value>
+  </data>
+  <data name="Update_UpToDate" xml:space="preserve">
+    <value>Uppdaterad.</value>
   </data>
 </root>

@@ -250,6 +250,12 @@
     <value>Töltő csatlakoztatva: {0}</value>
     <comment>Toast text: the adapter was plugged in, so operating mode {0} runs again (e.g. "Turbo").</comment>
   </data>
+  <data name="Notice_RefreshRateOnBattery" xml:space="preserve">
+    <value>Akkumulátorról: {0} Hz</value>
+  </data>
+  <data name="Notice_RefreshRatePluggedIn" xml:space="preserve">
+    <value>Töltő csatlakoztatva: {0} Hz</value>
+  </data>
   <data name="Notice_ModeLowBattery" xml:space="preserve">
     <value>Alacsony töltöttség: {0}, amíg fel nem töltődik</value>
     <comment>Toast text: on AC, but the battery is too low to help the adapter, so operating mode {0} (Balanced or Quiet) runs until it charges.</comment>
@@ -770,6 +776,22 @@
     <value>Szín kiválasztása</value>
     <comment>Tooltip.</comment>
   </data>
+  <data name="Lighting_AllZonesPill" xml:space="preserve">
+    <value>Minden zóna</value>
+    <comment>Short pill button label that applies colour to all zones at once.</comment>
+  </data>
+  <data name="Lighting_Keyboard4Zone" xml:space="preserve">
+    <value>4 zónás RGB billentyűzet</value>
+    <comment>Preview card heading for a 4-zone RGB laptop keyboard.</comment>
+  </data>
+  <data name="Lighting_ZoneSelectHint" xml:space="preserve">
+    <value>Kattintson közvetlenül az 1–4. zónára a kiválasztásához és színének testreszabásához.</value>
+    <comment>Subtitle under the 4-zone keyboard preview explaining click-to-select.</comment>
+  </data>
+  <data name="Lighting_EffectSummary" xml:space="preserve">
+    <value>Effekt · {0}</value>
+    <comment>Status pill shown in effect mode; {0} = active effect name (e.g. Breathing).</comment>
+  </data>
   <data name="Lighting_AllZones.Text" xml:space="preserve">
     <value>Egy szín minden zónához</value>
   </data>
@@ -1136,6 +1158,12 @@
   </data>
   <data name="System_LcdOverdrive.Description" xml:space="preserve">
     <value>A laptop beépített képernyőjéhez (külső monitorokhoz nem): gyorsabb képpontválasz, kevesebb mozgási elmosódás a játékokban. A képernyő legmagasabb frissítési gyakoriságán működik a legjobban; kapcsolja ki, ha fényudvart lát a mozgó tárgyak mögött.</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Header" xml:space="preserve">
+    <value>60 Hz akkumulátoron</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Description" xml:space="preserve">
+    <value>Akkumulátoros használatkor csökkenti a kijelző frissítési gyakoriságát 60 Hz-re, töltőre csatlakoztatva pedig visszaállítja a legmagasabbra.</value>
   </data>
   <data name="System_Graphics.Text" xml:space="preserve">
     <value>Grafika</value>
@@ -1654,6 +1682,14 @@ A helytelen érték megakadályozhatja a laptop indulását, vagy elvághatja a 
     <value>Újraindítás most</value>
     <comment>Button: restart OpenSense now.</comment>
   </data>
+  <data name="Settings_Accent.Header" xml:space="preserve">
+    <value>Kiemelőszín</value>
+    <comment>Setting: accent colour preset.</comment>
+  </data>
+  <data name="Settings_Accent.Description" xml:space="preserve">
+    <value>Kiemelőszín az aktív vezérlőkhöz, mérőkhöz és grafikonokhoz.</value>
+    <comment>Description of the accent colour setting.</comment>
+  </data>
   <data name="Settings_Theme.Header" xml:space="preserve">
     <value>Téma</value>
     <comment>Setting: light or dark colours.</comment>
@@ -1836,20 +1872,6 @@ GPU: {1}</value>
     <value>Amíg ki vannak kapcsolva, a laptop az alapértelmezett módban marad.</value>
     <comment>They = the operating modes.</comment>
   </data>
-  <data name="Settings_Updates.Text" xml:space="preserve">
-    <value>Frissítések</value>
-    <comment>Section title: app updates.</comment>
-  </data>
-  <data name="Settings_CheckNow.Content" xml:space="preserve">
-    <value>Keresés most</value>
-    <comment>Button: check for updates now.</comment>
-  </data>
-  <data name="Settings_AutoUpdate.Header" xml:space="preserve">
-    <value>Frissítések automatikus keresése</value>
-  </data>
-  <data name="Settings_AutoUpdate.Description" xml:space="preserve">
-    <value>Naponta egyszer, a projekt GitHub-kiadásai között. A letöltéseket telepítés előtt a GitHub által közzétett SHA-256 ellenőrzőösszeggel veti össze.</value>
-  </data>
   <data name="Settings_Troubleshooting.Text" xml:space="preserve">
     <value>Hibaelhárítás</value>
     <comment>Section title.</comment>
@@ -1906,9 +1928,17 @@ GPU: {1}</value>
     <value>Újdonságok</value>
     <comment>Link to the release notes.</comment>
   </data>
-  <data name="Update_Skip.Content" xml:space="preserve">
-    <value>A verzió kihagyása</value>
-    <comment>Link.</comment>
+  <data name="Update_AvailablePill" xml:space="preserve">
+    <value>Frissítés érhető el</value>
+    <comment>Short Dashboard notification title shown when a new CI/CD release is available.</comment>
+  </data>
+  <data name="Update_PromptStay" xml:space="preserve">
+    <value>Maradás a(z) {0} verzión</value>
+    <comment>Decline button in update confirmation dialog; {0} = current version number.</comment>
+  </data>
+  <data name="Update_PromptMessage" xml:space="preserve">
+    <value>Szeretne frissíteni a(z) {0} verzióról a(z) {1} verzióra?</value>
+    <comment>Confirmation question when user clicks Update available; {0} = current version, {1} = new version.</comment>
   </data>
   <data name="Update_BannerTitle" xml:space="preserve">
     <value>Elérhető az OpenSense {0}</value>
@@ -1929,35 +1959,9 @@ GPU: {1}</value>
     <value>A „Frissítés most” gombbal lecserélheti és újra megnyithatja ezt a hordozható példányt.</value>
     <comment>'Update now' = Update_Install.Content.</comment>
   </data>
-  <data name="Update_Checking" xml:space="preserve">
-    <value>Frissítések keresése…</value>
-  </data>
-  <data name="Update_UpToDate" xml:space="preserve">
-    <value>Naprakész. {0}</value>
-    <comment>{0} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Skipped" xml:space="preserve">
-    <value>A(z) {0} verzió kihagyva. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Available" xml:space="preserve">
-    <value>Elérhető a(z) {0} verzió. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_LastChecked" xml:space="preserve">
-    <value>Utolsó ellenőrzés: {0}.</value>
-    <comment>{0} = a date and time.</comment>
-  </data>
-  <data name="Update_NotChecked" xml:space="preserve">
-    <value>Még nem történt ellenőrzés.</value>
-  </data>
   <data name="Update_OpenToUpdate" xml:space="preserve">
     <value>A frissítéshez nyissa meg az OpenSense-t.</value>
     <comment>Notification balloon.</comment>
-  </data>
-  <data name="Update_CheckFailed" xml:space="preserve">
-    <value>Nem sikerült frissítéseket keresni: {0}</value>
-    <comment>{0} = a technical error message.</comment>
   </data>
   <data name="Update_Cancelled" xml:space="preserve">
     <value>A frissítés megszakadt.</value>
@@ -2039,5 +2043,20 @@ Részletek: {1}</value>
   <data name="Navigation_Retry" xml:space="preserve">
     <value>Újrapróbálkozás</value>
     <comment>Button to retry opening the page after a navigation failure.</comment>
+  </data>
+  <data name="Settings_Updates.Text" xml:space="preserve">
+    <value>Frissítések</value>
+  </data>
+  <data name="Settings_CheckNow.Content" xml:space="preserve">
+    <value>Keresés most</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>Frissítések keresése…</value>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>Nem sikerült frissítéseket keresni: {0}</value>
+  </data>
+  <data name="Update_UpToDate" xml:space="preserve">
+    <value>Naprakész.</value>
   </data>
 </root>

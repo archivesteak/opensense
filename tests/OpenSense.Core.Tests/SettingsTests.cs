@@ -180,6 +180,7 @@ public sealed class ReleasedSettingsTests : IDisposable
     private static readonly string[] Dropped =
     [
         "Overrides.CoolBoost", "Overrides.GpuModeSwitch", // overrides only settings.json could set, removed
+        "Updates.CheckAutomatically", "Updates.LastCheck", // daily update checker removed in favour of backend ETag monitor
     ];
 
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "OpenSense.Tests", Guid.NewGuid().ToString("N"));

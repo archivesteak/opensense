@@ -250,6 +250,12 @@
     <value>Включено захранване: {0}</value>
     <comment>Toast text: the adapter was plugged in, so operating mode {0} runs again (e.g. "Turbo").</comment>
   </data>
+  <data name="Notice_RefreshRateOnBattery" xml:space="preserve">
+    <value>На батерия: {0} Hz</value>
+  </data>
+  <data name="Notice_RefreshRatePluggedIn" xml:space="preserve">
+    <value>Включено захранване: {0} Hz</value>
+  </data>
   <data name="Notice_ModeLowBattery" xml:space="preserve">
     <value>Ниска батерия: {0}, докато се зареди</value>
     <comment>Toast text: on AC, but the battery is too low to help the adapter, so operating mode {0} (Balanced or Quiet) runs until it charges.</comment>
@@ -770,6 +776,22 @@
     <value>Изберете цвят</value>
     <comment>Tooltip.</comment>
   </data>
+  <data name="Lighting_AllZonesPill" xml:space="preserve">
+    <value>Всички зони</value>
+    <comment>Short pill button label that applies colour to all zones at once.</comment>
+  </data>
+  <data name="Lighting_Keyboard4Zone" xml:space="preserve">
+    <value>4-зонова RGB клавиатура</value>
+    <comment>Preview card heading for a 4-zone RGB laptop keyboard.</comment>
+  </data>
+  <data name="Lighting_ZoneSelectHint" xml:space="preserve">
+    <value>Щракнете директно върху Зона 1–4, за да изберете и настроите цвета ѝ.</value>
+    <comment>Subtitle under the 4-zone keyboard preview explaining click-to-select.</comment>
+  </data>
+  <data name="Lighting_EffectSummary" xml:space="preserve">
+    <value>Ефект · {0}</value>
+    <comment>Status pill shown in effect mode; {0} = active effect name (e.g. Breathing).</comment>
+  </data>
   <data name="Lighting_AllZones.Text" xml:space="preserve">
     <value>Един цвят за всички зони</value>
   </data>
@@ -1136,6 +1158,12 @@
   </data>
   <data name="System_LcdOverdrive.Description" xml:space="preserve">
     <value>За вградения екран на лаптопа (не за външни монитори): по-бърза реакция на пикселите и по-малко размазване при движение в игрите. Работи най-добре при най-високата честота на опресняване на екрана; изключете, ако виждате ореоли зад движещите се обекти.</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Header" xml:space="preserve">
+    <value>60 Hz на батерия</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Description" xml:space="preserve">
+    <value>Намаляване на честотата на опресняване на екрана до 60 Hz на батерия и възстановяване на най-високата честота при включено захранване.</value>
   </data>
   <data name="System_Graphics.Text" xml:space="preserve">
     <value>Графика</value>
@@ -1654,6 +1682,14 @@
     <value>Рестартирай сега</value>
     <comment>Button: restart OpenSense now.</comment>
   </data>
+  <data name="Settings_Accent.Header" xml:space="preserve">
+    <value>Акцентен цвят</value>
+    <comment>Setting: accent colour preset.</comment>
+  </data>
+  <data name="Settings_Accent.Description" xml:space="preserve">
+    <value>Цвят за открояване на активни контроли, измерватели и графики.</value>
+    <comment>Description of the accent colour setting.</comment>
+  </data>
   <data name="Settings_Theme.Header" xml:space="preserve">
     <value>Тема</value>
     <comment>Setting: light or dark colours.</comment>
@@ -1836,20 +1872,6 @@
     <value>Докато са изключени, лаптопът остава в режима си по подразбиране.</value>
     <comment>They = the operating modes.</comment>
   </data>
-  <data name="Settings_Updates.Text" xml:space="preserve">
-    <value>Актуализации</value>
-    <comment>Section title: app updates.</comment>
-  </data>
-  <data name="Settings_CheckNow.Content" xml:space="preserve">
-    <value>Провери сега</value>
-    <comment>Button: check for updates now.</comment>
-  </data>
-  <data name="Settings_AutoUpdate.Header" xml:space="preserve">
-    <value>Автоматична проверка за актуализации</value>
-  </data>
-  <data name="Settings_AutoUpdate.Description" xml:space="preserve">
-    <value>Веднъж дневно, в изданията на проекта в GitHub. Преди инсталиране изтеглените файлове се сверяват с контролната сума SHA-256, която GitHub публикува.</value>
-  </data>
   <data name="Settings_Troubleshooting.Text" xml:space="preserve">
     <value>Отстраняване на неизправности</value>
     <comment>Section title.</comment>
@@ -1906,9 +1928,17 @@
     <value>Какво ново</value>
     <comment>Link to the release notes.</comment>
   </data>
-  <data name="Update_Skip.Content" xml:space="preserve">
-    <value>Пропусни тази версия</value>
-    <comment>Link.</comment>
+  <data name="Update_AvailablePill" xml:space="preserve">
+    <value>Налична е актуализация</value>
+    <comment>Short Dashboard notification title shown when a new CI/CD release is available.</comment>
+  </data>
+  <data name="Update_PromptStay" xml:space="preserve">
+    <value>Остани на {0}</value>
+    <comment>Decline button in update confirmation dialog; {0} = current version number.</comment>
+  </data>
+  <data name="Update_PromptMessage" xml:space="preserve">
+    <value>Искате ли да актуализирате от {0} до {1}?</value>
+    <comment>Confirmation question when user clicks Update available; {0} = current version, {1} = new version.</comment>
   </data>
   <data name="Update_BannerTitle" xml:space="preserve">
     <value>Налична е версия OpenSense {0}</value>
@@ -1929,35 +1959,9 @@
     <value>Щракнете върху „Актуализирай сега“, за да замените това преносимо копие и да го отворите отново.</value>
     <comment>'Update now' = Update_Install.Content.</comment>
   </data>
-  <data name="Update_Checking" xml:space="preserve">
-    <value>Проверка за актуализации…</value>
-  </data>
-  <data name="Update_UpToDate" xml:space="preserve">
-    <value>Актуално. {0}</value>
-    <comment>{0} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Skipped" xml:space="preserve">
-    <value>Версия {0} е пропусната. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Available" xml:space="preserve">
-    <value>Налична е версия {0}. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_LastChecked" xml:space="preserve">
-    <value>Последна проверка: {0}.</value>
-    <comment>{0} = a date and time.</comment>
-  </data>
-  <data name="Update_NotChecked" xml:space="preserve">
-    <value>Все още не е проверявано.</value>
-  </data>
   <data name="Update_OpenToUpdate" xml:space="preserve">
     <value>Отворете OpenSense, за да актуализирате.</value>
     <comment>Notification balloon.</comment>
-  </data>
-  <data name="Update_CheckFailed" xml:space="preserve">
-    <value>Неуспешна проверка за актуализации: {0}</value>
-    <comment>{0} = a technical error message.</comment>
   </data>
   <data name="Update_Cancelled" xml:space="preserve">
     <value>Актуализацията е отменена.</value>
@@ -2039,5 +2043,20 @@
   <data name="Navigation_Retry" xml:space="preserve">
     <value>Опитайте отново</value>
     <comment>Button to retry opening the page after a navigation failure.</comment>
+  </data>
+  <data name="Settings_Updates.Text" xml:space="preserve">
+    <value>Актуализации</value>
+  </data>
+  <data name="Settings_CheckNow.Content" xml:space="preserve">
+    <value>Провери сега</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>Проверка за актуализации…</value>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>Неуспешна проверка за актуализации: {0}</value>
+  </data>
+  <data name="Update_UpToDate" xml:space="preserve">
+    <value>Актуално.</value>
   </data>
 </root>

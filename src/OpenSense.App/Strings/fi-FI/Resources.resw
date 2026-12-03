@@ -250,6 +250,12 @@
     <value>Laturi kytketty: {0}</value>
     <comment>Toast text: the adapter was plugged in, so operating mode {0} runs again (e.g. "Turbo").</comment>
   </data>
+  <data name="Notice_RefreshRateOnBattery" xml:space="preserve">
+    <value>Akkukäytössä: {0} Hz</value>
+  </data>
+  <data name="Notice_RefreshRatePluggedIn" xml:space="preserve">
+    <value>Laturi kytketty: {0} Hz</value>
+  </data>
   <data name="Notice_ModeLowBattery" xml:space="preserve">
     <value>Akku vähissä: {0}, kunnes se latautuu</value>
     <comment>Toast text: on AC, but the battery is too low to help the adapter, so operating mode {0} (Balanced or Quiet) runs until it charges.</comment>
@@ -770,6 +776,22 @@
     <value>Valitse väri</value>
     <comment>Tooltip.</comment>
   </data>
+  <data name="Lighting_AllZonesPill" xml:space="preserve">
+    <value>Kaikki alueet</value>
+    <comment>Short pill button label that applies colour to all zones at once.</comment>
+  </data>
+  <data name="Lighting_Keyboard4Zone" xml:space="preserve">
+    <value>4-alueinen RGB-näppäimistö</value>
+    <comment>Preview card heading for a 4-zone RGB laptop keyboard.</comment>
+  </data>
+  <data name="Lighting_ZoneSelectHint" xml:space="preserve">
+    <value>Valitse alue 1–4 napsauttamalla sitä suoraan ja mukauta sen väriä.</value>
+    <comment>Subtitle under the 4-zone keyboard preview explaining click-to-select.</comment>
+  </data>
+  <data name="Lighting_EffectSummary" xml:space="preserve">
+    <value>Tehoste · {0}</value>
+    <comment>Status pill shown in effect mode; {0} = active effect name (e.g. Breathing).</comment>
+  </data>
   <data name="Lighting_AllZones.Text" xml:space="preserve">
     <value>Yksi väri kaikille alueille</value>
   </data>
@@ -1136,6 +1158,12 @@
   </data>
   <data name="System_LcdOverdrive.Description" xml:space="preserve">
     <value>Kannettavan sisäiselle näytölle (ei ulkoisille näytöille): nopeampi pikselien vasteaika ja vähemmän liike-epätarkkuutta peleissä. Toimii parhaiten näytön suurimmalla virkistystaajuudella. Poista käytöstä, jos näet haamukuvia liikkuvien kohteiden takana.</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Header" xml:space="preserve">
+    <value>60 Hz akkukäytössä</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Description" xml:space="preserve">
+    <value>Laske näytön virkistystaajuus 60 Hz:iin akkukäytössä ja palauta korkein taajuus verkkovirrassa.</value>
   </data>
   <data name="System_Graphics.Text" xml:space="preserve">
     <value>Grafiikka</value>
@@ -1654,6 +1682,14 @@ Väärä arvo voi estää kannettavan käynnistymisen tai katkaista sen yhteyden
     <value>Käynnistä uudelleen nyt</value>
     <comment>Button: restart OpenSense now.</comment>
   </data>
+  <data name="Settings_Accent.Header" xml:space="preserve">
+    <value>Korostusväri</value>
+    <comment>Setting: accent colour preset.</comment>
+  </data>
+  <data name="Settings_Accent.Description" xml:space="preserve">
+    <value>Korostusväri aktiivisille säätimille, mittareille ja kaavioille.</value>
+    <comment>Description of the accent colour setting.</comment>
+  </data>
   <data name="Settings_Theme.Header" xml:space="preserve">
     <value>Teema</value>
     <comment>Setting: light or dark colours.</comment>
@@ -1836,20 +1872,6 @@ GPU: {1}</value>
     <value>Kun ne ovat pois käytöstä, kannettava pysyy oletustilassaan.</value>
     <comment>They = the operating modes.</comment>
   </data>
-  <data name="Settings_Updates.Text" xml:space="preserve">
-    <value>Päivitykset</value>
-    <comment>Section title: app updates.</comment>
-  </data>
-  <data name="Settings_CheckNow.Content" xml:space="preserve">
-    <value>Tarkista nyt</value>
-    <comment>Button: check for updates now.</comment>
-  </data>
-  <data name="Settings_AutoUpdate.Header" xml:space="preserve">
-    <value>Tarkista päivitykset automaattisesti</value>
-  </data>
-  <data name="Settings_AutoUpdate.Description" xml:space="preserve">
-    <value>Kerran päivässä projektin GitHub-julkaisuista. Lataukset tarkistetaan GitHubin julkaisemaa SHA-256-tarkistussummaa vasten ennen asennusta.</value>
-  </data>
   <data name="Settings_Troubleshooting.Text" xml:space="preserve">
     <value>Vianmääritys</value>
     <comment>Section title.</comment>
@@ -1906,9 +1928,17 @@ GPU: {1}</value>
     <value>Uutta</value>
     <comment>Link to the release notes.</comment>
   </data>
-  <data name="Update_Skip.Content" xml:space="preserve">
-    <value>Ohita tämä versio</value>
-    <comment>Link.</comment>
+  <data name="Update_AvailablePill" xml:space="preserve">
+    <value>Päivitys saatavilla</value>
+    <comment>Short Dashboard notification title shown when a new CI/CD release is available.</comment>
+  </data>
+  <data name="Update_PromptStay" xml:space="preserve">
+    <value>Pysy versiossa {0}</value>
+    <comment>Decline button in update confirmation dialog; {0} = current version number.</comment>
+  </data>
+  <data name="Update_PromptMessage" xml:space="preserve">
+    <value>Haluatko päivittää versiosta {0} versioon {1}?</value>
+    <comment>Confirmation question when user clicks Update available; {0} = current version, {1} = new version.</comment>
   </data>
   <data name="Update_BannerTitle" xml:space="preserve">
     <value>OpenSense {0} on saatavilla</value>
@@ -1929,35 +1959,9 @@ GPU: {1}</value>
     <value>Valitse Päivitä nyt, niin tämä kannettava versio korvataan ja avataan uudelleen.</value>
     <comment>'Update now' = Update_Install.Content.</comment>
   </data>
-  <data name="Update_Checking" xml:space="preserve">
-    <value>Tarkistetaan päivityksiä…</value>
-  </data>
-  <data name="Update_UpToDate" xml:space="preserve">
-    <value>Ajan tasalla. {0}</value>
-    <comment>{0} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Skipped" xml:space="preserve">
-    <value>Versio {0} ohitettiin. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Available" xml:space="preserve">
-    <value>Versio {0} on saatavilla. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_LastChecked" xml:space="preserve">
-    <value>Tarkistettu viimeksi {0}.</value>
-    <comment>{0} = a date and time.</comment>
-  </data>
-  <data name="Update_NotChecked" xml:space="preserve">
-    <value>Ei vielä tarkistettu.</value>
-  </data>
   <data name="Update_OpenToUpdate" xml:space="preserve">
     <value>Päivitä avaamalla OpenSense.</value>
     <comment>Notification balloon.</comment>
-  </data>
-  <data name="Update_CheckFailed" xml:space="preserve">
-    <value>Päivitysten tarkistaminen epäonnistui: {0}</value>
-    <comment>{0} = a technical error message.</comment>
   </data>
   <data name="Update_Cancelled" xml:space="preserve">
     <value>Päivitys peruutettiin.</value>
@@ -2039,5 +2043,20 @@ Lisätietoja: {1}</value>
   <data name="Navigation_Retry" xml:space="preserve">
     <value>Yritä uudelleen</value>
     <comment>Button to retry opening the page after a navigation failure.</comment>
+  </data>
+  <data name="Settings_Updates.Text" xml:space="preserve">
+    <value>Päivitykset</value>
+  </data>
+  <data name="Settings_CheckNow.Content" xml:space="preserve">
+    <value>Tarkista nyt</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>Tarkistetaan päivityksiä…</value>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>Päivitysten tarkistaminen epäonnistui: {0}</value>
+  </data>
+  <data name="Update_UpToDate" xml:space="preserve">
+    <value>Ajan tasalla.</value>
   </data>
 </root>

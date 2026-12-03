@@ -250,6 +250,12 @@
     <value>Με τον φορτιστή: {0}</value>
     <comment>Toast text: the adapter was plugged in, so operating mode {0} runs again (e.g. "Turbo").</comment>
   </data>
+  <data name="Notice_RefreshRateOnBattery" xml:space="preserve">
+    <value>Με μπαταρία: {0} Hz</value>
+  </data>
+  <data name="Notice_RefreshRatePluggedIn" xml:space="preserve">
+    <value>Με τον φορτιστή: {0} Hz</value>
+  </data>
   <data name="Notice_ModeLowBattery" xml:space="preserve">
     <value>Χαμηλή μπαταρία: {0} μέχρι να φορτιστεί</value>
     <comment>Toast text: on AC, but the battery is too low to help the adapter, so operating mode {0} (Balanced or Quiet) runs until it charges.</comment>
@@ -770,6 +776,22 @@
     <value>Επιλέξτε χρώμα</value>
     <comment>Tooltip.</comment>
   </data>
+  <data name="Lighting_AllZonesPill" xml:space="preserve">
+    <value>Όλες οι ζώνες</value>
+    <comment>Short pill button label that applies colour to all zones at once.</comment>
+  </data>
+  <data name="Lighting_Keyboard4Zone" xml:space="preserve">
+    <value>Πληκτρολόγιο RGB 4 ζωνών</value>
+    <comment>Preview card heading for a 4-zone RGB laptop keyboard.</comment>
+  </data>
+  <data name="Lighting_ZoneSelectHint" xml:space="preserve">
+    <value>Κάντε κλικ απευθείας στη Ζώνη 1–4 για επιλογή και προσαρμογή του χρώματός της.</value>
+    <comment>Subtitle under the 4-zone keyboard preview explaining click-to-select.</comment>
+  </data>
+  <data name="Lighting_EffectSummary" xml:space="preserve">
+    <value>Εφέ · {0}</value>
+    <comment>Status pill shown in effect mode; {0} = active effect name (e.g. Breathing).</comment>
+  </data>
   <data name="Lighting_AllZones.Text" xml:space="preserve">
     <value>Ένα χρώμα για όλες τις ζώνες</value>
   </data>
@@ -1136,6 +1158,12 @@
   </data>
   <data name="System_LcdOverdrive.Description" xml:space="preserve">
     <value>Για την ενσωματωμένη οθόνη του φορητού (όχι για εξωτερικές οθόνες): ταχύτερη απόκριση pixel για λιγότερο θάμπωμα κίνησης στα παιχνίδια. Λειτουργεί καλύτερα στον υψηλότερο ρυθμό ανανέωσης της οθόνης. Απενεργοποιήστε το αν βλέπετε φωτοστέφανα πίσω από κινούμενα αντικείμενα.</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Header" xml:space="preserve">
+    <value>60 Hz με μπαταρία</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Description" xml:space="preserve">
+    <value>Μείωση του ρυθμού ανανέωσης οθόνης στα 60 Hz κατά τη χρήση μπαταρίας και επαναφορά στον υψηλότερο ρυθμό με τροφοδοσία.</value>
   </data>
   <data name="System_Graphics.Text" xml:space="preserve">
     <value>Γραφικά</value>
@@ -1654,6 +1682,14 @@
     <value>Επανεκκίνηση τώρα</value>
     <comment>Button: restart OpenSense now.</comment>
   </data>
+  <data name="Settings_Accent.Header" xml:space="preserve">
+    <value>Χρώμα έμφασης</value>
+    <comment>Setting: accent colour preset.</comment>
+  </data>
+  <data name="Settings_Accent.Description" xml:space="preserve">
+    <value>Χρώμα επισήμανσης για ενεργά στοιχεία ελέγχου, μετρητές και γραφήματα.</value>
+    <comment>Description of the accent colour setting.</comment>
+  </data>
   <data name="Settings_Theme.Header" xml:space="preserve">
     <value>Θέμα</value>
     <comment>Setting: light or dark colours.</comment>
@@ -1836,20 +1872,6 @@ GPU: {1}</value>
     <value>Όσο είναι απενεργοποιημένες, ο φορητός παραμένει στην προεπιλεγμένη λειτουργία του.</value>
     <comment>They = the operating modes.</comment>
   </data>
-  <data name="Settings_Updates.Text" xml:space="preserve">
-    <value>Ενημερώσεις</value>
-    <comment>Section title: app updates.</comment>
-  </data>
-  <data name="Settings_CheckNow.Content" xml:space="preserve">
-    <value>Έλεγχος τώρα</value>
-    <comment>Button: check for updates now.</comment>
-  </data>
-  <data name="Settings_AutoUpdate.Header" xml:space="preserve">
-    <value>Αυτόματος έλεγχος για ενημερώσεις</value>
-  </data>
-  <data name="Settings_AutoUpdate.Description" xml:space="preserve">
-    <value>Μία φορά την ημέρα, από τις εκδόσεις του έργου στο GitHub. Πριν από την εγκατάσταση, οι λήψεις ελέγχονται με το άθροισμα ελέγχου SHA-256 που δημοσιεύει το GitHub.</value>
-  </data>
   <data name="Settings_Troubleshooting.Text" xml:space="preserve">
     <value>Αντιμετώπιση προβλημάτων</value>
     <comment>Section title.</comment>
@@ -1906,9 +1928,17 @@ GPU: {1}</value>
     <value>Τι νέο υπάρχει</value>
     <comment>Link to the release notes.</comment>
   </data>
-  <data name="Update_Skip.Content" xml:space="preserve">
-    <value>Παράλειψη αυτής της έκδοσης</value>
-    <comment>Link.</comment>
+  <data name="Update_AvailablePill" xml:space="preserve">
+    <value>Διαθέσιμη ενημέρωση</value>
+    <comment>Short Dashboard notification title shown when a new CI/CD release is available.</comment>
+  </data>
+  <data name="Update_PromptStay" xml:space="preserve">
+    <value>Παραμονή στην {0}</value>
+    <comment>Decline button in update confirmation dialog; {0} = current version number.</comment>
+  </data>
+  <data name="Update_PromptMessage" xml:space="preserve">
+    <value>Θέλετε να ενημερώσετε από {0} σε {1};</value>
+    <comment>Confirmation question when user clicks Update available; {0} = current version, {1} = new version.</comment>
   </data>
   <data name="Update_BannerTitle" xml:space="preserve">
     <value>Το OpenSense {0} είναι διαθέσιμο</value>
@@ -1929,35 +1959,9 @@ GPU: {1}</value>
     <value>Επιλέξτε «Ενημέρωση τώρα» για να αντικαταστήσετε αυτό το φορητό αντίγραφο και να ανοίξει ξανά.</value>
     <comment>'Update now' = Update_Install.Content.</comment>
   </data>
-  <data name="Update_Checking" xml:space="preserve">
-    <value>Έλεγχος για ενημερώσεις…</value>
-  </data>
-  <data name="Update_UpToDate" xml:space="preserve">
-    <value>Ενημερωμένο. {0}</value>
-    <comment>{0} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Skipped" xml:space="preserve">
-    <value>Η έκδοση {0} παραλείφθηκε. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Available" xml:space="preserve">
-    <value>Η έκδοση {0} είναι διαθέσιμη. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_LastChecked" xml:space="preserve">
-    <value>Τελευταίος έλεγχος: {0}.</value>
-    <comment>{0} = a date and time.</comment>
-  </data>
-  <data name="Update_NotChecked" xml:space="preserve">
-    <value>Δεν έχει γίνει ακόμα έλεγχος.</value>
-  </data>
   <data name="Update_OpenToUpdate" xml:space="preserve">
     <value>Ανοίξτε το OpenSense για ενημέρωση.</value>
     <comment>Notification balloon.</comment>
-  </data>
-  <data name="Update_CheckFailed" xml:space="preserve">
-    <value>Δεν ήταν δυνατός ο έλεγχος για ενημερώσεις: {0}</value>
-    <comment>{0} = a technical error message.</comment>
   </data>
   <data name="Update_Cancelled" xml:space="preserve">
     <value>Η ενημέρωση ακυρώθηκε.</value>
@@ -2039,5 +2043,20 @@ GPU: {1}</value>
   <data name="Navigation_Retry" xml:space="preserve">
     <value>Δοκιμάστε ξανά</value>
     <comment>Button to retry opening the page after a navigation failure.</comment>
+  </data>
+  <data name="Settings_Updates.Text" xml:space="preserve">
+    <value>Ενημερώσεις</value>
+  </data>
+  <data name="Settings_CheckNow.Content" xml:space="preserve">
+    <value>Έλεγχος τώρα</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>Έλεγχος για ενημερώσεις…</value>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>Δεν ήταν δυνατός ο έλεγχος για ενημερώσεις: {0}</value>
+  </data>
+  <data name="Update_UpToDate" xml:space="preserve">
+    <value>Ενημερωμένο.</value>
   </data>
 </root>

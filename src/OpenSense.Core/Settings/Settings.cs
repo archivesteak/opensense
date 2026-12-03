@@ -21,11 +21,17 @@ public sealed record UiSettings
     /// <summary>The laptop's NitroSense key opens OpenSense, as it opened NitroSense.</summary>
     public bool OpenWithNitroSenseKey { get; init; } = true;
 
+    /// <summary>Lower display refresh rate to 60 Hz on battery and restore the highest rate on AC power.</summary>
+    public bool RefreshRateOnBattery { get; init; } = true;
+
     /// <summary>Another key or combination that opens OpenSense from anywhere; null for none.</summary>
     public KeyShortcut? OpenShortcut { get; init; }
 
     /// <summary>0 = follow Windows, 1 = light, 2 = dark.</summary>
     public int Theme { get; init; }
+
+    /// <summary>Accent palette preset id: monochrome (default), crimson, cyan, emerald, or violet.</summary>
+    public string AccentTheme { get; init; } = "monochrome";
 
     /// <summary>The app's language (a Strings folder name such as "de-DE"), or null to follow Windows.</summary>
     public string? Language { get; init; }
@@ -34,15 +40,10 @@ public sealed record UiSettings
 /// <summary>A key (Windows virtual-key code) and the modifier keys held with it, as RegisterHotKey takes them.</summary>
 public sealed record KeyShortcut(int Key, bool Control = false, bool Alt = false, bool Shift = false, bool Windows = false);
 
-/// <summary>Update checks against GitHub Releases, per user.</summary>
+/// <summary>Per-user update preference: remembers a version the user chose to decline.</summary>
 public sealed record UpdateSettings
 {
-    /// <summary>Check once a day.</summary>
-    public bool CheckAutomatically { get; init; } = true;
-
-    public DateTimeOffset? LastCheck { get; init; }
-
-    /// <summary>A release tag the user chose to skip; automatic checks stay quiet about it.</summary>
+    /// <summary>A release tag the user declined ("No, stay on current version"); notifications stay quiet until a newer tag ships.</summary>
     public string? SkippedVersion { get; init; }
 }
 

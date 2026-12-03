@@ -250,6 +250,12 @@
     <value>Laadija ühendatud: {0}</value>
     <comment>Toast text: the adapter was plugged in, so operating mode {0} runs again (e.g. "Turbo").</comment>
   </data>
+  <data name="Notice_RefreshRateOnBattery" xml:space="preserve">
+    <value>Akutoitel: {0} Hz</value>
+  </data>
+  <data name="Notice_RefreshRatePluggedIn" xml:space="preserve">
+    <value>Laadija ühendatud: {0} Hz</value>
+  </data>
   <data name="Notice_ModeLowBattery" xml:space="preserve">
     <value>Aku tühjeneb: {0}, kuni see laeb</value>
     <comment>Toast text: on AC, but the battery is too low to help the adapter, so operating mode {0} (Balanced or Quiet) runs until it charges.</comment>
@@ -770,6 +776,22 @@
     <value>Vali värv</value>
     <comment>Tooltip.</comment>
   </data>
+  <data name="Lighting_AllZonesPill" xml:space="preserve">
+    <value>Kõik tsoonid</value>
+    <comment>Short pill button label that applies colour to all zones at once.</comment>
+  </data>
+  <data name="Lighting_Keyboard4Zone" xml:space="preserve">
+    <value>4-tsooniline RGB-klaviatuur</value>
+    <comment>Preview card heading for a 4-zone RGB laptop keyboard.</comment>
+  </data>
+  <data name="Lighting_ZoneSelectHint" xml:space="preserve">
+    <value>Klõpsake otse tsoonil 1–4, et see valida ja selle värvi kohandada.</value>
+    <comment>Subtitle under the 4-zone keyboard preview explaining click-to-select.</comment>
+  </data>
+  <data name="Lighting_EffectSummary" xml:space="preserve">
+    <value>Efekt · {0}</value>
+    <comment>Status pill shown in effect mode; {0} = active effect name (e.g. Breathing).</comment>
+  </data>
   <data name="Lighting_AllZones.Text" xml:space="preserve">
     <value>Üks värv kõigile tsoonidele</value>
   </data>
@@ -1136,6 +1158,12 @@
   </data>
   <data name="System_LcdOverdrive.Description" xml:space="preserve">
     <value>Sülearvuti sisseehitatud ekraanile (mitte välistele monitoridele): kiirem pikslite reaktsioon ja vähem liikumishägu mängudes. Töötab kõige paremini ekraani suurima värskendussagedusega; lülitage välja, kui näete liikuvate objektide taga halosid.</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Header" xml:space="preserve">
+    <value>60 Hz akutoitel</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Description" xml:space="preserve">
+    <value>Vähendab akutoitel ekraani värskendussageduse 60 Hz-ni ja taastab vooluvõrku ühendamisel kõrgeima sageduse.</value>
   </data>
   <data name="System_Graphics.Text" xml:space="preserve">
     <value>Graafika</value>
@@ -1654,6 +1682,14 @@ Vale väärtus võib takistada sülearvuti käivitumist või katkestada ühendus
     <value>Taaskäivita kohe</value>
     <comment>Button: restart OpenSense now.</comment>
   </data>
+  <data name="Settings_Accent.Header" xml:space="preserve">
+    <value>Rõhuvärv</value>
+    <comment>Setting: accent colour preset.</comment>
+  </data>
+  <data name="Settings_Accent.Description" xml:space="preserve">
+    <value>Esiletõstuvärv aktiivsetele juhtelementidele, näidikutele ja graafikutele.</value>
+    <comment>Description of the accent colour setting.</comment>
+  </data>
   <data name="Settings_Theme.Header" xml:space="preserve">
     <value>Kujundus</value>
     <comment>Setting: light or dark colours.</comment>
@@ -1836,20 +1872,6 @@ GPU: {1}</value>
     <value>Kui need on välja lülitatud, jääb sülearvuti vaikerežiimi.</value>
     <comment>They = the operating modes.</comment>
   </data>
-  <data name="Settings_Updates.Text" xml:space="preserve">
-    <value>Värskendused</value>
-    <comment>Section title: app updates.</comment>
-  </data>
-  <data name="Settings_CheckNow.Content" xml:space="preserve">
-    <value>Kontrolli kohe</value>
-    <comment>Button: check for updates now.</comment>
-  </data>
-  <data name="Settings_AutoUpdate.Header" xml:space="preserve">
-    <value>Kontrolli värskendusi automaatselt</value>
-  </data>
-  <data name="Settings_AutoUpdate.Description" xml:space="preserve">
-    <value>Kord päevas projekti GitHubi väljalasetest. Allalaaditud faile võrreldakse enne installimist GitHubi avaldatud SHA-256 kontrollsummaga.</value>
-  </data>
   <data name="Settings_Troubleshooting.Text" xml:space="preserve">
     <value>Tõrkeotsing</value>
     <comment>Section title.</comment>
@@ -1906,9 +1928,17 @@ GPU: {1}</value>
     <value>Mis on uut</value>
     <comment>Link to the release notes.</comment>
   </data>
-  <data name="Update_Skip.Content" xml:space="preserve">
-    <value>Jäta see versioon vahele</value>
-    <comment>Link.</comment>
+  <data name="Update_AvailablePill" xml:space="preserve">
+    <value>Värskendus on saadaval</value>
+    <comment>Short Dashboard notification title shown when a new CI/CD release is available.</comment>
+  </data>
+  <data name="Update_PromptStay" xml:space="preserve">
+    <value>Jää versioonile {0}</value>
+    <comment>Decline button in update confirmation dialog; {0} = current version number.</comment>
+  </data>
+  <data name="Update_PromptMessage" xml:space="preserve">
+    <value>Kas soovite värskendada versioonilt {0} versioonile {1}?</value>
+    <comment>Confirmation question when user clicks Update available; {0} = current version, {1} = new version.</comment>
   </data>
   <data name="Update_BannerTitle" xml:space="preserve">
     <value>OpenSense {0} on saadaval</value>
@@ -1929,35 +1959,9 @@ GPU: {1}</value>
     <value>Valige „Värskenda kohe“, et see kaasaskantav versioon asendada ja uuesti avada.</value>
     <comment>'Update now' = Update_Install.Content.</comment>
   </data>
-  <data name="Update_Checking" xml:space="preserve">
-    <value>Värskenduste otsimine…</value>
-  </data>
-  <data name="Update_UpToDate" xml:space="preserve">
-    <value>Ajakohane. {0}</value>
-    <comment>{0} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Skipped" xml:space="preserve">
-    <value>Versioon {0} jäeti vahele. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Available" xml:space="preserve">
-    <value>Saadaval on versioon {0}. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_LastChecked" xml:space="preserve">
-    <value>Viimati kontrollitud: {0}.</value>
-    <comment>{0} = a date and time.</comment>
-  </data>
-  <data name="Update_NotChecked" xml:space="preserve">
-    <value>Pole veel kontrollitud.</value>
-  </data>
   <data name="Update_OpenToUpdate" xml:space="preserve">
     <value>Värskendamiseks avage OpenSense.</value>
     <comment>Notification balloon.</comment>
-  </data>
-  <data name="Update_CheckFailed" xml:space="preserve">
-    <value>Värskendusi ei saanud otsida: {0}</value>
-    <comment>{0} = a technical error message.</comment>
   </data>
   <data name="Update_Cancelled" xml:space="preserve">
     <value>Värskendamine tühistati.</value>
@@ -2039,5 +2043,20 @@ GPU: {1}</value>
   <data name="Navigation_Retry" xml:space="preserve">
     <value>Proovi uuesti</value>
     <comment>Button to retry opening the page after a navigation failure.</comment>
+  </data>
+  <data name="Settings_Updates.Text" xml:space="preserve">
+    <value>Värskendused</value>
+  </data>
+  <data name="Settings_CheckNow.Content" xml:space="preserve">
+    <value>Kontrolli kohe</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>Värskenduste otsimine…</value>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>Värskendusi ei saanud otsida: {0}</value>
+  </data>
+  <data name="Update_UpToDate" xml:space="preserve">
+    <value>Ajakohane.</value>
   </data>
 </root>

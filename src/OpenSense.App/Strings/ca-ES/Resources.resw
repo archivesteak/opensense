@@ -250,6 +250,12 @@
     <value>Amb el carregador: {0}</value>
     <comment>Toast text: the adapter was plugged in, so operating mode {0} runs again (e.g. "Turbo").</comment>
   </data>
+  <data name="Notice_RefreshRateOnBattery" xml:space="preserve">
+    <value>Amb bateria: {0} Hz</value>
+  </data>
+  <data name="Notice_RefreshRatePluggedIn" xml:space="preserve">
+    <value>Amb el carregador: {0} Hz</value>
+  </data>
   <data name="Notice_ModeLowBattery" xml:space="preserve">
     <value>Bateria baixa: {0} fins que es carregui</value>
     <comment>Toast text: on AC, but the battery is too low to help the adapter, so operating mode {0} (Balanced or Quiet) runs until it charges.</comment>
@@ -770,6 +776,22 @@
     <value>Tria un color</value>
     <comment>Tooltip.</comment>
   </data>
+  <data name="Lighting_AllZonesPill" xml:space="preserve">
+    <value>Totes les zones</value>
+    <comment>Short pill button label that applies colour to all zones at once.</comment>
+  </data>
+  <data name="Lighting_Keyboard4Zone" xml:space="preserve">
+    <value>Teclat RGB de 4 zones</value>
+    <comment>Preview card heading for a 4-zone RGB laptop keyboard.</comment>
+  </data>
+  <data name="Lighting_ZoneSelectHint" xml:space="preserve">
+    <value>Feu clic directament a la Zona 1–4 per seleccionar-la i personalitzar-ne el color.</value>
+    <comment>Subtitle under the 4-zone keyboard preview explaining click-to-select.</comment>
+  </data>
+  <data name="Lighting_EffectSummary" xml:space="preserve">
+    <value>Efecte · {0}</value>
+    <comment>Status pill shown in effect mode; {0} = active effect name (e.g. Breathing).</comment>
+  </data>
   <data name="Lighting_AllZones.Text" xml:space="preserve">
     <value>Un color per a totes les zones</value>
   </data>
@@ -1136,6 +1158,12 @@
   </data>
   <data name="System_LcdOverdrive.Description" xml:space="preserve">
     <value>Per a la pantalla integrada del portàtil (no per a monitors externs): resposta dels píxels més ràpida i menys desenfocament de moviment en els jocs. Funciona millor amb la freqüència d'actualització més alta de la pantalla; desactiva-ho si veus halos darrere dels objectes en moviment.</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Header" xml:space="preserve">
+    <value>60 Hz amb bateria</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Description" xml:space="preserve">
+    <value>Redueix la freqüència d&apos;actualització de la pantalla a 60 Hz amb bateria i restaura la màxima quan estigui endollat.</value>
   </data>
   <data name="System_Graphics.Text" xml:space="preserve">
     <value>Gràfics</value>
@@ -1654,6 +1682,14 @@ Un valor incorrecte pot impedir que el portàtil arrenqui o deixar-lo sense tecl
     <value>Reinicia ara</value>
     <comment>Button: restart OpenSense now.</comment>
   </data>
+  <data name="Settings_Accent.Header" xml:space="preserve">
+    <value>Color d'accent</value>
+    <comment>Setting: accent colour preset.</comment>
+  </data>
+  <data name="Settings_Accent.Description" xml:space="preserve">
+    <value>Color de ressaltat per als controls actius, indicadors i gràfics.</value>
+    <comment>Description of the accent colour setting.</comment>
+  </data>
   <data name="Settings_Theme.Header" xml:space="preserve">
     <value>Tema</value>
     <comment>Setting: light or dark colours.</comment>
@@ -1836,20 +1872,6 @@ GPU: {1}</value>
     <value>Mentre estan desactivats, el portàtil es manté en el mode per defecte.</value>
     <comment>They = the operating modes.</comment>
   </data>
-  <data name="Settings_Updates.Text" xml:space="preserve">
-    <value>Actualitzacions</value>
-    <comment>Section title: app updates.</comment>
-  </data>
-  <data name="Settings_CheckNow.Content" xml:space="preserve">
-    <value>Comprova-ho ara</value>
-    <comment>Button: check for updates now.</comment>
-  </data>
-  <data name="Settings_AutoUpdate.Header" xml:space="preserve">
-    <value>Cerca actualitzacions automàticament</value>
-  </data>
-  <data name="Settings_AutoUpdate.Description" xml:space="preserve">
-    <value>Un cop al dia, a les versions del projecte a GitHub. Abans d'instal·lar-les, les baixades es comproven amb la suma de verificació SHA-256 que publica GitHub.</value>
-  </data>
   <data name="Settings_Troubleshooting.Text" xml:space="preserve">
     <value>Resolució de problemes</value>
     <comment>Section title.</comment>
@@ -1906,9 +1928,17 @@ GPU: {1}</value>
     <value>Novetats</value>
     <comment>Link to the release notes.</comment>
   </data>
-  <data name="Update_Skip.Content" xml:space="preserve">
-    <value>Omet aquesta versió</value>
-    <comment>Link.</comment>
+  <data name="Update_AvailablePill" xml:space="preserve">
+    <value>Actualització disponible</value>
+    <comment>Short Dashboard notification title shown when a new CI/CD release is available.</comment>
+  </data>
+  <data name="Update_PromptStay" xml:space="preserve">
+    <value>Mantenir {0}</value>
+    <comment>Decline button in update confirmation dialog; {0} = current version number.</comment>
+  </data>
+  <data name="Update_PromptMessage" xml:space="preserve">
+    <value>Voleu actualitzar de {0} a {1}?</value>
+    <comment>Confirmation question when user clicks Update available; {0} = current version, {1} = new version.</comment>
   </data>
   <data name="Update_BannerTitle" xml:space="preserve">
     <value>L'OpenSense {0} està disponible</value>
@@ -1929,35 +1959,9 @@ GPU: {1}</value>
     <value>Fes clic a «Actualitza ara» per substituir aquesta còpia portable i tornar-la a obrir.</value>
     <comment>'Update now' = Update_Install.Content.</comment>
   </data>
-  <data name="Update_Checking" xml:space="preserve">
-    <value>S'estan cercant actualitzacions…</value>
-  </data>
-  <data name="Update_UpToDate" xml:space="preserve">
-    <value>Actualitzat. {0}</value>
-    <comment>{0} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Skipped" xml:space="preserve">
-    <value>S'ha omès la versió {0}. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Available" xml:space="preserve">
-    <value>La versió {0} està disponible. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_LastChecked" xml:space="preserve">
-    <value>Última comprovació: {0}.</value>
-    <comment>{0} = a date and time.</comment>
-  </data>
-  <data name="Update_NotChecked" xml:space="preserve">
-    <value>Encara no s'ha comprovat.</value>
-  </data>
   <data name="Update_OpenToUpdate" xml:space="preserve">
     <value>Obre l'OpenSense per actualitzar-lo.</value>
     <comment>Notification balloon.</comment>
-  </data>
-  <data name="Update_CheckFailed" xml:space="preserve">
-    <value>No s'han pogut cercar actualitzacions: {0}</value>
-    <comment>{0} = a technical error message.</comment>
   </data>
   <data name="Update_Cancelled" xml:space="preserve">
     <value>S'ha cancel·lat l'actualització.</value>
@@ -2039,5 +2043,20 @@ Detalls: {1}</value>
   <data name="Navigation_Retry" xml:space="preserve">
     <value>Torna-ho a provar</value>
     <comment>Button to retry opening the page after a navigation failure.</comment>
+  </data>
+  <data name="Settings_Updates.Text" xml:space="preserve">
+    <value>Actualitzacions</value>
+  </data>
+  <data name="Settings_CheckNow.Content" xml:space="preserve">
+    <value>Comprova-ho ara</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>S&apos;estan cercant actualitzacions…</value>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>No s&apos;han pogut cercar actualitzacions: {0}</value>
+  </data>
+  <data name="Update_UpToDate" xml:space="preserve">
+    <value>Actualitzat.</value>
   </data>
 </root>

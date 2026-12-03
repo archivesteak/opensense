@@ -1,25 +1,27 @@
 using System.Diagnostics;
 using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Brushes;
-using Microsoft.Graphics.Canvas.Effects;
 using Microsoft.Graphics.Canvas.Geometry;
+using Microsoft.Graphics.Canvas.UI.Xaml;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using OpenSense.App.Services;
 using OpenSense.App.ViewModels;
 using OpenSense.Core.Hardware;
 using OpenSense.Core.Lighting;
 using Windows.Foundation;
+using Windows.System;
 using Windows.UI;
 
 namespace OpenSense.App.Controls;
 
 /// <summary>
-/// A laptop keyboard lit by zones, drawn from the chosen layout. A keyboard on the embedded controller plays its effect as
-/// the controller does (<see cref="KeyboardAnimation"/>): the frames it sends the keyboard, when it sends them, in the
-/// colours it sends. Other zoned keyboards show a still likeness of their effect. Zone 4 is the keypad and the main block
-/// is split in three, as Acer's software draws four zones; the light of two zones mixes over about a key where they meet.
+/// Interactive laptop keyboard preview drawn from the chosen layout in Deep Dark OLED keycap styling:
+/// dark keycap fill (#141821) with brightness-scaled zone-coloured strokes and a blurred ambient under-glow.
+/// EC keyboards play their hardware-accurate <see cref="KeyboardAnimation"/>; other zoned keyboards play a smooth
+/// live effect preview matching the selected effect, speed, and direction. Clicking any zone selects it directly
+/// and switches to Static colours if currently in Effect mode.
 /// </summary>
 public sealed partial class KeyboardPreview : CanvasElement
 {
@@ -51,6 +53,7 @@ public sealed partial class KeyboardPreview : CanvasElement
     private long _runsDone;
     private bool _loaded;
     private bool _ticking;
+    private int _hoveredZone = -1;
     private RgbColor[] _drawn = [];
 
     /// <summary>When the last change is due on screen (a <see cref="Stopwatch"/> timestamp), while one waits.</summary>
@@ -60,9 +63,13 @@ public sealed partial class KeyboardPreview : CanvasElement
     private readonly List<CanvasGeometry> _keyShapes = [];
     private CanvasGeometry? _shapes;
     private (Size Size, KeyboardLayout Layout, int Zones, CanvasDevice? Device) _shapesFor;
+    private (double OriginX, double OriginY, double Unit, Rect Bounds, double[] Edges, int Zones) _hitGeometry;
 
     public KeyboardPreview()
     {
+        IsTabStop = true;
+        UseSystemFocusVisuals = true;
+        KeyDown += OnKeyDown;
         Loaded += (_, _) =>
         {
             App.Current.WindowVisibilityChanged += UpdateTicking;
@@ -74,6 +81,7 @@ public sealed partial class KeyboardPreview : CanvasElement
             App.Current.WindowVisibilityChanged -= UpdateTicking;
             _loaded = false;
             _pendingAt = null;
+            _hoveredZone = -1;
             UpdateTicking();
             // The canvas goes with its device; shapes are made again for the next one.
             _shapes?.Dispose();
@@ -83,6 +91,78 @@ public sealed partial class KeyboardPreview : CanvasElement
             _keyShapes.Clear();
         };
         RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => UpdateTicking());
+    }
+
+    protected override void AttachInput(CanvasControl canvas)
+    {
+        canvas.PointerPressed += OnPointerPressed;
+        canvas.PointerMoved += OnPointerMoved;
+        canvas.PointerExited += OnPointerExited;
+    }
+
+    private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        if (Source is not { HasZones: true } vm)
+            return;
+        var zone = HitTestZone(e.GetCurrentPoint(Canvas).Position);
+        if (zone >= 0)
+            vm.SelectZoneFromPreview(zone);
+    }
+
+    private void OnPointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        var zone = Source is { HasZones: true } ? HitTestZone(e.GetCurrentPoint(Canvas).Position) : -1;
+        if (zone != _hoveredZone)
+        {
+            _hoveredZone = zone;
+            Invalidate();
+        }
+    }
+
+    private void OnPointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        if (_hoveredZone != -1)
+        {
+            _hoveredZone = -1;
+            Invalidate();
+        }
+    }
+
+    private void OnKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (Source is not { HasZones: true } vm || vm.Zones.Count <= 1)
+            return;
+        var count = vm.Zones.Count;
+        switch (e.Key)
+        {
+            case VirtualKey.Left:
+                vm.SelectZoneFromPreview(vm.SelectedZoneIndex <= 0 ? count - 1 : vm.SelectedZoneIndex - 1);
+                e.Handled = true;
+                break;
+            case VirtualKey.Right:
+                vm.SelectZoneFromPreview(vm.SelectedZoneIndex < 0 ? 0 : (vm.SelectedZoneIndex + 1) % count);
+                e.Handled = true;
+                break;
+            case VirtualKey.Enter:
+            case VirtualKey.Space:
+                vm.SelectZoneFromPreview(vm.SelectedZoneIndex < 0 ? 0 : vm.SelectedZoneIndex);
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private int HitTestZone(Point point)
+    {
+        if (_hitGeometry.Unit <= 0 || _hitGeometry.Zones <= 1)
+            return -1;
+        var keyX = (point.X - _hitGeometry.OriginX) / _hitGeometry.Unit;
+        var keyY = (point.Y - _hitGeometry.OriginY) / _hitGeometry.Unit;
+        if (keyX < _hitGeometry.Bounds.Left || keyX > _hitGeometry.Bounds.Right || keyY < _hitGeometry.Bounds.Top || keyY > _hitGeometry.Bounds.Bottom)
+            return -1;
+        var zone = 0;
+        while (zone < _hitGeometry.Edges.Length && keyX >= _hitGeometry.Edges[zone])
+            zone++;
+        return zone;
     }
 
     public LightingViewModel? Source
@@ -97,10 +177,13 @@ public sealed partial class KeyboardPreview : CanvasElement
         set => SetValue(RevisionProperty, value);
     }
 
-    /// <summary>The light is the embedded controller's keyboard, whose effects the preview plays.</summary>
-    private bool Animated => Source is { Device.Backend: LightingBackendKind.EcKeyboard, IsKeyboard: true };
+    /// <summary>The light is the embedded controller's keyboard, whose effects the preview plays frame-for-frame.</summary>
+    private bool EcAnimated => Source is { Device.Backend: LightingBackendKind.EcKeyboard, IsKeyboard: true };
 
-    // Not while the window is hidden in the notification area (or was never opened): nobody sees the frames.
+    /// <summary>Non-EC zoned keyboard currently showing an effect with visible brightness: drive smooth procedural preview.</summary>
+    private bool ProceduralAnimated => Source is { IsKeyboard: true, IsEffect: true } vm && !EcAnimated && vm.BrightnessFraction > 0;
+
+    // Not while the window is hidden in the notification area or minimized: nobody sees the frames.
     private bool Shown => _loaded && Visibility == Visibility.Visible && App.Current.IsWindowVisible;
 
     /// <summary>
@@ -126,7 +209,7 @@ public sealed partial class KeyboardPreview : CanvasElement
     {
         _pendingAt = null;
         Source?.ShowZones();
-        if (Animated && Source?.Current is { } lighting)
+        if (EcAnimated && Source?.Current is { } lighting)
         {
             _animation.Show(lighting, Source.Zones.Count);
             // Static goes out on the controller's next run and then stays.
@@ -144,7 +227,9 @@ public sealed partial class KeyboardPreview : CanvasElement
             Update(); // nobody is watching: no need to wait
             return;
         }
-        var tick = Shown && (_pendingAt is not null || Animated && _animation.Effect is not (null or KeyboardEffect.Static));
+        var tick = Shown && (_pendingAt is not null
+            || (EcAnimated && _animation.Effect is not (null or KeyboardEffect.Static))
+            || ProceduralAnimated);
         if (tick == _ticking)
             return;
         _ticking = tick;
@@ -178,13 +263,20 @@ public sealed partial class KeyboardPreview : CanvasElement
 
     private void RunUntil(TimeSpan elapsed)
     {
+        if (!_ticking)
+            return;
+        if (ProceduralAnimated)
+        {
+            Invalidate();
+            return;
+        }
         var due = elapsed.Ticks / KeyboardAnimation.TickLength.Ticks;
         var runs = due - _runsDone;
         if (runs <= 0)
             return;
         _runsDone = due;
         // While only a change is waited for, a still light has nothing to run.
-        if (!_ticking || !Animated || _animation.Effect is null or KeyboardEffect.Static)
+        if (!EcAnimated || _animation.Effect is null or KeyboardEffect.Static)
             return;
         _animation.Advance((int)Math.Min(runs, MaxCatchUp));
         if (!_animation.Zones.SequenceEqual(_drawn))
@@ -206,23 +298,64 @@ public sealed partial class KeyboardPreview : CanvasElement
             a.Union(b);
             return a;
         });
-        var unit = Math.Min(size.Width / bounds.Width, size.Height / bounds.Height);
+
+        // Reserve subtle breathing margin inside the inset well so ambient glow and zone outlines never clip.
+        const double pad = 8;
+        var drawW = Math.Max(1, size.Width - pad * 2);
+        var drawH = Math.Max(1, size.Height - pad * 2);
+        var unit = Math.Min(drawW / bounds.Width, drawH / bounds.Height);
         var originX = (size.Width - bounds.Width * unit) / 2 - bounds.Left * unit;
         var originY = (size.Height - bounds.Height * unit) / 2 - bounds.Top * unit;
         var shapes = KeyShapes(session, keys, (size, vm.Layout, zones, session.Device), originX, originY, unit);
         var edges = zones == 4 ? FourZoneEdges : [.. Enumerable.Range(1, zones - 1).Select(i => i * MainWidth / zones)];
-        using var light = LightBrush(session, vm, zones, edges, bounds, originX, unit);
+        _hitGeometry = (originX, originY, unit, bounds, edges, zones);
 
-        // The keys unlit, their light on top, and the light's glow around them.
-        var off = IsLight ? Color.FromArgb(0x26, 0, 0, 0) : Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF);
-        using var lit = new CanvasCommandList(session);
-        using (var ds = lit.CreateDrawingSession())
-            ds.FillGeometry(shapes, light);
-        using var glow = new GaussianBlurEffect { Source = lit, BlurAmount = (float)(unit * 0.55), BorderMode = EffectBorderMode.Soft };
-        using var faded = new OpacityEffect { Source = glow, Opacity = IsLight ? 0.35f : 0.8f };
-        session.DrawImage(faded);
-        session.FillGeometry(shapes, off);
-        session.DrawImage(lit);
+        var isOff = vm.BrightnessFraction <= 0;
+        var keyFill = IsLight
+            ? (isOff ? Color.FromArgb(0xFF, 0xE4, 0xE4, 0xE7) : Color.FromArgb(0xFF, 0xFA, 0xFA, 0xFB))
+            : Color.FromArgb(0xFF, 0x18, 0x18, 0x1C);
+        var neutralStroke = IsLight
+            ? Color.FromArgb(0xFF, 0xC8, 0xC8, 0xD0)
+            : Color.FromArgb(0xFF, 0x2A, 0x2A, 0x32);
+        const float strokeWidth = 1.2f;
+
+        // Flat Charcoal Dark keycaps (#18181C fill, crisp 1.2px zone-coloured stroke; zero blurred glow).
+        session.FillGeometry(shapes, keyFill);
+        session.DrawGeometry(shapes, neutralStroke, strokeWidth);
+
+        if (!isOff)
+        {
+            using var light = LightBrush(session, vm, zones, edges, bounds, originX, unit, _clock.Elapsed.TotalSeconds);
+            session.DrawGeometry(shapes, light, strokeWidth);
+        }
+
+        // Subtle hover affordance on clickable multi-zone keyboards.
+        if (vm.HasZones && _hoveredZone is >= 0 and var hovered && hovered < zones
+            && !(vm.IsStatic && hovered == vm.SelectedZoneIndex))
+        {
+            var hoverRect = ZoneRect(hovered, bounds, edges, originX, originY, unit);
+            var hoverStroke = IsLight ? Color.FromArgb(0xFF, 0xA1, 0xA1, 0xAA) : Color.FromArgb(0xFF, 0x3A, 0x3A, 0x42);
+            session.DrawRoundedRectangle(hoverRect, 6, 6, hoverStroke, 1f);
+        }
+
+        // Dashed accent outline around the active selected zone in static multi-zone mode.
+        if (vm.IsStatic && vm.HasZones && vm.SelectedZoneIndex is >= 0 and var selected && selected < zones)
+        {
+            var rect = ZoneRect(selected, bounds, edges, originX, originY, unit);
+            using var dashStyle = new CanvasStrokeStyle { DashStyle = CanvasDashStyle.Dash, LineJoin = CanvasLineJoin.Round };
+            session.DrawRoundedRectangle(rect, 6, 6, Accent, 1.5f, dashStyle);
+        }
+    }
+
+    private static Rect ZoneRect(int zone, Rect bounds, double[] edges, double originX, double originY, double unit)
+    {
+        var leftUnits = zone == 0 ? bounds.Left : edges[zone - 1];
+        var rightUnits = zone == edges.Length ? bounds.Right : edges[zone];
+        return new Rect(
+            originX + leftUnits * unit - 3,
+            originY + bounds.Top * unit - 3,
+            Math.Max(4, (rightUnits - leftUnits) * unit + 6),
+            Math.Max(4, bounds.Height * unit + 6));
     }
 
     /// <summary>All the keys' outlines as one shape, placed in the control.</summary>
@@ -236,8 +369,8 @@ public sealed partial class KeyboardPreview : CanvasElement
             shape.Dispose();
         _keyShapes.Clear();
 
-        var inset = unit * 0.07;
-        var radius = (float)(unit * 0.12);
+        var inset = unit * 0.08;
+        var radius = (float)(unit * 0.14);
         foreach (var r in keys.SelectMany(k => k.Rects))
         {
             _keyShapes.Add(CanvasGeometry.CreateRoundedRectangle(session,
@@ -253,27 +386,18 @@ public sealed partial class KeyboardPreview : CanvasElement
     /// The keyboard's light across its width: each zone's colour, mixing with the next over <see cref="Blend"/> keys
     /// around their edge.
     /// </summary>
-    private CanvasLinearGradientBrush LightBrush(CanvasDrawingSession session, LightingViewModel vm, int zones, double[] edges, Rect bounds, double originX, double unit)
+    private CanvasLinearGradientBrush LightBrush(CanvasDrawingSession session, LightingViewModel vm, int zones, double[] edges, Rect bounds,
+        double originX, double unit, double elapsedSeconds)
     {
         CanvasGradientStop[] stops;
-        if (!Animated && !vm.IsStatic && (!vm.EffectUsesColor || !vm.EffectColorChosen) && vm.BrightnessFraction > 0)
+        if (!EcAnimated && !vm.IsStatic && vm.BrightnessFraction > 0)
         {
-            // Rainbow effects of keyboards whose effects aren't played: the colours along the keyboard.
-            var alpha = Intensity(vm);
-            stops = [.. Enumerable.Range(0, 7).Select(i => new CanvasGradientStop { Position = i / 6f, Color = WithAlpha(LightingColors.Hue(i / 6.0), alpha) })];
+            stops = ProceduralEffectStops(vm, zones, edges, bounds, elapsedSeconds);
         }
         else
         {
-            var colors = Animated ? SentColors(zones) : LikenessColors(vm, zones);
-            CanvasGradientStop Stop(double units, Color color) => new() { Position = (float)Math.Clamp((units - bounds.Left) / bounds.Width, 0, 1), Color = color };
-            List<CanvasGradientStop> list = [Stop(bounds.Left, colors[0])];
-            for (var i = 0; i < edges.Length; i++)
-            {
-                list.Add(Stop(edges[i] - Blend / 2, colors[i]));
-                list.Add(Stop(edges[i] + Blend / 2, colors[i + 1]));
-            }
-            list.Add(Stop(bounds.Right, colors[^1]));
-            stops = [.. list];
+            var colors = EcAnimated ? SentColors(zones) : StaticColors(vm, zones);
+            stops = ZoneStops(colors, edges, bounds);
         }
         return new CanvasLinearGradientBrush(session, stops)
         {
@@ -281,6 +405,108 @@ public sealed partial class KeyboardPreview : CanvasElement
             EndPoint = new((float)(originX + bounds.Right * unit), 0),
         };
     }
+
+    private static CanvasGradientStop[] ZoneStops(Color[] colors, double[] edges, Rect bounds)
+    {
+        CanvasGradientStop Stop(double units, Color color) => new() { Position = (float)Math.Clamp((units - bounds.Left) / bounds.Width, 0, 1), Color = color };
+        List<CanvasGradientStop> list = [Stop(bounds.Left, colors[0])];
+        for (var i = 0; i < edges.Length; i++)
+        {
+            list.Add(Stop(edges[i] - Blend / 2, colors[i]));
+            list.Add(Stop(edges[i] + Blend / 2, colors[i + 1]));
+        }
+        list.Add(Stop(bounds.Right, colors[^1]));
+        return [.. list];
+    }
+
+    /// <summary>Live procedural animation stops for non-EC keyboards showing firmware effects (Breathing, Wave, Zoom, Shifting, etc.).</summary>
+    private static CanvasGradientStop[] ProceduralEffectStops(LightingViewModel vm, int zones, double[] edges, Rect bounds, double t)
+    {
+        var speedScale = 0.35 + Math.Clamp((vm.Speed - vm.SpeedMinimum) / Math.Max(1, vm.SpeedMaximum - vm.SpeedMinimum), 0, 1) * 1.65;
+        var phase = t * speedScale;
+        var baseAlpha = Intensity(vm);
+        var dir = vm.ActiveDirection == LightingDirection.Left ? -1.0 : 1.0;
+        var rainbow = !vm.EffectUsesColor || !vm.EffectColorChosen;
+
+        switch (vm.Effect)
+        {
+            case LightingEffect.Wave:
+            case LightingEffect.Rainbow:
+            case LightingEffect.Swiping:
+            case LightingEffect.RowWave:
+            case LightingEffect.LightShow:
+                return [.. Enumerable.Range(0, 7).Select(i =>
+                {
+                    var pos = i / 6.0;
+                    var hue = Wrap01(pos - dir * phase * 0.45);
+                    var color = rainbow
+                        ? LightingColors.Hue(hue)
+                        : ScaleColor(vm.EffectColor, 0.35 + 0.65 * (0.5 + 0.5 * Math.Sin((pos * 2 * Math.PI) - dir * phase * 3.2)));
+                    return new CanvasGradientStop { Position = (float)pos, Color = WithAlpha(color, baseAlpha) };
+                })];
+
+            case LightingEffect.Breathing:
+            case LightingEffect.Heartbeat:
+            {
+                var wave = 0.15 + 0.85 * (0.5 + 0.5 * Math.Sin(phase * 2.4));
+                var c = rainbow ? LightingColors.Hue(Wrap01(phase * 0.12)) : vm.EffectColor;
+                var alpha = (byte)(baseAlpha * wave);
+                return ZoneStops([.. Enumerable.Repeat(WithAlpha(c, alpha), zones)], edges, bounds);
+            }
+
+            case LightingEffect.Zoom:
+            {
+                var c = rainbow ? LightingColors.Hue(Wrap01(phase * 0.18)) : vm.EffectColor;
+                var colors = new Color[zones];
+                for (var i = 0; i < zones; i++)
+                {
+                    var centerDist = Math.Abs((i + 0.5) / zones - 0.5) * 2.0; // 0 at center, 1 at edges
+                    var pulse = 0.25 + 0.75 * (0.5 + 0.5 * Math.Sin(phase * 3.0 - centerDist * Math.PI));
+                    colors[i] = WithAlpha(c, (byte)(baseAlpha * pulse));
+                }
+                return ZoneStops(colors, edges, bounds);
+            }
+
+            case LightingEffect.Shifting:
+            case LightingEffect.Meteor:
+            case LightingEffect.Racing:
+            case LightingEffect.PingPong:
+            {
+                var colors = new Color[zones];
+                for (var i = 0; i < zones; i++)
+                {
+                    var frac = (double)i / Math.Max(1, zones);
+                    if (rainbow)
+                    {
+                        colors[i] = WithAlpha(LightingColors.Hue(Wrap01(frac - dir * phase * 0.35)), baseAlpha);
+                    }
+                    else
+                    {
+                        var head = Wrap01(dir > 0 ? phase * 0.55 : 1.0 - phase * 0.55);
+                        var dist = Math.Min(Math.Abs(frac - head), 1.0 - Math.Abs(frac - head));
+                        var glow = Math.Max(0.18, 1.0 - dist * 2.4);
+                        colors[i] = WithAlpha(vm.EffectColor, (byte)(baseAlpha * glow));
+                    }
+                }
+                return ZoneStops(colors, edges, bounds);
+            }
+
+            default:
+            {
+                var c = rainbow ? LightingColors.Hue(Wrap01(phase * 0.2)) : vm.EffectColor;
+                var pulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.Sin(phase * 2.2));
+                return ZoneStops([.. Enumerable.Repeat(WithAlpha(c, (byte)(baseAlpha * pulse)), zones)], edges, bounds);
+            }
+        }
+    }
+
+    private static double Wrap01(double v) => v - Math.Floor(v);
+
+    private static Color ScaleColor(Color c, double factor) =>
+        Color.FromArgb(255,
+            (byte)Math.Clamp(c.R * factor, 0, 255),
+            (byte)Math.Clamp(c.G * factor, 0, 255),
+            (byte)Math.Clamp(c.B * factor, 0, 255));
 
     /// <summary>
     /// The zones as the controller last sent them. A byte is the share of full light (255): the colour at full strength,
@@ -298,19 +524,17 @@ public sealed partial class KeyboardPreview : CanvasElement
         })];
     }
 
-    /// <summary>A keyboard whose effects aren't played: its static colours, or the effect's colour everywhere.</summary>
-    private static Color[] LikenessColors(LightingViewModel vm, int zones)
+    /// <summary>Static zone colours scaled by brightness.</summary>
+    private static Color[] StaticColors(LightingViewModel vm, int zones)
     {
         if (vm.BrightnessFraction <= 0)
             return [.. Enumerable.Repeat(Colors.Transparent, zones)];
         var alpha = Intensity(vm);
-        if (vm.IsStatic)
-            return [.. Enumerable.Range(0, zones).Select(i => i < vm.Zones.Count && vm.Zones[i].On ? WithAlpha(vm.Zones[i].Color, alpha) : Colors.Transparent)];
-        return [.. Enumerable.Repeat(WithAlpha(vm.EffectColor, alpha), zones)];
+        return [.. Enumerable.Range(0, zones).Select(i => i < vm.Zones.Count && vm.Zones[i].On ? WithAlpha(vm.Zones[i].Color, alpha) : Colors.Transparent)];
     }
 
-    /// <summary>A likeness is never shown dimmer than a third, so its colour stays clear.</summary>
-    private static byte Intensity(LightingViewModel vm) => (byte)(255 * (0.35 + 0.65 * vm.BrightnessFraction));
+    /// <summary>Scales stroke/glow alpha cleanly with brightness while keeping 25% visibly legible.</summary>
+    private static byte Intensity(LightingViewModel vm) => (byte)(255 * (0.30 + 0.70 * vm.BrightnessFraction));
 
     private static Color WithAlpha(Color color, byte alpha) => Color.FromArgb(alpha, color.R, color.G, color.B);
 }

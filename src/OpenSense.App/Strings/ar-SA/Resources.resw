@@ -250,6 +250,12 @@
     <value>الشاحن موصول: {0}</value>
     <comment>Toast text: the adapter was plugged in, so operating mode {0} runs again (e.g. "Turbo").</comment>
   </data>
+  <data name="Notice_RefreshRateOnBattery" xml:space="preserve">
+    <value>على البطارية: {0} هرتز</value>
+  </data>
+  <data name="Notice_RefreshRatePluggedIn" xml:space="preserve">
+    <value>الشاحن موصول: {0} هرتز</value>
+  </data>
   <data name="Notice_ModeLowBattery" xml:space="preserve">
     <value>البطارية منخفضة: {0} حتى تُشحن</value>
     <comment>Toast text: on AC, but the battery is too low to help the adapter, so operating mode {0} (Balanced or Quiet) runs until it charges.</comment>
@@ -770,6 +776,22 @@
     <value>اختيار لون</value>
     <comment>Tooltip.</comment>
   </data>
+  <data name="Lighting_AllZonesPill" xml:space="preserve">
+    <value>كل المناطق</value>
+    <comment>Short pill button label that applies colour to all zones at once.</comment>
+  </data>
+  <data name="Lighting_Keyboard4Zone" xml:space="preserve">
+    <value>لوحة مفاتيح RGB رباعية المناطق</value>
+    <comment>Preview card heading for a 4-zone RGB laptop keyboard.</comment>
+  </data>
+  <data name="Lighting_ZoneSelectHint" xml:space="preserve">
+    <value>انقر مباشرة على المنطقة 1–4 لتحديدها وتخصيص لونها.</value>
+    <comment>Subtitle under the 4-zone keyboard preview explaining click-to-select.</comment>
+  </data>
+  <data name="Lighting_EffectSummary" xml:space="preserve">
+    <value>تأثير · {0}</value>
+    <comment>Status pill shown in effect mode; {0} = active effect name (e.g. Breathing).</comment>
+  </data>
   <data name="Lighting_AllZones.Text" xml:space="preserve">
     <value>لون واحد لكل المناطق</value>
   </data>
@@ -1136,6 +1158,12 @@
   </data>
   <data name="System_LcdOverdrive.Description" xml:space="preserve">
     <value>للشاشة المدمجة في الكمبيوتر المحمول (وليس الشاشات الخارجية): استجابة أسرع للبكسلات لتقليل تشويش الحركة في الألعاب. تعمل بأفضل شكل عند أعلى معدل تحديث للشاشة؛ أوقف تشغيلها إذا رأيت هالات خلف الأجسام المتحركة.</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Header" xml:space="preserve">
+    <value>60 هرتز على البطارية</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Description" xml:space="preserve">
+    <value>خفض معدل تحديث الشاشة إلى 60 هرتز عند العمل على البطارية، واستعادة أعلى معدل عند توصيل الشاحن.</value>
   </data>
   <data name="System_Graphics.Text" xml:space="preserve">
     <value>الرسومات</value>
@@ -1654,6 +1682,14 @@
     <value>إعادة التشغيل الآن</value>
     <comment>Button: restart OpenSense now.</comment>
   </data>
+  <data name="Settings_Accent.Header" xml:space="preserve">
+    <value>لون التمييز</value>
+    <comment>Setting: accent colour preset.</comment>
+  </data>
+  <data name="Settings_Accent.Description" xml:space="preserve">
+    <value>لون التمييز لعناصر التحكم النشطة والمؤشرات والرسوم البيانية.</value>
+    <comment>Description of the accent colour setting.</comment>
+  </data>
   <data name="Settings_Theme.Header" xml:space="preserve">
     <value>النسق</value>
     <comment>Setting: light or dark colours.</comment>
@@ -1836,20 +1872,6 @@ GPU: {1}</value>
     <value>عندما تكون متوقفة، يبقى الكمبيوتر المحمول في وضعه الافتراضي.</value>
     <comment>They = the operating modes.</comment>
   </data>
-  <data name="Settings_Updates.Text" xml:space="preserve">
-    <value>التحديثات</value>
-    <comment>Section title: app updates.</comment>
-  </data>
-  <data name="Settings_CheckNow.Content" xml:space="preserve">
-    <value>التحقق الآن</value>
-    <comment>Button: check for updates now.</comment>
-  </data>
-  <data name="Settings_AutoUpdate.Header" xml:space="preserve">
-    <value>التحقق من التحديثات تلقائيًا</value>
-  </data>
-  <data name="Settings_AutoUpdate.Description" xml:space="preserve">
-    <value>مرة واحدة يوميًا، من إصدارات المشروع على GitHub. تتم مطابقة التنزيلات مع المجموع الاختباري SHA-256 الذي ينشره GitHub قبل تثبيتها.</value>
-  </data>
   <data name="Settings_Troubleshooting.Text" xml:space="preserve">
     <value>استكشاف الأخطاء وإصلاحها</value>
     <comment>Section title.</comment>
@@ -1906,9 +1928,17 @@ GPU: {1}</value>
     <value>الجديد</value>
     <comment>Link to the release notes.</comment>
   </data>
-  <data name="Update_Skip.Content" xml:space="preserve">
-    <value>تخطي هذا الإصدار</value>
-    <comment>Link.</comment>
+  <data name="Update_AvailablePill" xml:space="preserve">
+    <value>يتوفر تحديث</value>
+    <comment>Short Dashboard notification title shown when a new CI/CD release is available.</comment>
+  </data>
+  <data name="Update_PromptStay" xml:space="preserve">
+    <value>البقاء على {0}</value>
+    <comment>Decline button in update confirmation dialog; {0} = current version number.</comment>
+  </data>
+  <data name="Update_PromptMessage" xml:space="preserve">
+    <value>هل تريد التحديث من {0} إلى {1}؟</value>
+    <comment>Confirmation question when user clicks Update available; {0} = current version, {1} = new version.</comment>
   </data>
   <data name="Update_BannerTitle" xml:space="preserve">
     <value>يتوفر OpenSense {0}</value>
@@ -1929,35 +1959,9 @@ GPU: {1}</value>
     <value>انقر فوق "التحديث الآن" لاستبدال هذه النسخة المحمولة وإعادة فتحها.</value>
     <comment>'Update now' = Update_Install.Content.</comment>
   </data>
-  <data name="Update_Checking" xml:space="preserve">
-    <value>جارٍ التحقق من وجود تحديثات…</value>
-  </data>
-  <data name="Update_UpToDate" xml:space="preserve">
-    <value>محدّث. {0}</value>
-    <comment>{0} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Skipped" xml:space="preserve">
-    <value>تم تخطي الإصدار {0}. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Available" xml:space="preserve">
-    <value>الإصدار {0} متوفر. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_LastChecked" xml:space="preserve">
-    <value>آخر تحقق: {0}.</value>
-    <comment>{0} = a date and time.</comment>
-  </data>
-  <data name="Update_NotChecked" xml:space="preserve">
-    <value>لم يتم التحقق بعد.</value>
-  </data>
   <data name="Update_OpenToUpdate" xml:space="preserve">
     <value>افتح OpenSense للتحديث.</value>
     <comment>Notification balloon.</comment>
-  </data>
-  <data name="Update_CheckFailed" xml:space="preserve">
-    <value>تعذّر التحقق من وجود تحديثات: {0}</value>
-    <comment>{0} = a technical error message.</comment>
   </data>
   <data name="Update_Cancelled" xml:space="preserve">
     <value>تم إلغاء التحديث.</value>
@@ -2039,5 +2043,20 @@ GPU: {1}</value>
   <data name="Navigation_Retry" xml:space="preserve">
     <value>إعادة المحاولة</value>
     <comment>Button to retry opening the page after a navigation failure.</comment>
+  </data>
+  <data name="Settings_Updates.Text" xml:space="preserve">
+    <value>التحديثات</value>
+  </data>
+  <data name="Settings_CheckNow.Content" xml:space="preserve">
+    <value>التحقق الآن</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>جارٍ التحقق من وجود تحديثات…</value>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>تعذّر التحقق من وجود تحديثات: {0}</value>
+  </data>
+  <data name="Update_UpToDate" xml:space="preserve">
+    <value>محدّث.</value>
   </data>
 </root>

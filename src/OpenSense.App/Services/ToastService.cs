@@ -20,7 +20,7 @@ namespace OpenSense.App.Services;
 /// </list>
 /// </summary>
 public sealed partial class ToastService(DispatcherQueue dispatcher, TrayService tray, NotificationService notifications,
-    ILogger<ToastService> log) : IDisposable
+    NavigationService navigation, ILogger<ToastService> log) : IDisposable
 {
     private const string DisplayName = "OpenSense";
     private const string Group = "OpenSense";
@@ -37,7 +37,12 @@ public sealed partial class ToastService(DispatcherQueue dispatcher, TrayService
             return;
         var manager = AppNotificationManager.Default;
         // Before Register, so that a click reaches this process instead of starting another one.
-        manager.NotificationInvoked += (_, _) => dispatcher.TryEnqueue(App.Current.ShowMainWindow);
+        manager.NotificationInvoked += (_, args) => dispatcher.TryEnqueue(() =>
+        {
+            App.Current.ShowMainWindow();
+            if (args.Arguments.TryGetValue("action", out var action) && string.Equals(action, "update", StringComparison.OrdinalIgnoreCase))
+                navigation.Navigate("dashboard");
+        });
         try
         {
             manager.Register(DisplayName, new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", "OpenSense.png")));
@@ -53,14 +58,17 @@ public sealed partial class ToastService(DispatcherQueue dispatcher, TrayService
     /// Shows a toast; call on the UI thread. One with the same <paramref name="tag"/> replaces the one before, and
     /// <paramref name="expireAfter"/> takes it out of the notification centre after that long.
     /// </summary>
-    public void Show(string title, string message, string? tag = null, TimeSpan? expireAfter = null, bool warning = false)
+    public void Show(string title, string message, string? tag = null, TimeSpan? expireAfter = null, bool warning = false, string? arguments = null)
     {
         if (App.Current.IsExiting)
             return;
 
         if (_registered)
         {
-            var toast = new AppNotificationBuilder().AddText(title).AddText(message).BuildNotification();
+            var builder = new AppNotificationBuilder().AddText(title).AddText(message);
+            if (!string.IsNullOrEmpty(arguments))
+                builder.AddArgument("action", arguments);
+            var toast = builder.BuildNotification();
             if (tag is not null)
             {
                 toast.Tag = tag;

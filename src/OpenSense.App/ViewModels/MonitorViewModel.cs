@@ -32,7 +32,26 @@ public sealed partial class FanReadingViewModel(FanId id, string name, string sh
 
     public string RpmText => Units.Rpm(Rpm);
 
-    partial void OnRpmChanged(int? value) => OnPropertyChanged(nameof(RpmText));
+    /// <summary>Fan capacity percentage (0–100) for radial gauges: explicit boost when active, else estimated from RPM.</summary>
+    public double CapacityPercent =>
+        Boost is { } b ? Math.Clamp(b, 0, 100)
+        : Rpm is { } rpm ? Math.Clamp(Math.Round(rpm / 55.0), 0, 100)
+        : 0;
+
+    public string CapacityText => Units.Percent(CapacityPercent);
+
+    partial void OnRpmChanged(int? value)
+    {
+        OnPropertyChanged(nameof(RpmText));
+        OnPropertyChanged(nameof(CapacityPercent));
+        OnPropertyChanged(nameof(CapacityText));
+    }
+
+    partial void OnBoostChanged(int? value)
+    {
+        OnPropertyChanged(nameof(CapacityPercent));
+        OnPropertyChanged(nameof(CapacityText));
+    }
 }
 
 /// <summary>Live sensor readings for the dashboard, tray and graphs.</summary>
@@ -100,7 +119,21 @@ public sealed partial class MonitorViewModel : ObservableObject
     public partial Telemetry? Latest { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PowerSummaryText))]
     public partial bool OnAcPower { get; set; } = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PowerSummaryText))]
+    public partial int? BatteryPercent { get; set; }
+
+    public string PowerSummaryText
+    {
+        get
+        {
+            var source = Strings.Get(OnAcPower ? "PowerSource_PluggedIn" : "PowerSource_Battery");
+            return BatteryPercent is { } pct ? $"{source} · {Units.Percent(pct)}" : source;
+        }
+    }
 
     [ObservableProperty]
     public partial bool HasGpu { get; set; }
@@ -160,6 +193,7 @@ public sealed partial class MonitorViewModel : ObservableObject
     {
         Latest = t;
         OnAcPower = t.OnAcPower;
+        BatteryPercent = t.Battery?.Percent;
         GpuAsleep = t.GpuAsleep;
         CpuLoad = t.CpuLoad;
         GpuLoad = t.GpuLoad;

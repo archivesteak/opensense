@@ -26,6 +26,9 @@ public sealed record ReleaseAsset(string Name, Uri DownloadUrl, Uri ApiUrl, long
 /// <summary>A release newer than the running version, and the file this copy updates from (null if it has none).</summary>
 public sealed record AvailableUpdate(Version Version, string Tag, string Name, Uri ReleasePage, DateTimeOffset? PublishedAt, ReleaseAsset? Asset);
 
+/// <summary>Result of a conditional ETag check against GitHub Releases.</summary>
+public sealed record UpdateCheckResult(bool NotModified, string? ETag, AvailableUpdate? Update);
+
 /// <summary>The downloaded file does not match the SHA-256 digest GitHub published for it.</summary>
 /// <summary>Why a download could not be verified.</summary>
 public enum VerificationFailure
@@ -53,26 +56,41 @@ public sealed partial class GitHubUpdater(HttpClient http, UpdaterOptions option
     public Version CurrentVersion => options.CurrentVersion;
 
     /// <summary>The latest stable release if it is newer than this one; drafts and pre-releases are ignored.</summary>
-    public async Task<AvailableUpdate?> CheckAsync(InstallKind kind, CancellationToken cancellationToken = default)
+    public async Task<AvailableUpdate?> CheckAsync(InstallKind kind, CancellationToken cancellationToken = default) =>
+        (await CheckWithETagAsync(kind, etag: null, cancellationToken).ConfigureAwait(false)).Update;
+
+    /// <summary>
+    /// Conditional check against GitHub Releases using <c>If-None-Match</c>. When nothing changed since
+    /// <paramref name="etag"/>, GitHub answers <c>304 Not Modified</c> with a 0-byte body and without counting
+    /// against the API rate limit.
+    /// </summary>
+    public async Task<UpdateCheckResult> CheckWithETagAsync(InstallKind kind, string? etag, CancellationToken cancellationToken = default)
     {
-        using var response = await http.GetAsync(new Uri($"https://api.github.com/repos/{options.Repository}/releases/latest"), cancellationToken)
-            .ConfigureAwait(false);
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"https://api.github.com/repos/{options.Repository}/releases/latest"));
+        if (!string.IsNullOrWhiteSpace(etag))
+            request.Headers.TryAddWithoutValidation("If-None-Match", etag);
+
+        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotModified)
+            return new UpdateCheckResult(NotModified: true, ETag: etag, Update: null);
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
             LogNoReleases(options.Repository);
-            return null;
+            return new UpdateCheckResult(NotModified: false, ETag: null, Update: null);
         }
         response.EnsureSuccessStatusCode();
 
+        var responseETag = response.Headers.ETag?.Tag;
         var release = await response.Content.ReadFromJsonAsync(GitHubJson.Default.GitHubRelease, cancellationToken).ConfigureAwait(false);
         if (release is null || release.Draft || release.Prerelease || !TryParseVersion(release.TagName, out var version))
-            return null;
+            return new UpdateCheckResult(NotModified: false, ETag: responseETag, Update: null);
         LogLatest(release.TagName, options.CurrentVersion);
         if (version <= options.CurrentVersion)
-            return null;
+            return new UpdateCheckResult(NotModified: false, ETag: responseETag, Update: null);
 
-        return new AvailableUpdate(version, release.TagName, string.IsNullOrWhiteSpace(release.Name) ? release.TagName : release.Name,
+        var update = new AvailableUpdate(version, release.TagName, string.IsNullOrWhiteSpace(release.Name) ? release.TagName : release.Name,
             release.HtmlUrl, release.PublishedAt, SelectAsset(release.Assets, kind, RuntimeInformation.ProcessArchitecture));
+        return new UpdateCheckResult(NotModified: false, ETag: responseETag, Update: update);
     }
 
     /// <summary>Downloads <paramref name="asset"/> to <paramref name="path"/> and checks its SHA-256 digest.</summary>

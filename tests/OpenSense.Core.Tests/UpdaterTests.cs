@@ -1,8 +1,10 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using OpenSense.Core.Updates;
 
 namespace OpenSense.Core.Tests;
@@ -228,5 +230,212 @@ public sealed class PortableUpdateTests : IDisposable
     {
         if (Directory.Exists(_directory))
             Directory.Delete(_directory, recursive: true);
+    }
+}
+
+/// <summary>Conditional ETag checks and background release notification monitor.</summary>
+public sealed class UpdateMonitorTests
+{
+    [Fact]
+    public async Task Conditional_etag_check_returns_304_until_new_release_ships()
+    {
+        var handler = new ETagGitHub("\"etag-v0.2.0\"", ReleaseJson("v0.2.0"));
+        var updater = new GitHubUpdater(new HttpClient(handler), new UpdaterOptions("owner/opensense", new Version(0, 1, 0)), NullLogger<GitHubUpdater>.Instance);
+
+        var first = await updater.CheckWithETagAsync(InstallKind.Installer, etag: null, TestContext.Current.CancellationToken);
+        Assert.False(first.NotModified);
+        Assert.Equal("\"etag-v0.2.0\"", first.ETag);
+        Assert.Equal("v0.2.0", first.Update!.Tag);
+
+        var unchanged = await updater.CheckWithETagAsync(InstallKind.Installer, first.ETag, TestContext.Current.CancellationToken);
+        Assert.True(unchanged.NotModified);
+        Assert.Equal("\"etag-v0.2.0\"", unchanged.ETag);
+        Assert.Null(unchanged.Update);
+        Assert.Equal("\"etag-v0.2.0\"", handler.LastIfNoneMatch);
+
+        // Simulate new CI/CD deployment publishing v0.3.0 with a fresh ETag.
+        handler.Publish("\"etag-v0.3.0\"", ReleaseJson("v0.3.0"));
+        var deployed = await updater.CheckWithETagAsync(InstallKind.Installer, unchanged.ETag, TestContext.Current.CancellationToken);
+        Assert.False(deployed.NotModified);
+        Assert.Equal("\"etag-v0.3.0\"", deployed.ETag);
+        Assert.Equal("v0.3.0", deployed.Update!.Tag);
+    }
+
+    [Fact]
+    public async Task Monitor_notifies_once_respects_declined_version_and_notifies_on_next_release()
+    {
+        var handler = new ETagGitHub("\"etag-1\"", ReleaseJson("v0.2.0"));
+        var updater = new GitHubUpdater(new HttpClient(handler), new UpdaterOptions("owner/opensense", new Version(0, 1, 0)), NullLogger<GitHubUpdater>.Instance);
+        string? declined = null;
+        var notified = new List<string>();
+        using var monitor = new UpdateMonitor(updater, InstallKind.Installer, () => declined, NullLogger<UpdateMonitor>.Instance);
+        monitor.UpdateAvailable += u => notified.Add(u.Tag);
+
+        // Initial check detects v0.2.0 once.
+        Assert.Equal("v0.2.0", (await monitor.CheckOnceAsync(TestContext.Current.CancellationToken))?.Tag);
+        // Subsequent 304 does not fire a duplicate notification.
+        Assert.Equal("v0.2.0", (await monitor.CheckOnceAsync(TestContext.Current.CancellationToken))?.Tag);
+        Assert.Equal(["v0.2.0"], notified);
+
+        // User chooses "No, stay on current version".
+        declined = "v0.2.0";
+        monitor.ClearLatest();
+        Assert.Null(await monitor.CheckOnceAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(["v0.2.0"], notified);
+
+        // New CI/CD release v0.3.0 ships -> notifies again.
+        handler.Publish("\"etag-2\"", ReleaseJson("v0.3.0"));
+        Assert.Equal("v0.3.0", (await monitor.CheckOnceAsync(TestContext.Current.CancellationToken))?.Tag);
+        Assert.Equal(["v0.2.0", "v0.3.0"], notified);
+    }
+
+    [Fact]
+    public async Task Background_loop_runs_on_startup_and_poll_interval_with_fake_time()
+    {
+        var time = new FakeTimeProvider();
+        var handler = new ETagGitHub("\"etag-0\"", ReleaseJson("v0.1.0")); // currently up to date
+        var updater = new GitHubUpdater(new HttpClient(handler), new UpdaterOptions("owner/opensense", new Version(0, 1, 0)), NullLogger<GitHubUpdater>.Instance);
+        var detected = new TaskCompletionSource<AvailableUpdate>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var monitor = new UpdateMonitor(
+            updater,
+            InstallKind.Installer,
+            () => null,
+            NullLogger<UpdateMonitor>.Instance,
+            timeProvider: time,
+            initialDelay: TimeSpan.FromSeconds(5),
+            pollInterval: TimeSpan.FromMinutes(15));
+        monitor.UpdateAvailable += u => detected.TrySetResult(u);
+
+        using var cts = new CancellationTokenSource();
+        var loop = monitor.RunAsync(cts.Token);
+
+        // Advance past startup delay -> first check sees v0.1.0 (no update).
+        time.Advance(TimeSpan.FromSeconds(5));
+        await WaitUntilAsync(() => handler.RequestCount >= 1);
+        Assert.False(detected.Task.IsCompleted);
+
+        // Deploy v0.2.0 via CI/CD, advance 15 min -> monitor detects and notifies.
+        handler.Publish("\"etag-2\"", ReleaseJson("v0.2.0"));
+        time.Advance(TimeSpan.FromMinutes(15));
+        var update = await detected.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.Equal("v0.2.0", update.Tag);
+
+        cts.Cancel();
+        await loop;
+    }
+
+    [Fact]
+    public async Task ForceCheck_bypasses_etag_and_declined_tag()
+    {
+        var handler = new ETagGitHub("\"etag-1\"", ReleaseJson("v0.2.0"));
+        var updater = new GitHubUpdater(new HttpClient(handler), new UpdaterOptions("owner/opensense", new Version(0, 1, 0)), NullLogger<GitHubUpdater>.Instance);
+        string? declined = "v0.2.0";
+        using var monitor = new UpdateMonitor(updater, InstallKind.Installer, () => declined, NullLogger<UpdateMonitor>.Instance);
+
+        // Background check respects declined tag and caches ETag.
+        Assert.Null(await monitor.CheckOnceAsync(TestContext.Current.CancellationToken));
+        Assert.Equal("\"etag-1\"", monitor.ETag);
+
+        // Manual ForceCheck from Settings bypasses both ETag cache and declined tag.
+        var found = await monitor.ForceCheckAsync(TestContext.Current.CancellationToken);
+        Assert.NotNull(found);
+        Assert.Equal("v0.2.0", found.Tag);
+        Assert.Null(handler.LastIfNoneMatch);
+        Assert.Equal("v0.2.0", monitor.Latest?.Tag);
+    }
+
+    [Fact]
+    public async Task ForceCheck_surfaces_http_errors()
+    {
+        var handler = new ETagGitHub("\"etag-1\"", ReleaseJson("v0.2.0")) { FailWith = HttpStatusCode.ServiceUnavailable };
+        var updater = new GitHubUpdater(new HttpClient(handler), new UpdaterOptions("owner/opensense", new Version(0, 1, 0)), NullLogger<GitHubUpdater>.Instance);
+        using var monitor = new UpdateMonitor(updater, InstallKind.Installer, () => null, NullLogger<UpdateMonitor>.Instance);
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => monitor.ForceCheckAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Dispose_during_inflight_checks_does_not_throw_ObjectDisposedException()
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handler = new BlockingGitHub(entered, release, ReleaseJson("v0.2.0"));
+        var updater = new GitHubUpdater(new HttpClient(handler), new UpdaterOptions("owner/opensense", new Version(0, 1, 0)), NullLogger<GitHubUpdater>.Instance);
+        var monitor = new UpdateMonitor(updater, InstallKind.Installer, () => null, NullLogger<UpdateMonitor>.Instance);
+
+        var inflight = monitor.ForceCheckAsync(TestContext.Current.CancellationToken);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        // Dispose while the HTTP request is still in flight; finishing the request must not throw ObjectDisposedException.
+        monitor.Dispose();
+        release.SetResult();
+
+        Assert.Null(await inflight);
+        Assert.Null(await monitor.CheckOnceAsync(TestContext.Current.CancellationToken));
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        for (var i = 0; i < 100 && !condition(); i++)
+            await Task.Delay(10);
+    }
+
+    private static string ReleaseJson(string tag) => $$"""
+        {
+          "tag_name": "{{tag}}", "name": "OpenSense {{tag}}", "html_url": "https://github.com/owner/opensense/releases/tag/{{tag}}",
+          "draft": false, "prerelease": false, "published_at": "2026-12-03T12:00:00Z",
+          "assets": [
+            { "name": "OpenSense-{{tag.TrimStart('v')}}-Setup-x64.exe", "url": "https://api.github.com/assets/setup",
+              "browser_download_url": "https://github.com/download/setup", "size": 100, "digest": "sha256:00" }
+          ]
+        }
+        """;
+
+    private sealed class ETagGitHub(string etag, string releaseJson) : HttpMessageHandler
+    {
+        private string _etag = etag;
+        private string _json = releaseJson;
+
+        public int RequestCount { get; private set; }
+
+        public string? LastIfNoneMatch { get; private set; }
+
+        public HttpStatusCode? FailWith { get; set; }
+
+        public void Publish(string newETag, string newJson)
+        {
+            _etag = newETag;
+            _json = newJson;
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            RequestCount++;
+            LastIfNoneMatch = request.Headers.IfNoneMatch.FirstOrDefault()?.Tag;
+            if (FailWith is { } status)
+                return Task.FromResult(new HttpResponseMessage(status));
+            if (string.Equals(LastIfNoneMatch, _etag, StringComparison.Ordinal))
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotModified));
+
+            var response = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(_json, Encoding.UTF8, "application/json"),
+            };
+            response.Headers.ETag = new EntityTagHeaderValue(_etag);
+            return Task.FromResult(response);
+        }
+    }
+
+    private sealed class BlockingGitHub(TaskCompletionSource entered, TaskCompletionSource release, string releaseJson) : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            entered.TrySetResult();
+            await release.Task.WaitAsync(cancellationToken);
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(releaseJson, Encoding.UTF8, "application/json"),
+            };
+        }
     }
 }

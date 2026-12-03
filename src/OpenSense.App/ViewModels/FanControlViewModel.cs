@@ -15,6 +15,8 @@ namespace OpenSense.App.ViewModels;
 /// <summary>One fan in Custom mode: a fixed boost, or a boost that follows <see cref="Curve"/>.</summary>
 public sealed partial class ManualFanViewModel(FanId id, string name, CurveFanViewModel curve) : ObservableObject
 {
+    private int _lastValidKindIndex;
+
     public FanId Id { get; } = id;
 
     public string Name { get; } = name;
@@ -24,12 +26,26 @@ public sealed partial class ManualFanViewModel(FanId id, string name, CurveFanVi
     /// <summary>The fixed speed's label: added speed, or the fan's own where Custom speeds are (<see cref="DeviceCapabilities.FixedFanSpeeds"/>).</summary>
     public string PercentHeader { get; init; } = "";
 
+    /// <summary>Last setting loaded from or pushed to the engine, used to distinguish real user edits from UI binding initialization.</summary>
+    public int AppliedPercent { get; private set; } = 30;
+
+    public bool AppliedUseCurve { get; private set; }
+
     /// <summary>0 = fixed boost, 1 = curve (the order of the segmented control).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(UseCurve), nameof(IsFixed))]
     public partial int KindIndex { get; set; }
 
-    public bool UseCurve => KindIndex == 1;
+    partial void OnKindIndexChanged(int value)
+    {
+        var (coerced, accepted) = FanModeSelectionPolicy.CoerceKindIndex(value, _lastValidKindIndex);
+        if (accepted)
+            _lastValidKindIndex = coerced;
+        else if (KindIndex != coerced)
+            KindIndex = coerced;
+    }
+
+    public bool UseCurve => _lastValidKindIndex == 1;
 
     public bool IsFixed => !UseCurve;
 
@@ -39,7 +55,21 @@ public sealed partial class ManualFanViewModel(FanId id, string name, CurveFanVi
 
     public string PercentText => Units.Percent(Percent);
 
-    public ManualFanSetting ToSetting() => new((int)Math.Round(Percent), UseCurve);
+    public int RoundedPercent => (int)Math.Round(Percent);
+
+    [RelayCommand]
+    private void StepDown() => Percent = Math.Max(0, RoundedPercent - AcerProtocol.FanSpeedStep);
+
+    [RelayCommand]
+    private void StepUp() => Percent = Math.Min(100, RoundedPercent + AcerProtocol.FanSpeedStep);
+
+    public void MarkApplied()
+    {
+        AppliedPercent = RoundedPercent;
+        AppliedUseCurve = UseCurve;
+    }
+
+    public ManualFanSetting ToSetting() => new(RoundedPercent, UseCurve);
 }
 
 /// <summary>A fan's curve; it follows the fan's own chip (CPU fan: CPU, GPU fans: GPU).</summary>
@@ -98,6 +128,8 @@ public sealed partial class FanControlViewModel : ObservableObject
     private readonly MonitorViewModel _monitor;
     private readonly DispatcherQueueTimer _pushTimer;
     private bool _loading;
+    private bool _restoringMode;
+    private int _lastValidModeIndex = FanModeSelectionPolicy.DefaultModeIndex;
     private PowerLimit _limit;
 
     /// <summary>The user picked an operating mode since the last push.</summary>
@@ -117,9 +149,15 @@ public sealed partial class FanControlViewModel : ObservableObject
         monitor.PropertyChanged += OnMonitorChanged;
     }
 
-    /// <summary>In <see cref="FanControlMode"/> order.</summary>
-    public static IReadOnlyList<string> ModeNames { get; } =
-        [Names.FanMode(FanControlMode.Auto), Names.FanMode(FanControlMode.Max), Names.FanMode(FanControlMode.Custom)];
+    /// <summary>Fixed labels for explicit Cooling SegmentedItem buttons (in <see cref="FanControlMode"/> order).</summary>
+    public static string AutoModeName => Names.FanMode(FanControlMode.Auto);
+
+    public static string MaxModeName => Names.FanMode(FanControlMode.Max);
+
+    public static string CustomModeName => Names.FanMode(FanControlMode.Custom);
+
+    /// <summary>In <see cref="FanControlMode"/> order (used by the system tray menu).</summary>
+    public static IReadOnlyList<string> ModeNames { get; } = [AutoModeName, MaxModeName, CustomModeName];
 
     /// <summary>Custom mode, one per fan.</summary>
     public ObservableCollection<ManualFanViewModel> ManualFans { get; } = [];
@@ -128,9 +166,9 @@ public sealed partial class FanControlViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Mode), nameof(ModeDescription), nameof(IsAuto), nameof(IsCustom), nameof(ShowCoolBoost), nameof(ShowFanTable))]
-    public partial int ModeIndex { get; set; }
+    public partial int ModeIndex { get; set; } = FanModeSelectionPolicy.DefaultModeIndex;
 
-    public FanControlMode Mode => (FanControlMode)ModeIndex;
+    public FanControlMode Mode => (FanControlMode)_lastValidModeIndex;
 
     public bool IsAuto => Mode == FanControlMode.Auto;
 
@@ -245,7 +283,9 @@ public sealed partial class FanControlViewModel : ObservableObject
 
         HasFans = caps.ControllableFans.Count > 0;
         FixedSpeeds = caps.FixedFanSpeeds;
-        ModeIndex = (int)profile.Mode;
+        var initialMode = FanModeSelectionPolicy.NormalizeMode(profile.Mode);
+        _lastValidModeIndex = initialMode;
+        ModeIndex = initialMode;
         AutoBoostEnabled = profile.AutoBoost;
 
         ManualFans.Clear();
@@ -260,10 +300,21 @@ public sealed partial class FanControlViewModel : ObservableObject
                 Percent = manual.Percent,
                 PercentHeader = percentHeader,
             };
+            custom.MarkApplied();
             custom.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName is nameof(ManualFanViewModel.KindIndex) or nameof(ManualFanViewModel.Percent))
-                    SchedulePush();
+                {
+                    if (_loading)
+                        return;
+                    if (FanModeSelectionPolicy.ShouldSwitchToCustom(
+                        _loading, Mode, custom.RoundedPercent, custom.AppliedPercent, custom.UseCurve, custom.AppliedUseCurve))
+                    {
+                        ModeIndex = (int)FanControlMode.Custom;
+                    }
+                    if (custom.RoundedPercent != custom.AppliedPercent || custom.UseCurve != custom.AppliedUseCurve)
+                        SchedulePush();
+                }
             };
             ManualFans.Add(custom);
         }
@@ -327,7 +378,11 @@ public sealed partial class FanControlViewModel : ObservableObject
         curve.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(CurveFanViewModel.Curve))
+            {
+                if (!_loading && Mode != FanControlMode.Custom)
+                    ModeIndex = (int)FanControlMode.Custom;
                 SchedulePush();
+            }
         };
         return curve;
     }
@@ -346,7 +401,26 @@ public sealed partial class FanControlViewModel : ObservableObject
 
     partial void OnModeIndexChanged(int value)
     {
-        if (value >= 0) // selection controls briefly report -1 while initialising
+        var (coerced, accepted) = FanModeSelectionPolicy.CoerceModeIndex(value, _lastValidModeIndex);
+        if (!accepted)
+        {
+            // Selection controls briefly report -1 during initialization/navigation; restore the valid mode (default Auto) without pushing.
+            if (ModeIndex != coerced)
+            {
+                _restoringMode = true;
+                try
+                {
+                    ModeIndex = coerced;
+                }
+                finally
+                {
+                    _restoringMode = false;
+                }
+            }
+            return;
+        }
+        _lastValidModeIndex = coerced;
+        if (!_restoringMode)
             SchedulePush();
     }
 
@@ -410,9 +484,11 @@ public sealed partial class FanControlViewModel : ObservableObject
     private void Push()
     {
         var current = _session.Settings.Profile;
+        foreach (var fan in ManualFans)
+            fan.MarkApplied();
         var profile = current with
         {
-            Mode = ModeIndex >= 0 ? Mode : current.Mode,
+            Mode = Mode,
             AutoBoost = AutoBoostEnabled,
             Manual = ManualFans.ToDictionary(f => f.Id, f => f.ToSetting()),
             Curves = ManualFans.ToDictionary(f => f.Id, f => f.Curve.ToSetting()),

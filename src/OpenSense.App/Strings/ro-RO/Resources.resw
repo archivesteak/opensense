@@ -250,6 +250,12 @@
     <value>Încărcător conectat: {0}</value>
     <comment>Toast text: the adapter was plugged in, so operating mode {0} runs again (e.g. "Turbo").</comment>
   </data>
+  <data name="Notice_RefreshRateOnBattery" xml:space="preserve">
+    <value>Pe baterie: {0} Hz</value>
+  </data>
+  <data name="Notice_RefreshRatePluggedIn" xml:space="preserve">
+    <value>Încărcător conectat: {0} Hz</value>
+  </data>
   <data name="Notice_ModeLowBattery" xml:space="preserve">
     <value>Baterie descărcată: {0} până se încarcă</value>
     <comment>Toast text: on AC, but the battery is too low to help the adapter, so operating mode {0} (Balanced or Quiet) runs until it charges.</comment>
@@ -770,6 +776,22 @@
     <value>Alegeți o culoare</value>
     <comment>Tooltip.</comment>
   </data>
+  <data name="Lighting_AllZonesPill" xml:space="preserve">
+    <value>Toate zonele</value>
+    <comment>Short pill button label that applies colour to all zones at once.</comment>
+  </data>
+  <data name="Lighting_Keyboard4Zone" xml:space="preserve">
+    <value>Tastatură RGB cu 4 zone</value>
+    <comment>Preview card heading for a 4-zone RGB laptop keyboard.</comment>
+  </data>
+  <data name="Lighting_ZoneSelectHint" xml:space="preserve">
+    <value>Faceți clic direct pe Zona 1–4 pentru a o selecta și a-i personaliza culoarea.</value>
+    <comment>Subtitle under the 4-zone keyboard preview explaining click-to-select.</comment>
+  </data>
+  <data name="Lighting_EffectSummary" xml:space="preserve">
+    <value>Efect · {0}</value>
+    <comment>Status pill shown in effect mode; {0} = active effect name (e.g. Breathing).</comment>
+  </data>
   <data name="Lighting_AllZones.Text" xml:space="preserve">
     <value>O singură culoare pentru toate zonele</value>
   </data>
@@ -1136,6 +1158,12 @@
   </data>
   <data name="System_LcdOverdrive.Description" xml:space="preserve">
     <value>Pentru ecranul încorporat al laptopului (nu pentru monitoarele externe): răspuns mai rapid al pixelilor și mai puțină neclaritate la mișcare în jocuri. Funcționează cel mai bine la cea mai mare rată de reîmprospătare a ecranului; dezactivați-l dacă vedeți halouri în urma obiectelor în mișcare.</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Header" xml:space="preserve">
+    <value>60 Hz pe baterie</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Description" xml:space="preserve">
+    <value>Redu rata de reîmprospătare a ecranului la 60 Hz pe baterie și revino la cea mai mare rată la conectarea la priză.</value>
   </data>
   <data name="System_Graphics.Text" xml:space="preserve">
     <value>Grafică</value>
@@ -1654,6 +1682,14 @@ O valoare greșită poate împiedica pornirea laptopului sau îl poate izola de 
     <value>Reporniți acum</value>
     <comment>Button: restart OpenSense now.</comment>
   </data>
+  <data name="Settings_Accent.Header" xml:space="preserve">
+    <value>Culoare de accent</value>
+    <comment>Setting: accent colour preset.</comment>
+  </data>
+  <data name="Settings_Accent.Description" xml:space="preserve">
+    <value>Culoare de evidențiere pentru controale active, indicatoare și grafice.</value>
+    <comment>Description of the accent colour setting.</comment>
+  </data>
   <data name="Settings_Theme.Header" xml:space="preserve">
     <value>Temă</value>
     <comment>Setting: light or dark colours.</comment>
@@ -1836,20 +1872,6 @@ GPU: {1}</value>
     <value>Cât timp acestea sunt dezactivate, laptopul rămâne în modul implicit.</value>
     <comment>They = the operating modes.</comment>
   </data>
-  <data name="Settings_Updates.Text" xml:space="preserve">
-    <value>Actualizări</value>
-    <comment>Section title: app updates.</comment>
-  </data>
-  <data name="Settings_CheckNow.Content" xml:space="preserve">
-    <value>Verificați acum</value>
-    <comment>Button: check for updates now.</comment>
-  </data>
-  <data name="Settings_AutoUpdate.Header" xml:space="preserve">
-    <value>Căutare automată a actualizărilor</value>
-  </data>
-  <data name="Settings_AutoUpdate.Description" xml:space="preserve">
-    <value>O dată pe zi, din versiunile proiectului de pe GitHub. Înainte de instalare, descărcările sunt verificate cu suma de control SHA-256 publicată de GitHub.</value>
-  </data>
   <data name="Settings_Troubleshooting.Text" xml:space="preserve">
     <value>Depanare</value>
     <comment>Section title.</comment>
@@ -1906,9 +1928,17 @@ GPU: {1}</value>
     <value>Noutăți</value>
     <comment>Link to the release notes.</comment>
   </data>
-  <data name="Update_Skip.Content" xml:space="preserve">
-    <value>Omiteți această versiune</value>
-    <comment>Link.</comment>
+  <data name="Update_AvailablePill" xml:space="preserve">
+    <value>Actualizare disponibilă</value>
+    <comment>Short Dashboard notification title shown when a new CI/CD release is available.</comment>
+  </data>
+  <data name="Update_PromptStay" xml:space="preserve">
+    <value>Rămâi la {0}</value>
+    <comment>Decline button in update confirmation dialog; {0} = current version number.</comment>
+  </data>
+  <data name="Update_PromptMessage" xml:space="preserve">
+    <value>Doriți să actualizați de la {0} la {1}?</value>
+    <comment>Confirmation question when user clicks Update available; {0} = current version, {1} = new version.</comment>
   </data>
   <data name="Update_BannerTitle" xml:space="preserve">
     <value>OpenSense {0} este disponibil</value>
@@ -1929,35 +1959,9 @@ GPU: {1}</value>
     <value>Faceți clic pe „Actualizați acum” pentru a înlocui această copie portabilă și a o redeschide.</value>
     <comment>'Update now' = Update_Install.Content.</comment>
   </data>
-  <data name="Update_Checking" xml:space="preserve">
-    <value>Se caută actualizări…</value>
-  </data>
-  <data name="Update_UpToDate" xml:space="preserve">
-    <value>Actualizat. {0}</value>
-    <comment>{0} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Skipped" xml:space="preserve">
-    <value>Versiunea {0} a fost omisă. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Available" xml:space="preserve">
-    <value>Versiunea {0} este disponibilă. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_LastChecked" xml:space="preserve">
-    <value>Ultima verificare: {0}.</value>
-    <comment>{0} = a date and time.</comment>
-  </data>
-  <data name="Update_NotChecked" xml:space="preserve">
-    <value>Nu s-a verificat încă.</value>
-  </data>
   <data name="Update_OpenToUpdate" xml:space="preserve">
     <value>Deschideți OpenSense pentru a actualiza.</value>
     <comment>Notification balloon.</comment>
-  </data>
-  <data name="Update_CheckFailed" xml:space="preserve">
-    <value>Nu s-au putut căuta actualizări: {0}</value>
-    <comment>{0} = a technical error message.</comment>
   </data>
   <data name="Update_Cancelled" xml:space="preserve">
     <value>Actualizarea a fost anulată.</value>
@@ -2039,5 +2043,20 @@ Detalii: {1}</value>
   <data name="Navigation_Retry" xml:space="preserve">
     <value>Încercați din nou</value>
     <comment>Button to retry opening the page after a navigation failure.</comment>
+  </data>
+  <data name="Settings_Updates.Text" xml:space="preserve">
+    <value>Actualizări</value>
+  </data>
+  <data name="Settings_CheckNow.Content" xml:space="preserve">
+    <value>Verificați acum</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>Se caută actualizări…</value>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>Nu s-au putut căuta actualizări: {0}</value>
+  </data>
+  <data name="Update_UpToDate" xml:space="preserve">
+    <value>Actualizat.</value>
   </data>
 </root>

@@ -250,6 +250,12 @@
     <value>Laderen er koblet til: {0}</value>
     <comment>Toast text: the adapter was plugged in, so operating mode {0} runs again (e.g. "Turbo").</comment>
   </data>
+  <data name="Notice_RefreshRateOnBattery" xml:space="preserve">
+    <value>På batteri: {0} Hz</value>
+  </data>
+  <data name="Notice_RefreshRatePluggedIn" xml:space="preserve">
+    <value>Laderen er koblet til: {0} Hz</value>
+  </data>
   <data name="Notice_ModeLowBattery" xml:space="preserve">
     <value>Lavt batteri: {0} til det er ladet</value>
     <comment>Toast text: on AC, but the battery is too low to help the adapter, so operating mode {0} (Balanced or Quiet) runs until it charges.</comment>
@@ -770,6 +776,22 @@
     <value>Velg en farge</value>
     <comment>Tooltip.</comment>
   </data>
+  <data name="Lighting_AllZonesPill" xml:space="preserve">
+    <value>Alle soner</value>
+    <comment>Short pill button label that applies colour to all zones at once.</comment>
+  </data>
+  <data name="Lighting_Keyboard4Zone" xml:space="preserve">
+    <value>4-soners RGB-tastatur</value>
+    <comment>Preview card heading for a 4-zone RGB laptop keyboard.</comment>
+  </data>
+  <data name="Lighting_ZoneSelectHint" xml:space="preserve">
+    <value>Klikk direkte på Sone 1–4 for å velge den og tilpasse fargen.</value>
+    <comment>Subtitle under the 4-zone keyboard preview explaining click-to-select.</comment>
+  </data>
+  <data name="Lighting_EffectSummary" xml:space="preserve">
+    <value>Effekt · {0}</value>
+    <comment>Status pill shown in effect mode; {0} = active effect name (e.g. Breathing).</comment>
+  </data>
   <data name="Lighting_AllZones.Text" xml:space="preserve">
     <value>Én farge for alle soner</value>
   </data>
@@ -1136,6 +1158,12 @@
   </data>
   <data name="System_LcdOverdrive.Description" xml:space="preserve">
     <value>For den innebygde skjermen på PC-en (ikke eksterne skjermer): raskere pikselrespons og mindre bevegelsesuskarphet i spill. Fungerer best med skjermens høyeste oppdateringsfrekvens. Slå av hvis du ser glorier bak objekter i bevegelse.</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Header" xml:space="preserve">
+    <value>60 Hz på batteri</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Description" xml:space="preserve">
+    <value>Senk skjermens oppdateringsfrekvens til 60 Hz på batteri, og gjenopprett høyeste frekvens når laderen er koblet til.</value>
   </data>
   <data name="System_Graphics.Text" xml:space="preserve">
     <value>Grafikk</value>
@@ -1654,6 +1682,14 @@ En feil verdi kan hindre den bærbare PC-en i å starte eller kutte den av fra t
     <value>Start på nytt nå</value>
     <comment>Button: restart OpenSense now.</comment>
   </data>
+  <data name="Settings_Accent.Header" xml:space="preserve">
+    <value>Aksentfarge</value>
+    <comment>Setting: accent colour preset.</comment>
+  </data>
+  <data name="Settings_Accent.Description" xml:space="preserve">
+    <value>Uthevingsfarge for aktive kontroller, målere og diagrammer.</value>
+    <comment>Description of the accent colour setting.</comment>
+  </data>
   <data name="Settings_Theme.Header" xml:space="preserve">
     <value>Tema</value>
     <comment>Setting: light or dark colours.</comment>
@@ -1836,20 +1872,6 @@ GPU: {1}</value>
     <value>Når de er slått av, blir PC-en værende i standardmodusen.</value>
     <comment>They = the operating modes.</comment>
   </data>
-  <data name="Settings_Updates.Text" xml:space="preserve">
-    <value>Oppdateringer</value>
-    <comment>Section title: app updates.</comment>
-  </data>
-  <data name="Settings_CheckNow.Content" xml:space="preserve">
-    <value>Se etter nå</value>
-    <comment>Button: check for updates now.</comment>
-  </data>
-  <data name="Settings_AutoUpdate.Header" xml:space="preserve">
-    <value>Se etter oppdateringer automatisk</value>
-  </data>
-  <data name="Settings_AutoUpdate.Description" xml:space="preserve">
-    <value>Én gang om dagen, blant prosjektets utgivelser på GitHub. Nedlastinger kontrolleres mot SHA-256-kontrollsummen som GitHub publiserer, før de installeres.</value>
-  </data>
   <data name="Settings_Troubleshooting.Text" xml:space="preserve">
     <value>Feilsøking</value>
     <comment>Section title.</comment>
@@ -1906,9 +1928,17 @@ GPU: {1}</value>
     <value>Nyheter</value>
     <comment>Link to the release notes.</comment>
   </data>
-  <data name="Update_Skip.Content" xml:space="preserve">
-    <value>Hopp over denne versjonen</value>
-    <comment>Link.</comment>
+  <data name="Update_AvailablePill" xml:space="preserve">
+    <value>Oppdatering tilgjengelig</value>
+    <comment>Short Dashboard notification title shown when a new CI/CD release is available.</comment>
+  </data>
+  <data name="Update_PromptStay" xml:space="preserve">
+    <value>Behold {0}</value>
+    <comment>Decline button in update confirmation dialog; {0} = current version number.</comment>
+  </data>
+  <data name="Update_PromptMessage" xml:space="preserve">
+    <value>Vil du oppdatere fra {0} til {1}?</value>
+    <comment>Confirmation question when user clicks Update available; {0} = current version, {1} = new version.</comment>
   </data>
   <data name="Update_BannerTitle" xml:space="preserve">
     <value>OpenSense {0} er tilgjengelig</value>
@@ -1929,35 +1959,9 @@ GPU: {1}</value>
     <value>Klikk på «Oppdater nå» for å erstatte denne bærbare versjonen og åpne den på nytt.</value>
     <comment>'Update now' = Update_Install.Content.</comment>
   </data>
-  <data name="Update_Checking" xml:space="preserve">
-    <value>Ser etter oppdateringer…</value>
-  </data>
-  <data name="Update_UpToDate" xml:space="preserve">
-    <value>Oppdatert. {0}</value>
-    <comment>{0} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Skipped" xml:space="preserve">
-    <value>Versjon {0} ble hoppet over. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Available" xml:space="preserve">
-    <value>Versjon {0} er tilgjengelig. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_LastChecked" xml:space="preserve">
-    <value>Sist sjekket {0}.</value>
-    <comment>{0} = a date and time.</comment>
-  </data>
-  <data name="Update_NotChecked" xml:space="preserve">
-    <value>Ikke sjekket ennå.</value>
-  </data>
   <data name="Update_OpenToUpdate" xml:space="preserve">
     <value>Åpne OpenSense for å oppdatere.</value>
     <comment>Notification balloon.</comment>
-  </data>
-  <data name="Update_CheckFailed" xml:space="preserve">
-    <value>Kan ikke se etter oppdateringer: {0}</value>
-    <comment>{0} = a technical error message.</comment>
   </data>
   <data name="Update_Cancelled" xml:space="preserve">
     <value>Oppdateringen ble avbrutt.</value>
@@ -2039,5 +2043,20 @@ Detaljer: {1}</value>
   <data name="Navigation_Retry" xml:space="preserve">
     <value>Prøv igjen</value>
     <comment>Button to retry opening the page after a navigation failure.</comment>
+  </data>
+  <data name="Settings_Updates.Text" xml:space="preserve">
+    <value>Oppdateringer</value>
+  </data>
+  <data name="Settings_CheckNow.Content" xml:space="preserve">
+    <value>Se etter nå</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>Ser etter oppdateringer…</value>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>Kan ikke se etter oppdateringer: {0}</value>
+  </data>
+  <data name="Update_UpToDate" xml:space="preserve">
+    <value>Oppdatert.</value>
   </data>
 </root>

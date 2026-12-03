@@ -29,6 +29,10 @@ public sealed partial class SettingsViewModel(SettingsService settings, DeviceSe
 
     public static IReadOnlyList<string> ThemeNames { get; } = [Strings.Get("Theme_System"), Strings.Get("Theme_Light"), Strings.Get("Theme_Dark")];
 
+    public static IReadOnlyList<AccentThemePreset> AccentPresets => AccentThemes.All;
+
+    public static IReadOnlyList<string> AccentPresetNames { get; } = [.. AccentThemes.All.Select(p => p.DisplayName)];
+
     /// <summary>"Use system setting" (an empty tag), then every translation by its own name.</summary>
     public static IReadOnlyList<LanguageOption> Languages { get; } = [new("", Strings.Get("Language_System")), .. AppLanguage.Available];
 
@@ -49,6 +53,9 @@ public sealed partial class SettingsViewModel(SettingsService settings, DeviceSe
 
     [ObservableProperty]
     public partial int ThemeIndex { get; set; }
+
+    [ObservableProperty]
+    public partial int AccentThemeIndex { get; set; }
 
     [ObservableProperty]
     public partial int LanguageIndex { get; set; }
@@ -142,6 +149,7 @@ public sealed partial class SettingsViewModel(SettingsService settings, DeviceSe
         Shortcut = ui.OpenShortcut;
         ShortcutHelp = Strings.Get(Shortcut is not null && !openShortcut.IsSet ? "Settings_ShortcutTaken" : "Settings_ShortcutHelp");
         ThemeIndex = ui.Theme;
+        AccentThemeIndex = AccentThemes.IndexOf(ui.AccentTheme);
         LanguageIndex = Math.Max(0, Languages.ToList().FindIndex(l => l.Tag.Length > 0 && string.Equals(l.Tag, ui.Language, StringComparison.OrdinalIgnoreCase)));
 
         var detected = session.Detected;
@@ -279,6 +287,15 @@ public sealed partial class SettingsViewModel(SettingsService settings, DeviceSe
             return;
         UpdateUi(u => u with { Theme = value });
         ThemeChanged?.Invoke(Theme);
+    }
+
+    partial void OnAccentThemeIndexChanged(int value)
+    {
+        if (value < 0 || value >= AccentThemes.All.Count)
+            return;
+        var preset = AccentThemes.All[value];
+        AccentThemeService.Apply(preset);
+        UpdateUi(u => u with { AccentTheme = preset.Id });
     }
 
     partial void OnLanguageIndexChanged(int value)

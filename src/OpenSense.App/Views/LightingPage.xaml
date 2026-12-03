@@ -12,10 +12,10 @@
     <Page.Resources>
         <DataTemplate x:Key="SwatchTemplate" x:DataType="wui:Color">
             <Button
-                Width="30"
-                Height="30"
+                Width="28"
+                Height="28"
                 Click="OnSwatchClick"
-                CornerRadius="15"
+                CornerRadius="14"
                 Style="{StaticResource ColorButtonStyle}"
                 Tag="{x:Bind}">
                 <Button.Background>
@@ -23,66 +23,179 @@
                 </Button.Background>
             </Button>
         </DataTemplate>
+
+        <DataTemplate x:Key="BrightnessItemTemplate" x:DataType="x:String">
+            <TextBlock
+                FontSize="12.5"
+                FontWeight="Medium"
+                Text="{x:Bind}"
+                Typography.NumeralAlignment="Tabular" />
+        </DataTemplate>
+
+        <!-- Minimal pill button style that preserves live accent fill/contrast across pointer states -->
+        <Style x:Key="ZonePillButtonStyle" TargetType="Button">
+            <Setter Property="Padding" Value="12,7" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="UseSystemFocusVisuals" Value="{StaticResource UseSystemFocusVisuals}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border
+                            x:Name="PillRoot"
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}">
+                            <ContentPresenter
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                Foreground="{TemplateBinding Foreground}" />
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="PillRoot.Opacity" Value="0.88" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="PillRoot.Opacity" Value="0.76" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="PillRoot.Opacity" Value="0.4" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Page.Resources>
 
     <ScrollView>
         <StackPanel
             MaxWidth="{StaticResource PageMaxWidth}"
             Padding="{StaticResource PagePadding}"
-            Spacing="16">
-            <TextBlock x:Uid="Lighting_Title" Style="{StaticResource PageTitleStyle}" />
+            Spacing="20">
 
-            <!-- One light at a time; the bar is filled from ViewModel.Devices in code-behind. -->
+            <!-- A. Page Header -->
+            <TextBlock
+                x:Uid="Lighting_Title"
+                AutomationProperties.HeadingLevel="Level1"
+                Style="{StaticResource PageTitleStyle}" />
+
+            <!-- Multi-device switcher (shown only when the laptop has light bars / logos in addition to keyboard) -->
             <SelectorBar
                 x:Name="DeviceBar"
-                Margin="-12,-8,0,0"
+                Margin="-12,-10,0,-4"
                 SelectionChanged="OnDeviceSelected"
                 Visibility="{x:Bind ViewModel.HasSeveralDevices, Mode=OneWay}" />
 
-            <!-- Preview + brightness -->
-            <Border Padding="24" Style="{StaticResource CardStyle}">
-                <StackPanel Spacing="20">
-                    <controls:KeyboardPreview
-                        Height="230"
-                        Revision="{x:Bind ViewModel.PreviewRevision, Mode=OneWay}"
-                        Source="{x:Bind ViewModel}"
-                        Visibility="{x:Bind ViewModel.IsKeyboard, Mode=OneWay}" />
-                    <controls:LightBarPreview
-                        Height="120"
-                        Revision="{x:Bind ViewModel.PreviewRevision, Mode=OneWay}"
-                        Source="{x:Bind ViewModel}"
-                        Visibility="{x:Bind ViewModel.IsLightBar, Mode=OneWay}" />
-                    <controls:LogoPreview
-                        Height="180"
-                        Revision="{x:Bind ViewModel.PreviewRevision, Mode=OneWay}"
-                        Source="{x:Bind ViewModel}"
-                        Visibility="{x:Bind ViewModel.IsLogo, Mode=OneWay}" />
-                    <!-- Keyboards with a light per key: the preview is also where keys are picked -->
-                    <controls:PerKeyKeyboard
-                        Height="260"
-                        Revision="{x:Bind ViewModel.PreviewRevision, Mode=OneWay}"
-                        Source="{x:Bind ViewModel}"
-                        Visibility="{x:Bind ViewModel.HasKeys, Mode=OneWay}" />
-                    <Grid ColumnSpacing="16">
+            <!-- B. Interactive 4-Zone Keyboard Preview Card -->
+            <Border Padding="20,18" Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="14">
+                    <!-- 1. Card Header Row -->
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                            <TextBlock
+                                FontSize="13.5"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource ObsidianTextPrimaryBrush}"
+                                Text="{x:Bind ViewModel.PreviewTitle, Mode=OneWay}" />
+                            <TextBlock
+                                FontSize="12"
+                                Foreground="{ThemeResource ObsidianTextSecondaryBrush}"
+                                Text="{x:Bind vm:LightingViewModel.ZoneSelectHint}"
+                                TextWrapping="Wrap"
+                                Visibility="{x:Bind ViewModel.ShowZoneSelectHint, Mode=OneWay}" />
+                        </StackPanel>
+
+                        <StackPanel
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="10">
+                            <Button
+                                x:Uid="Lighting_ApplyToAll"
+                                Command="{x:Bind ViewModel.ApplyToAllCommand}"
+                                Visibility="{x:Bind ViewModel.HasSeveralDevices, Mode=OneWay}" />
+                            <Border
+                                Padding="10,4"
+                                Background="{StaticResource AppAccentSoftBrush}"
+                                CornerRadius="12">
+                                <TextBlock
+                                    FontSize="11.5"
+                                    FontWeight="SemiBold"
+                                    Foreground="{StaticResource AppAccentBrush}"
+                                    Text="{x:Bind ViewModel.ActiveSummary, Mode=OneWay}" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- 2. Flat Inset Keyboard Preview (#111114, 1px #27272C border, 8px radius, zero glow) -->
+                    <Border
+                        Padding="14,12"
+                        Style="{StaticResource InsetContainerStyle}">
+                        <Grid>
+                            <controls:KeyboardPreview
+                                Height="186"
+                                Revision="{x:Bind ViewModel.PreviewRevision, Mode=OneWay}"
+                                Source="{x:Bind ViewModel}"
+                                Visibility="{x:Bind ViewModel.IsKeyboard, Mode=OneWay}" />
+                            <controls:LightBarPreview
+                                Height="112"
+                                Revision="{x:Bind ViewModel.PreviewRevision, Mode=OneWay}"
+                                Source="{x:Bind ViewModel}"
+                                Visibility="{x:Bind ViewModel.IsLightBar, Mode=OneWay}" />
+                            <controls:LogoPreview
+                                Height="164"
+                                Revision="{x:Bind ViewModel.PreviewRevision, Mode=OneWay}"
+                                Source="{x:Bind ViewModel}"
+                                Visibility="{x:Bind ViewModel.IsLogo, Mode=OneWay}" />
+                            <controls:PerKeyKeyboard
+                                Height="230"
+                                Revision="{x:Bind ViewModel.PreviewRevision, Mode=OneWay}"
+                                Source="{x:Bind ViewModel}"
+                                Visibility="{x:Bind ViewModel.HasKeys, Mode=OneWay}" />
+                        </Grid>
+                    </Border>
+
+                    <!-- 3. Brightness Control Bar (pinned to bottom of Preview Card) -->
+                    <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <FontIcon VerticalAlignment="Center" Glyph="&#xE706;" />
+                        <FontIcon
+                            VerticalAlignment="Center"
+                            FontSize="15"
+                            Foreground="{ThemeResource ObsidianTextSecondaryBrush}"
+                            Glyph="&#xE706;" />
                         <toolkit:Segmented
                             Grid.Column="1"
                             HorizontalAlignment="Stretch"
+                            ItemTemplate="{StaticResource BrightnessItemTemplate}"
                             ItemsSource="{x:Bind ViewModel.BrightnessNames, Mode=OneWay}"
                             SelectedIndex="{x:Bind ViewModel.BrightnessIndex, Mode=TwoWay}" />
                     </Grid>
-                    <Button
-                        x:Uid="Lighting_ApplyToAll"
-                        HorizontalAlignment="Right"
-                        Command="{x:Bind ViewModel.ApplyToAllCommand}"
-                        Visibility="{x:Bind ViewModel.HasSeveralDevices, Mode=OneWay}" />
                 </StackPanel>
             </Border>
 
+            <!-- C. Mode Switcher -->
             <toolkit:Segmented
                 HorizontalAlignment="Stretch"
                 SelectedIndex="{x:Bind ViewModel.ModeIndex, Mode=TwoWay}"
@@ -104,183 +217,189 @@
                 </toolkit:SegmentedItem>
             </toolkit:Segmented>
 
-            <!-- A colour per key -->
-            <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind ViewModel.IsPerKey, Mode=OneWay}">
-                <StackPanel Spacing="14">
-                    <TextBlock
-                        x:Uid="Lighting_PerKeyHint"
-                        Style="{StaticResource CaptionMutedStyle}"
-                        TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button
-                            x:Uid="Lighting_SelectWasd"
-                            Command="{x:Bind ViewModel.SelectKeysCommand}"
-                            CommandParameter="wasd" />
-                        <Button
-                            x:Uid="Lighting_SelectArrows"
-                            Command="{x:Bind ViewModel.SelectKeysCommand}"
-                            CommandParameter="arrows" />
-                        <Button
-                            x:Uid="Lighting_SelectFunctionKeys"
-                            Command="{x:Bind ViewModel.SelectKeysCommand}"
-                            CommandParameter="functions" />
-                        <Button
-                            x:Uid="Lighting_SelectNumbers"
-                            Command="{x:Bind ViewModel.SelectKeysCommand}"
-                            CommandParameter="numbers" />
-                        <Button
-                            x:Uid="Lighting_SelectAll"
-                            Command="{x:Bind ViewModel.SelectKeysCommand}"
-                            CommandParameter="all" />
-                        <Button
-                            x:Uid="Lighting_SelectNone"
-                            Command="{x:Bind ViewModel.ClearKeySelectionCommand}"
-                            IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <ItemsRepeater ItemTemplate="{StaticResource SwatchTemplate}" ItemsSource="{x:Bind vm:LightingViewModel.Swatches}" Tag="keys">
-                            <ItemsRepeater.Layout>
-                                <StackLayout Orientation="Horizontal" Spacing="10" />
-                            </ItemsRepeater.Layout>
-                        </ItemsRepeater>
-                        <Button
-                            x:Uid="Lighting_AnyColor"
-                            Width="30"
-                            Height="30"
-                            Padding="0"
-                            CornerRadius="15">
-                            <FontIcon FontSize="12" Glyph="&#xE710;" />
-                            <Button.Flyout>
-                                <Flyout>
-                                    <ColorPicker
-                                        ColorSpectrumShape="Ring"
-                                        IsAlphaEnabled="False"
-                                        IsColorChannelTextInputVisible="True"
-                                        IsHexInputVisible="True"
-                                        IsMoreButtonVisible="False"
-                                        Color="{x:Bind ViewModel.KeysColor, Mode=TwoWay}" />
-                                </Flyout>
-                            </Button.Flyout>
-                        </Button>
-                        <Button x:Uid="Lighting_TurnOffKeys" Command="{x:Bind ViewModel.TurnOffKeysCommand}" />
-                    </StackPanel>
-                    <ComboBox
-                        x:Uid="Lighting_Layout"
-                        MinWidth="220"
-                        ItemsSource="{x:Bind ViewModel.LayoutNames}"
-                        SelectedIndex="{x:Bind ViewModel.LayoutIndex, Mode=TwoWay}"
-                        Visibility="{x:Bind ViewModel.LayoutChoice, Mode=OneWay}" />
-                </StackPanel>
-            </Border>
+            <!-- D. Contextual Control Card (Single Card Below Mode Switcher) -->
+            <Border
+                Padding="20,18"
+                Style="{StaticResource CardStyle}"
+                Visibility="{x:Bind ViewModel.HasControlCard, Mode=OneWay}">
+                <Grid>
+                    <!-- 1. Static Colours Mode -->
+                    <StackPanel Spacing="16" Visibility="{x:Bind ViewModel.IsStatic, Mode=OneWay}">
+                        <!-- Zone Selector Pill Row -->
+                        <Grid ColumnSpacing="12" Visibility="{x:Bind ViewModel.HasZones, Mode=OneWay}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ItemsRepeater ItemsSource="{x:Bind ViewModel.Zones}">
+                                    <ItemsRepeater.Layout>
+                                        <StackLayout Orientation="Horizontal" Spacing="8" />
+                                    </ItemsRepeater.Layout>
+                                    <ItemsRepeater.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ZoneViewModel">
+                                            <Button
+                                                x:Uid="Lighting_ZoneColor"
+                                                Background="{x:Bind local:LightingPage.PillBackground(Selected), Mode=OneWay}"
+                                                BorderBrush="{x:Bind local:LightingPage.PillBorder(Selected), Mode=OneWay}"
+                                                Click="OnZonePillClick"
+                                                Foreground="{x:Bind local:LightingPage.PillForeground(Selected), Mode=OneWay}"
+                                                Style="{StaticResource ZonePillButtonStyle}"
+                                                Tag="{x:Bind Index}">
+                                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                                    <Ellipse
+                                                        Width="8"
+                                                        Height="8"
+                                                        VerticalAlignment="Center"
+                                                        Stroke="#38000000"
+                                                        StrokeThickness="0.75">
+                                                        <Ellipse.Fill>
+                                                            <SolidColorBrush Color="{x:Bind DotColor, Mode=OneWay}" />
+                                                        </Ellipse.Fill>
+                                                    </Ellipse>
+                                                    <TextBlock
+                                                        VerticalAlignment="Center"
+                                                        FontSize="12.5"
+                                                        FontWeight="SemiBold"
+                                                        Text="{x:Bind Name}" />
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsRepeater.ItemTemplate>
+                                </ItemsRepeater>
 
-            <!-- Static zones -->
-            <StackPanel Spacing="16" Visibility="{x:Bind ViewModel.IsStatic, Mode=OneWay}">
-                <ItemsRepeater ItemsSource="{x:Bind ViewModel.Zones}" Visibility="{x:Bind ViewModel.HasZones, Mode=OneWay}">
-                    <ItemsRepeater.Layout>
-                        <UniformGridLayout
-                            ItemsStretch="Fill"
-                            MaximumRowsOrColumns="{x:Bind local:LightingPage.ZoneColumns(ViewModel.Zones.Count), Mode=OneWay}"
-                            MinColumnSpacing="12"
-                            MinItemWidth="200"
-                            MinRowSpacing="12" />
-                    </ItemsRepeater.Layout>
-                    <ItemsRepeater.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ZoneViewModel">
-                            <Border Style="{StaticResource CardStyle}">
-                                <StackPanel Spacing="12">
-                                    <Grid>
-                                        <TextBlock
-                                            VerticalAlignment="Center"
-                                            Style="{StaticResource BodyStrongTextBlockStyle}"
-                                            Text="{x:Bind Name}" />
-                                        <ToggleSwitch
-                                            MinWidth="0"
-                                            HorizontalAlignment="Right"
-                                            IsOn="{x:Bind On, Mode=TwoWay}"
-                                            OffContent=""
-                                            OnContent=""
-                                            Visibility="{x:Bind Switchable}" />
-                                    </Grid>
-                                    <Button
-                                        x:Uid="Lighting_ZoneColor"
-                                        Height="44"
-                                        HorizontalAlignment="Stretch"
-                                        CornerRadius="8"
-                                        IsEnabled="{x:Bind On, Mode=OneWay}"
-                                        Style="{StaticResource ColorButtonStyle}">
-                                        <Button.Background>
-                                            <SolidColorBrush Color="{x:Bind ShownColor, Mode=OneWay}" />
-                                        </Button.Background>
-                                        <Button.Flyout>
-                                            <Flyout>
-                                                <ColorPicker
-                                                    ColorSpectrumShape="Ring"
-                                                    IsAlphaEnabled="False"
-                                                    IsColorChannelTextInputVisible="True"
-                                                    IsHexInputVisible="True"
-                                                    IsMoreButtonVisible="False"
-                                                    Color="{x:Bind Color, Mode=TwoWay}" />
-                                            </Flyout>
-                                        </Button.Flyout>
-                                    </Button>
-                                </StackPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsRepeater.ItemTemplate>
-                </ItemsRepeater>
+                                <Button
+                                    Background="{x:Bind local:LightingPage.PillBackground(ViewModel.AllZonesSelected), Mode=OneWay}"
+                                    BorderBrush="{x:Bind local:LightingPage.PillBorder(ViewModel.AllZonesSelected), Mode=OneWay}"
+                                    Click="OnAllZonesPillClick"
+                                    Foreground="{x:Bind local:LightingPage.PillForeground(ViewModel.AllZonesSelected), Mode=OneWay}"
+                                    Style="{StaticResource ZonePillButtonStyle}"
+                                    ToolTipService.ToolTip="{x:Bind vm:LightingViewModel.AllZonesTooltip}">
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        FontSize="12.5"
+                                        FontWeight="SemiBold"
+                                        Text="{x:Bind vm:LightingViewModel.AllZonesPillLabel}" />
+                                </Button>
+                            </StackPanel>
 
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="10">
-                        <TextBlock
-                            x:Uid="Lighting_AllZones"
-                            Style="{StaticResource BodyStrongTextBlockStyle}"
-                            Visibility="{x:Bind ViewModel.HasZones, Mode=OneWay}" />
-                        <TextBlock
-                            x:Uid="Lighting_Color"
-                            Style="{StaticResource BodyStrongTextBlockStyle}"
-                            Visibility="{x:Bind ViewModel.IsSingleColor, Mode=OneWay}" />
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <ItemsRepeater ItemTemplate="{StaticResource SwatchTemplate}" ItemsSource="{x:Bind vm:LightingViewModel.Swatches}" Tag="all">
-                                <ItemsRepeater.Layout>
-                                    <StackLayout Orientation="Horizontal" Spacing="10" />
-                                </ItemsRepeater.Layout>
-                            </ItemsRepeater>
-                            <Button
-                                x:Uid="Lighting_AnyColor"
-                                Width="30"
-                                Height="30"
-                                Padding="0"
-                                CornerRadius="15">
-                                <FontIcon FontSize="12" Glyph="&#xE710;" />
-                                <Button.Flyout>
-                                    <Flyout>
-                                        <ColorPicker
-                                            ColorSpectrumShape="Ring"
-                                            IsAlphaEnabled="False"
-                                            IsColorChannelTextInputVisible="True"
-                                            IsHexInputVisible="True"
-                                            IsMoreButtonVisible="False"
-                                            Color="{x:Bind ViewModel.AllZonesColor, Mode=TwoWay}" />
-                                    </Flyout>
-                                </Button.Flyout>
-                            </Button>
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
+                            <!-- Individual zone On/Off switch (shown only when a single switchable zone is selected) -->
+                            <ToggleSwitch
+                                Grid.Column="1"
+                                MinWidth="0"
+                                VerticalAlignment="Center"
+                                IsOn="{x:Bind ViewModel.SelectedZoneOn, Mode=TwoWay}"
+                                OffContent=""
+                                OnContent=""
+                                Visibility="{x:Bind ViewModel.CanToggleSelectedZone, Mode=OneWay}" />
+                        </Grid>
 
-            <!-- Effects -->
-            <StackPanel Spacing="16" Visibility="{x:Bind ViewModel.IsEffect, Mode=OneWay}">
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="16">
+                        <Border Style="{StaticResource HairlineDividerStyle}" Visibility="{x:Bind ViewModel.HasZones, Mode=OneWay}" />
+
+                        <!-- Colour Picker Row (10 OLED swatches + custom picker) -->
                         <Grid ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
+                            <TextBlock
+                                x:Uid="Lighting_Color"
+                                VerticalAlignment="Center"
+                                FontSize="13.5"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource ObsidianTextPrimaryBrush}" />
+
+                            <StackPanel
+                                Grid.Column="1"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="8">
+                                <ItemsRepeater
+                                    ItemTemplate="{StaticResource SwatchTemplate}"
+                                    ItemsSource="{x:Bind vm:LightingViewModel.Swatches}"
+                                    Tag="static">
+                                    <ItemsRepeater.Layout>
+                                        <StackLayout Orientation="Horizontal" Spacing="8" />
+                                    </ItemsRepeater.Layout>
+                                </ItemsRepeater>
+                                <Border
+                                    Width="1"
+                                    Height="18"
+                                    Margin="4,0"
+                                    VerticalAlignment="Center"
+                                    Background="{ThemeResource ObsidianBorderBrush}" />
+                                <Button
+                                    x:Uid="Lighting_AnyColor"
+                                    MinHeight="30"
+                                    Padding="10,5"
+                                    Background="{ThemeResource ObsidianCardInnerBrush}"
+                                    BorderBrush="{ThemeResource ObsidianBorderBrush}"
+                                    Style="{StaticResource ZonePillButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="7">
+                                        <Ellipse
+                                            Width="12"
+                                            Height="12"
+                                            VerticalAlignment="Center"
+                                            Stroke="#38FFFFFF"
+                                            StrokeThickness="1">
+                                            <Ellipse.Fill>
+                                                <SolidColorBrush Color="{x:Bind ViewModel.ActiveStaticColor, Mode=OneWay}" />
+                                            </Ellipse.Fill>
+                                        </Ellipse>
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            Foreground="{ThemeResource ObsidianTextPrimaryBrush}"
+                                            Text="{x:Bind ViewModel.ActiveStaticHex, Mode=OneWay}"
+                                            Typography.NumeralAlignment="Tabular" />
+                                        <FontIcon
+                                            VerticalAlignment="Center"
+                                            FontSize="11"
+                                            Foreground="{ThemeResource ObsidianTextSecondaryBrush}"
+                                            Glyph="&#xE790;" />
+                                    </StackPanel>
+                                    <Button.Flyout>
+                                        <Flyout>
+                                            <ColorPicker
+                                                ColorSpectrumShape="Ring"
+                                                IsAlphaEnabled="False"
+                                                IsColorChannelTextInputVisible="True"
+                                                IsHexInputVisible="True"
+                                                IsMoreButtonVisible="False"
+                                                Color="{x:Bind ViewModel.ActiveStaticColor, Mode=TwoWay}" />
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- 2. Effect Mode -->
+                    <StackPanel Spacing="16" Visibility="{x:Bind ViewModel.IsEffect, Mode=OneWay}">
+                        <!-- Effect Selector Row -->
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock
+                                    FontSize="13.5"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource ObsidianTextPrimaryBrush}"
+                                    Text="{x:Bind vm:LightingViewModel.EffectLabel}" />
+                                <TextBlock
+                                    FontSize="12"
+                                    Foreground="{ThemeResource ObsidianTextSecondaryBrush}"
+                                    Text="{x:Bind ViewModel.EffectDescription, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
                             <ComboBox
                                 x:Uid="Lighting_EffectList"
-                                MinWidth="220"
+                                Grid.Column="1"
+                                MinWidth="188"
                                 VerticalAlignment="Center"
                                 ItemsSource="{x:Bind ViewModel.Effects, Mode=OneWay}"
                                 SelectedIndex="{x:Bind ViewModel.EffectIndex, Mode=TwoWay}">
@@ -290,87 +409,230 @@
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
-                            <TextBlock
-                                Grid.Column="1"
-                                VerticalAlignment="Center"
-                                Style="{StaticResource CaptionMutedStyle}"
-                                Text="{x:Bind ViewModel.EffectDescription, Mode=OneWay}" />
                         </Grid>
 
-                        <Grid ColumnSpacing="24">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Slider
-                                x:Uid="Lighting_Speed"
-                                Maximum="{x:Bind ViewModel.SpeedMaximum, Mode=OneWay}"
-                                Minimum="{x:Bind ViewModel.SpeedMinimum, Mode=OneWay}"
-                                StepFrequency="1"
-                                TickFrequency="1"
-                                TickPlacement="Outside"
-                                Visibility="{x:Bind ViewModel.EffectUsesSpeed, Mode=OneWay}"
-                                Value="{x:Bind ViewModel.Speed, Mode=TwoWay}" />
-                            <StackPanel
-                                Grid.Column="1"
-                                Spacing="6"
-                                Visibility="{x:Bind ViewModel.EffectUsesDirection, Mode=OneWay}">
-                                <TextBlock x:Uid="Lighting_Direction" />
+                        <!-- Speed Row -->
+                        <StackPanel Spacing="14" Visibility="{x:Bind ViewModel.EffectUsesSpeed, Mode=OneWay}">
+                            <Border Style="{StaticResource HairlineDividerStyle}" />
+                            <StackPanel Spacing="4">
+                                <Grid>
+                                    <TextBlock
+                                        FontSize="13"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource ObsidianTextPrimaryBrush}"
+                                        Text="{x:Bind vm:LightingViewModel.SpeedLabel}" />
+                                    <TextBlock
+                                        HorizontalAlignment="Right"
+                                        FontSize="13"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource ObsidianTextPrimaryBrush}"
+                                        Text="{x:Bind ViewModel.SpeedText, Mode=OneWay}"
+                                        Typography.NumeralAlignment="Tabular" />
+                                </Grid>
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button
+                                        Command="{x:Bind ViewModel.StepSpeedDownCommand}"
+                                        Style="{StaticResource StepperButtonStyle}">
+                                        <FontIcon FontSize="12" Glyph="&#xE738;" />
+                                    </Button>
+                                    <Slider
+                                        Grid.Column="1"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.Name="{x:Bind vm:LightingViewModel.SpeedLabel}"
+                                        Maximum="{x:Bind ViewModel.SpeedMaximum, Mode=OneWay}"
+                                        Minimum="{x:Bind ViewModel.SpeedMinimum, Mode=OneWay}"
+                                        StepFrequency="1"
+                                        TickPlacement="None"
+                                        Value="{x:Bind ViewModel.Speed, Mode=TwoWay}" />
+                                    <Button
+                                        Grid.Column="2"
+                                        Command="{x:Bind ViewModel.StepSpeedUpCommand}"
+                                        Style="{StaticResource StepperButtonStyle}">
+                                        <FontIcon FontSize="12" Glyph="&#xE710;" />
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- Direction Row (shown only for directional firmware effects) -->
+                        <StackPanel Spacing="14" Visibility="{x:Bind ViewModel.EffectUsesDirection, Mode=OneWay}">
+                            <Border Style="{StaticResource HairlineDividerStyle}" />
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    x:Uid="Lighting_Direction"
+                                    VerticalAlignment="Center"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource ObsidianTextPrimaryBrush}" />
                                 <toolkit:Segmented
-                                    HorizontalAlignment="Stretch"
+                                    Grid.Column="1"
                                     ItemsSource="{x:Bind ViewModel.Directions, Mode=OneWay}"
                                     SelectedIndex="{x:Bind ViewModel.DirectionIndex, Mode=TwoWay}" />
-                            </StackPanel>
-                        </Grid>
-                    </StackPanel>
-                </Border>
+                            </Grid>
+                        </StackPanel>
 
-                <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind ViewModel.EffectUsesColor, Mode=OneWay}">
-                    <StackPanel Spacing="10">
-                        <Grid>
-                            <TextBlock
-                                x:Uid="Lighting_EffectColor"
-                                VerticalAlignment="Center"
-                                Style="{StaticResource BodyStrongTextBlockStyle}" />
-                            <CheckBox
-                                x:Uid="Lighting_RandomColor"
-                                MinWidth="0"
-                                HorizontalAlignment="Right"
-                                IsChecked="{x:Bind ViewModel.RandomColor, Mode=TwoWay}"
-                                Visibility="{x:Bind ViewModel.EffectTakesRandomColor, Mode=OneWay}" />
-                        </Grid>
-                        <StackPanel
-                            Orientation="Horizontal"
-                            Spacing="10"
-                            Visibility="{x:Bind ViewModel.EffectColorChosen, Mode=OneWay}">
-                            <ItemsRepeater ItemTemplate="{StaticResource SwatchTemplate}" ItemsSource="{x:Bind vm:LightingViewModel.Swatches}" Tag="effect">
-                                <ItemsRepeater.Layout>
-                                    <StackLayout Orientation="Horizontal" Spacing="10" />
-                                </ItemsRepeater.Layout>
-                            </ItemsRepeater>
-                            <Button
-                                x:Uid="Lighting_AnyColor"
-                                Width="30"
-                                Height="30"
-                                Padding="0"
-                                CornerRadius="15">
-                                <FontIcon FontSize="12" Glyph="&#xE710;" />
-                                <Button.Flyout>
-                                    <Flyout>
-                                        <ColorPicker
-                                            ColorSpectrumShape="Ring"
-                                            IsAlphaEnabled="False"
-                                            IsColorChannelTextInputVisible="True"
-                                            IsHexInputVisible="True"
-                                            IsMoreButtonVisible="False"
-                                            Color="{x:Bind ViewModel.EffectColor, Mode=TwoWay}" />
-                                    </Flyout>
-                                </Button.Flyout>
-                            </Button>
+                        <!-- Effect Colour Row -->
+                        <StackPanel Spacing="14" Visibility="{x:Bind ViewModel.EffectUsesColor, Mode=OneWay}">
+                            <Border Style="{StaticResource HairlineDividerStyle}" />
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel
+                                    VerticalAlignment="Center"
+                                    Orientation="Horizontal"
+                                    Spacing="12">
+                                    <TextBlock
+                                        x:Uid="Lighting_EffectColor"
+                                        VerticalAlignment="Center"
+                                        FontSize="13.5"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource ObsidianTextPrimaryBrush}" />
+                                    <CheckBox
+                                        x:Uid="Lighting_RandomColor"
+                                        MinWidth="0"
+                                        VerticalAlignment="Center"
+                                        IsChecked="{x:Bind ViewModel.RandomColor, Mode=TwoWay}"
+                                        Visibility="{x:Bind ViewModel.EffectTakesRandomColor, Mode=OneWay}" />
+                                </StackPanel>
+
+                                <StackPanel
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Orientation="Horizontal"
+                                    Spacing="9"
+                                    Visibility="{x:Bind ViewModel.EffectColorChosen, Mode=OneWay}">
+                                    <ItemsRepeater
+                                        ItemTemplate="{StaticResource SwatchTemplate}"
+                                        ItemsSource="{x:Bind vm:LightingViewModel.Swatches}"
+                                        Tag="effect">
+                                        <ItemsRepeater.Layout>
+                                            <StackLayout Orientation="Horizontal" Spacing="9" />
+                                        </ItemsRepeater.Layout>
+                                    </ItemsRepeater>
+                                    <Button
+                                        x:Uid="Lighting_AnyColor"
+                                        Width="26"
+                                        Height="26"
+                                        Padding="0"
+                                        Background="{ThemeResource ObsidianCardInnerBrush}"
+                                        BorderBrush="{ThemeResource ObsidianBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="13">
+                                        <FontIcon FontSize="11" Glyph="&#xE710;" />
+                                        <Button.Flyout>
+                                            <Flyout>
+                                                <ColorPicker
+                                                    ColorSpectrumShape="Ring"
+                                                    IsAlphaEnabled="False"
+                                                    IsColorChannelTextInputVisible="True"
+                                                    IsHexInputVisible="True"
+                                                    IsMoreButtonVisible="False"
+                                                    Color="{x:Bind ViewModel.EffectColor, Mode=TwoWay}" />
+                                            </Flyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
                         </StackPanel>
                     </StackPanel>
-                </Border>
-            </StackPanel>
+
+                    <!-- 3. Per-Key Mode (shown on per-key RGB models) -->
+                    <StackPanel Spacing="14" Visibility="{x:Bind ViewModel.IsPerKey, Mode=OneWay}">
+                        <TextBlock
+                            x:Uid="Lighting_PerKeyHint"
+                            Style="{StaticResource CaptionMutedStyle}"
+                            TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button
+                                x:Uid="Lighting_SelectWasd"
+                                Command="{x:Bind ViewModel.SelectKeysCommand}"
+                                CommandParameter="wasd" />
+                            <Button
+                                x:Uid="Lighting_SelectArrows"
+                                Command="{x:Bind ViewModel.SelectKeysCommand}"
+                                CommandParameter="arrows" />
+                            <Button
+                                x:Uid="Lighting_SelectFunctionKeys"
+                                Command="{x:Bind ViewModel.SelectKeysCommand}"
+                                CommandParameter="functions" />
+                            <Button
+                                x:Uid="Lighting_SelectNumbers"
+                                Command="{x:Bind ViewModel.SelectKeysCommand}"
+                                CommandParameter="numbers" />
+                            <Button
+                                x:Uid="Lighting_SelectAll"
+                                Command="{x:Bind ViewModel.SelectKeysCommand}"
+                                CommandParameter="all" />
+                            <Button
+                                x:Uid="Lighting_SelectNone"
+                                Command="{x:Bind ViewModel.ClearKeySelectionCommand}"
+                                IsEnabled="{x:Bind ViewModel.HasSelection, Mode=OneWay}" />
+                        </StackPanel>
+                        <Border Style="{StaticResource HairlineDividerStyle}" />
+                        <Grid ColumnSpacing="14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="9">
+                                <ItemsRepeater
+                                    ItemTemplate="{StaticResource SwatchTemplate}"
+                                    ItemsSource="{x:Bind vm:LightingViewModel.Swatches}"
+                                    Tag="keys">
+                                    <ItemsRepeater.Layout>
+                                        <StackLayout Orientation="Horizontal" Spacing="9" />
+                                    </ItemsRepeater.Layout>
+                                </ItemsRepeater>
+                                <Button
+                                    x:Uid="Lighting_AnyColor"
+                                    Width="26"
+                                    Height="26"
+                                    Padding="0"
+                                    Background="{ThemeResource ObsidianCardInnerBrush}"
+                                    BorderBrush="{ThemeResource ObsidianBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="13">
+                                    <FontIcon FontSize="11" Glyph="&#xE710;" />
+                                    <Button.Flyout>
+                                        <Flyout>
+                                            <ColorPicker
+                                                ColorSpectrumShape="Ring"
+                                                IsAlphaEnabled="False"
+                                                IsColorChannelTextInputVisible="True"
+                                                IsHexInputVisible="True"
+                                                IsMoreButtonVisible="False"
+                                                Color="{x:Bind ViewModel.KeysColor, Mode=TwoWay}" />
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                                <Button x:Uid="Lighting_TurnOffKeys" Command="{x:Bind ViewModel.TurnOffKeysCommand}" />
+                            </StackPanel>
+                            <ComboBox
+                                x:Uid="Lighting_Layout"
+                                Grid.Column="1"
+                                MinWidth="180"
+                                ItemsSource="{x:Bind ViewModel.LayoutNames}"
+                                SelectedIndex="{x:Bind ViewModel.LayoutIndex, Mode=TwoWay}"
+                                Visibility="{x:Bind ViewModel.LayoutChoice, Mode=OneWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </Border>
         </StackPanel>
     </ScrollView>
 </Page>

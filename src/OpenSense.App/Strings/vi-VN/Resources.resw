@@ -59,7 +59,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Nav_Dashboard.Content" xml:space="preserve">
-    <value>Bảng điều khiển</value>
+    <value>Tổng quan</value>
     <comment>Navigation menu item: the overview page.</comment>
   </data>
   <data name="Nav_Fans.Content" xml:space="preserve">
@@ -75,11 +75,11 @@
     <comment>Navigation menu item: the laptop's keyboard, display, graphics, battery, startup and power settings. Like Windows Settings' System page.</comment>
   </data>
   <data name="Startup_Connecting.Text" xml:space="preserve">
-    <value>Đang kết nối với máy tính xách tay…</value>
+    <value>Đang kết nối với laptop…</value>
     <comment>Shown while the app starts.</comment>
   </data>
   <data name="Problem_RestartElevated.Content" xml:space="preserve">
-    <value>Khởi động lại với tư cách người quản trị</value>
+    <value>Khởi động lại với quyền quản trị</value>
     <comment>Button.</comment>
   </data>
   <data name="Problem_StartService.Content" xml:space="preserve">
@@ -87,22 +87,22 @@
     <comment>Button: starts the OpenSense background service.</comment>
   </data>
   <data name="Problem_NeedsElevation_Title" xml:space="preserve">
-    <value>Cần quyền người quản trị</value>
+    <value>Cần quyền quản trị</value>
   </data>
   <data name="Problem_NeedsElevation_Message" xml:space="preserve">
-    <value>Bản di động này giao tiếp trực tiếp với các điều khiển quạt và đèn của máy tính xách tay nên cần quyền người quản trị. Hãy khởi động lại với tư cách người quản trị hoặc cài đặt OpenSense để chạy mà không cần quyền đó.</value>
+    <value>Bản Portable giao tiếp trực tiếp với bộ điều khiển quạt và đèn của laptop nên cần quyền quản trị. Khởi động lại với quyền quản trị hoặc cài đặt OpenSense để chạy không cần quyền này.</value>
   </data>
   <data name="Problem_ServiceUnavailable_Title" xml:space="preserve">
     <value>Dịch vụ OpenSense không chạy</value>
   </data>
   <data name="Problem_ServiceUnavailable_Message" xml:space="preserve">
-    <value>OpenSense điều khiển máy tính xách tay thông qua một dịch vụ chạy nền, nhưng dịch vụ này đã dừng. Hãy khởi động dịch vụ (Windows sẽ hỏi quyền) hoặc cài đặt lại OpenSense nếu dịch vụ liên tục dừng.</value>
+    <value>OpenSense điều khiển laptop thông qua dịch vụ chạy nền, nhưng dịch vụ này đang dừng. Khởi động dịch vụ (Windows sẽ hỏi quyền) hoặc cài đặt lại OpenSense nếu dịch vụ tiếp tục dừng.</value>
   </data>
   <data name="Problem_Unsupported_Title" xml:space="preserve">
-    <value>Không tìm thấy chương trình cơ sở chơi game của Acer</value>
+    <value>Không tìm thấy firmware gaming của Acer</value>
   </data>
   <data name="Problem_Unsupported_Message" xml:space="preserve">
-    <value>Máy tính này không cung cấp giao diện WMI chơi game của Acer (AcerGamingFunction). OpenSense hỗ trợ máy tính xách tay Acer Nitro và Predator.</value>
+    <value>Máy tính này không cung cấp giao diện WMI gaming của Acer (AcerGamingFunction). OpenSense hỗ trợ laptop Acer Nitro và Predator.</value>
     <comment>Keep 'AcerGamingFunction' as is.</comment>
   </data>
   <data name="Problem_Failed_Title" xml:space="preserve">
@@ -143,22 +143,22 @@
     <comment>Banner title: the laptop screen.</comment>
   </data>
   <data name="Notice_FirmwareAccessDenied" xml:space="preserve">
-    <value>Cần quyền người quản trị để truy nhập giao diện chương trình cơ sở của Acer.</value>
+    <value>Cần quyền quản trị để truy cập giao diện firmware của Acer.</value>
   </data>
   <data name="Notice_ControlLoopError" xml:space="preserve">
     <value>Điều khiển quạt gặp lỗi: {0}</value>
     <comment>{0} = a technical error message (not translated).</comment>
   </data>
   <data name="Notice_OperatingModeRejected" xml:space="preserve">
-    <value>Chương trình cơ sở đã từ chối thay đổi chế độ hoạt động ({0}).</value>
+    <value>Firmware đã từ chối thay đổi chế độ hoạt động ({0}).</value>
     <comment>{0} = an operating mode name, e.g. Turbo.</comment>
   </data>
   <data name="Notice_CoolBoostRejected" xml:space="preserve">
-    <value>Chương trình cơ sở đã từ chối thay đổi CoolBoost.</value>
+    <value>Firmware đã từ chối thay đổi CoolBoost.</value>
     <comment>CoolBoost is an Acer feature name: keep it.</comment>
   </data>
   <data name="Notice_FanTableRejected" xml:space="preserve">
-    <value>Chương trình cơ sở đã từ chối thay đổi đường cong quạt.</value>
+    <value>Firmware đã từ chối thay đổi đường cong quạt.</value>
   </data>
   <data name="Notice_FansHandedBack" xml:space="preserve">
     <value>Không có nhiệt độ CPU nên quạt đã được trả về chế độ Tự động.</value>
@@ -181,10 +181,10 @@
     <value>Bàn phím đã từ chối thay đổi thời gian tắt đèn nền.</value>
   </data>
   <data name="Notice_WindowsKeyRejected" xml:space="preserve">
-    <value>Chương trình cơ sở đã từ chối thay đổi phím Windows.</value>
+    <value>Firmware đã từ chối thay đổi phím Windows.</value>
   </data>
   <data name="Notice_FnLockRejected" xml:space="preserve">
-    <value>Phần sụn không chấp nhận thay đổi khóa Fn.</value>
+    <value>Firmware không chấp nhận thay đổi khoá Fn.</value>
     <comment>The firmware rejected the requested Fn lock setting.</comment>
   </data>
   <data name="Notice_LcdOverdriveRejected" xml:space="preserve">
@@ -192,7 +192,7 @@
     <comment>Overdrive = LCD overdrive, a screen setting that speeds up pixel response.</comment>
   </data>
   <data name="Notice_PowerPlan_Title" xml:space="preserve">
-    <value>Kế hoạch nguồn điện</value>
+    <value>Gói nguồn điện</value>
     <comment>Banner title: a Windows power plan.</comment>
   </data>
   <data name="Notice_PowerPlanFailed" xml:space="preserve">
@@ -204,17 +204,17 @@
     <comment>Banner title.</comment>
   </data>
   <data name="Notice_GpuModeRejected" xml:space="preserve">
-    <value>Chương trình cơ sở đã từ chối thay đổi chế độ GPU.</value>
+    <value>Firmware đã từ chối thay đổi chế độ GPU.</value>
   </data>
   <data name="Notice_Bios_Title" xml:space="preserve">
     <value>Cài đặt BIOS</value>
     <comment>Banner title.</comment>
   </data>
   <data name="Notice_BiosPasswordSet" xml:space="preserve">
-    <value>Đã lưu mật khẩu BIOS. Mật khẩu có hiệu lực sau khi máy tính xách tay khởi động lại.</value>
+    <value>Đã lưu mật khẩu BIOS. Mật khẩu có hiệu lực sau khi laptop khởi động lại.</value>
   </data>
   <data name="Notice_BiosPasswordRemoved" xml:space="preserve">
-    <value>Đã xóa mật khẩu BIOS. Thay đổi có hiệu lực sau khi máy tính xách tay khởi động lại.</value>
+    <value>Đã xoá mật khẩu BIOS. Thay đổi có hiệu lực sau khi laptop khởi động lại.</value>
   </data>
   <data name="Notice_BiosOff" xml:space="preserve">
     <value>Cài đặt BIOS đang tắt trong Cài đặt.</value>
@@ -226,7 +226,7 @@
     <value>BIOS không chấp nhận điều đó.</value>
   </data>
   <data name="Notice_BiosLocked" xml:space="preserve">
-    <value>Sai mật khẩu quá nhiều lần. Hãy khởi động lại máy tính xách tay để thử lại.</value>
+    <value>Sai mật khẩu quá nhiều lần. Khởi động lại laptop để thử lại.</value>
   </data>
   <data name="Notice_BiosFailed" xml:space="preserve">
     <value>BIOS không phản hồi.</value>
@@ -236,7 +236,7 @@
     <comment>Notice title for problems with the GPU overclock.</comment>
   </data>
   <data name="Notice_GpuClocksRejected" xml:space="preserve">
-    <value>Trình điều khiển NVIDIA đã từ chối các mức bù xung nhịp.</value>
+    <value>Driver NVIDIA đã từ chối mức offset xung nhịp.</value>
   </data>
   <data name="Notice_OperatingMode_Title" xml:space="preserve">
     <value>Chế độ hoạt động</value>
@@ -249,6 +249,12 @@
   <data name="Notice_ModePluggedIn" xml:space="preserve">
     <value>Đã cắm sạc: {0}</value>
     <comment>Toast text: the adapter was plugged in, so operating mode {0} runs again (e.g. "Turbo").</comment>
+  </data>
+  <data name="Notice_RefreshRateOnBattery" xml:space="preserve">
+    <value>Dùng pin: {0} Hz</value>
+  </data>
+  <data name="Notice_RefreshRatePluggedIn" xml:space="preserve">
+    <value>Đã cắm sạc: {0} Hz</value>
   </data>
   <data name="Notice_ModeLowBattery" xml:space="preserve">
     <value>Pin yếu: {0} cho đến khi sạc xong</value>
@@ -279,7 +285,7 @@
     <comment>Dialog title. Discrete GPU = the separate NVIDIA graphics chip.</comment>
   </data>
   <data name="GpuSwitch_HybridTitle" xml:space="preserve">
-    <value>Chuyển sang đồ họa lai?</value>
+    <value>Chuyển sang đồ hoạ Hybrid?</value>
     <comment>Dialog title.</comment>
   </data>
   <data name="GpuSwitch_DiscreteMessage" xml:space="preserve">
@@ -289,11 +295,11 @@
     <value>GPU tích hợp sẽ điều khiển màn hình và GPU rời chỉ bật khi cần, giúp tiết kiệm pin. Windows phải khởi động lại để áp dụng thay đổi này.</value>
   </data>
   <data name="GpuSwitch_AutomaticTitle" xml:space="preserve">
-    <value>Chuyển sang tự động chọn đồ họa?</value>
+    <value>Chuyển sang tự động chọn đồ hoạ?</value>
     <comment>Dialog title.</comment>
   </data>
   <data name="GpuSwitch_AutomaticMessage" xml:space="preserve">
-    <value>Máy tính xách tay sẽ tự chọn GPU tích hợp hay GPU rời để điều khiển màn hình. Windows phải khởi động lại để áp dụng thay đổi này.</value>
+    <value>Laptop sẽ tự chọn GPU tích hợp hay GPU rời để xuất hình. Windows cần khởi động lại để áp dụng thay đổi này.</value>
   </data>
   <data name="GpuSwitch_RestartNow" xml:space="preserve">
     <value>Khởi động lại ngay</value>
@@ -304,7 +310,7 @@
     <comment>Dialog button.</comment>
   </data>
   <data name="GpuSwitch_Cancel" xml:space="preserve">
-    <value>Hủy</value>
+    <value>Huỷ</value>
     <comment>Dialog button.</comment>
   </data>
   <data name="Chip_Cpu" xml:space="preserve">
@@ -370,24 +376,24 @@
     <comment>Fan mode: all fans at full speed. Short: a segmented button.</comment>
   </data>
   <data name="FanMode_Custom" xml:space="preserve">
-    <value>Tùy chỉnh</value>
+    <value>Tuỳ chỉnh</value>
     <comment>Fan mode: speed added on top of Auto for each fan, fixed or following a curve. Short: a segmented button.</comment>
   </data>
   <data name="FanMode_Auto_Description" xml:space="preserve">
-    <value>Chương trình cơ sở của máy quản lý quạt; OpenSense có thể tăng thêm tốc độ khi máy nóng.</value>
+    <value>Firmware của máy quản lý quạt; OpenSense có thể cộng thêm tốc độ khi máy nóng.</value>
   </data>
   <data name="FanMode_Max_Description" xml:space="preserve">
     <value>Tất cả quạt chạy hết tốc độ.</value>
   </data>
   <data name="FanMode_Custom_Description" xml:space="preserve">
-    <value>Tốc độ cộng thêm vào tốc độ của chương trình cơ sở cho từng quạt, cố định hoặc theo đường cong. 0% để quạt cho chương trình cơ sở, 100% là hết tốc độ.</value>
+    <value>Tốc độ cộng thêm vào mức của firmware cho từng quạt, cố định hoặc theo đường cong. 0% để firmware tự quản lý, 100% là tối đa.</value>
   </data>
   <data name="FanMode_Custom_DescriptionFixed" xml:space="preserve">
-    <value>Tốc độ riêng của từng quạt, cố định hoặc theo đường cong, và hết tốc độ khi chip của quạt gần tới nhiệt độ mà nó bắt đầu tự giảm hiệu năng. 0% để quạt cho chương trình cơ sở.</value>
+    <value>Tốc độ riêng cho từng quạt, cố định hoặc theo đường cong, và chạy tối đa khi chip gần tới ngưỡng giảm xung. 0% để firmware tự quản lý.</value>
     <comment>Fan mode description on laptops whose firmware takes each fan's speed as it is (not added on top of Auto). "Throttle" = a chip slowing itself down because it is too hot.</comment>
   </data>
   <data name="FanBehavior_Auto" xml:space="preserve">
-    <value>Tự động (chương trình cơ sở)</value>
+    <value>Tự động (firmware)</value>
     <comment>What a fan is doing right now: controlled by the laptop's firmware.</comment>
   </data>
   <data name="FanBehavior_Max" xml:space="preserve">
@@ -479,7 +485,7 @@
     <comment>Under the operating modes when the adapter can't power every mode (a USB-C charger that is too weak, or the laptop's own limit), so only the quieter ones are offered.</comment>
   </data>
   <data name="PowerSource_PluggedIn" xml:space="preserve">
-    <value>Đang cắm điện</value>
+    <value>Đang cắm sạc</value>
     <comment>Power source: the charger is connected.</comment>
   </data>
   <data name="PowerSource_Battery" xml:space="preserve">
@@ -491,11 +497,11 @@
     <comment>Shown instead of the GPU temperature while the graphics chip is powered down. Short.</comment>
   </data>
   <data name="Unit_Rpm" xml:space="preserve">
-    <value>vòng/phút</value>
+    <value>RPM</value>
     <comment>Unit: revolutions per minute (fan speed). Use your language's usual abbreviation.</comment>
   </data>
   <data name="Unit_RpmValue" xml:space="preserve">
-    <value>{0} vòng/phút</value>
+    <value>{0} RPM</value>
     <comment>{0} = a fan speed number. Same unit as Unit_Rpm.</comment>
   </data>
   <data name="ListSeparator" xml:space="preserve">
@@ -503,15 +509,15 @@
     <comment>Separates items in a list inside a sentence, e.g. 'Quiet, Balanced, Performance'. Keep the trailing space if your language uses one.</comment>
   </data>
   <data name="Dashboard_Title.Text" xml:space="preserve">
-    <value>Bảng điều khiển</value>
+    <value>Tổng quan</value>
     <comment>Page title, same as Nav_Dashboard.Content.</comment>
   </data>
   <data name="Dashboard_Failsafe.Title" xml:space="preserve">
-    <value>Quạt đã được trả về chương trình cơ sở</value>
+    <value>Đã trả quyền quạt về firmware</value>
     <comment>Warning banner title.</comment>
   </data>
   <data name="Dashboard_Failsafe.Message" xml:space="preserve">
-    <value>Nhiệt độ CPU không còn được báo cáo, nên máy tính xách tay tự điều khiển quạt cho đến khi có lại nhiệt độ.</value>
+    <value>Không nhận được nhiệt độ CPU, nên laptop đang tự điều khiển quạt cho đến khi có lại dữ liệu nhiệt độ.</value>
   </data>
   <data name="Dashboard_CpuTemperature.Text" xml:space="preserve">
     <value>Nhiệt độ CPU</value>
@@ -542,7 +548,7 @@
     <comment>Card title.</comment>
   </data>
   <data name="Dashboard_PowerPlan.Header" xml:space="preserve">
-    <value>Kế hoạch nguồn điện của Windows</value>
+    <value>Gói nguồn điện Windows</value>
     <comment>Label above a list of Windows power plans.</comment>
   </data>
   <data name="Dashboard_PowerSource.Text" xml:space="preserve">
@@ -562,26 +568,26 @@
     <comment>Name of an on/off setting in Auto mode: OpenSense adds fan speed as the chips heat up, so the processor does not throttle (slow itself down because it is too hot). Short.</comment>
   </data>
   <data name="Fans_AutoBoost.Description" xml:space="preserve">
-    <value>Cộng thêm tốc độ vào tốc độ của chương trình cơ sở khi chip nóng lên, và đạt hết tốc độ ở nhiệt độ mà bộ xử lý bắt đầu tự giảm hiệu năng.</value>
+    <value>Cộng thêm tốc độ vào mức của firmware khi chip nóng lên, đạt tối đa ở nhiệt độ CPU bắt đầu giảm xung.</value>
     <comment>What the on/off setting does. "Throttle" = the processor slowing itself down because it is too hot.</comment>
   </data>
   <data name="Fans_AutoBoostFixed" xml:space="preserve">
-    <value>Cho quạt chạy hết tốc độ khi chip gần tới nhiệt độ mà chúng bắt đầu tự giảm hiệu năng.</value>
+    <value>Cho quạt chạy tối đa khi chip gần tới nhiệt độ bắt đầu giảm xung.</value>
     <comment>What the Anti-throttle on/off setting does on laptops where it can only switch the fans to full speed. "Throttle" = a chip slowing itself down because it is too hot.</comment>
   </data>
   <data name="Fans_CoolBoost.Description" xml:space="preserve">
-    <value>Tăng tốc độ quạt riêng của chương trình cơ sở, vốn được chế độ Tự động sử dụng và được chế độ Tùy chỉnh cộng thêm.</value>
+    <value>Tăng mức tốc độ quạt mặc định của firmware (áp dụng cho chế độ Tự động và làm nền cho chế độ Tuỳ chỉnh).</value>
     <comment>Under the header "CoolBoost" (an Acer feature name). Auto, Custom = FanMode_Auto, FanMode_Custom.</comment>
   </data>
   <data name="Fans_CoolBoostFixed" xml:space="preserve">
-    <value>Tăng tốc độ quạt riêng của chương trình cơ sở, vốn được chế độ Tự động sử dụng.</value>
+    <value>Tăng mức tốc độ quạt mặc định của firmware khi ở chế độ Tự động.</value>
     <comment>Under the header "CoolBoost" (an Acer feature name), on laptops where Custom sets each fan's speed itself. Auto = FanMode_Auto.</comment>
   </data>
   <data name="Fans_FanTable.Header" xml:space="preserve">
     <value>Đường cong quạt</value>
   </data>
   <data name="Fans_FanTable.Description" xml:space="preserve">
-    <value>Tốc độ quạt riêng của chương trình cơ sở, vốn được chế độ Tự động sử dụng và được chế độ Tùy chỉnh cộng thêm. Phần mềm của Acer chọn đường cong nhanh hơn khi ép xung GPU.</value>
+    <value>Mức tốc độ quạt mặc định của firmware (dùng ở chế độ Tự động và cộng thêm ở chế độ Tuỳ chỉnh). Phần mềm của Acer chọn đường cong cao hơn khi ép xung GPU.</value>
   </data>
   <data name="Fans_FanTableStandard.Content" xml:space="preserve">
     <value>Tiêu chuẩn</value>
@@ -617,7 +623,7 @@
     <comment>Fan curve preset name: the curve Auto uses when it speeds up the fans.</comment>
   </data>
   <data name="Fans_CurveHelp.Text" xml:space="preserve">
-    <value>Kéo các điểm để tạo hình đường cong · bấm đúp để thêm điểm · bấm chuột phải để xóa điểm · các phím mũi tên tinh chỉnh điểm đã chọn</value>
+    <value>Kéo điểm để chỉnh đường cong · nhấp đúp để thêm điểm · nhấp chuột phải để xoá điểm · dùng phím mũi tên để tinh chỉnh điểm đang chọn</value>
     <comment>Help under the curve editor.</comment>
   </data>
   <data name="CurveEditor_Now" xml:space="preserve">
@@ -632,7 +638,7 @@
     <value>Trả lại quạt khi OpenSense dừng</value>
   </data>
   <data name="Fans_HandBack.Description" xml:space="preserve">
-    <value>Khi dịch vụ OpenSense dừng (hoặc bản di động thoát), chức năng điều khiển quạt của chính máy tính xách tay sẽ tiếp quản trở lại.</value>
+    <value>Khi dịch vụ OpenSense dừng (hoặc bản Portable thoát), bộ điều khiển quạt mặc định của laptop sẽ tiếp quản lại.</value>
   </data>
   <data name="Lighting_Title.Text" xml:space="preserve">
     <value>Đèn</value>
@@ -770,6 +776,22 @@
     <value>Chọn màu</value>
     <comment>Tooltip.</comment>
   </data>
+  <data name="Lighting_AllZonesPill" xml:space="preserve">
+    <value>Tất cả vùng</value>
+    <comment>Short pill button label that applies colour to all zones at once.</comment>
+  </data>
+  <data name="Lighting_Keyboard4Zone" xml:space="preserve">
+    <value>Bàn phím RGB 4 vùng</value>
+    <comment>Preview card heading for a 4-zone RGB laptop keyboard.</comment>
+  </data>
+  <data name="Lighting_ZoneSelectHint" xml:space="preserve">
+    <value>Nhấp trực tiếp vào Vùng 1–4 để chọn và tuỳ chỉnh màu.</value>
+    <comment>Subtitle under the 4-zone keyboard preview explaining click-to-select.</comment>
+  </data>
+  <data name="Lighting_EffectSummary" xml:space="preserve">
+    <value>Hiệu ứng · {0}</value>
+    <comment>Status pill shown in effect mode; {0} = active effect name (e.g. Breathing).</comment>
+  </data>
   <data name="Lighting_AllZones.Text" xml:space="preserve">
     <value>Một màu cho tất cả các vùng</value>
   </data>
@@ -837,7 +859,7 @@
     <value>Một khối màu di chuyển trên bàn phím.</value>
   </data>
   <data name="Effect_Zoom_Description" xml:space="preserve">
-    <value>Màu lan tỏa từ giữa ra ngoài.</value>
+    <value>Màu lan toả từ giữa ra ngoài.</value>
   </data>
   <data name="Effect_Meteor" xml:space="preserve">
     <value>Sao băng</value>
@@ -891,7 +913,7 @@
     <comment>Lighting effect name.</comment>
   </data>
   <data name="Effect_Dazzling" xml:space="preserve">
-    <value>Chói lóa</value>
+    <value>Chói loá</value>
     <comment>Lighting effect name.</comment>
   </data>
   <data name="Effect_Matrix" xml:space="preserve">
@@ -965,7 +987,7 @@
     <comment>Description of the Snake effect where it takes a colour (keyboards, logos), under the effect list.</comment>
   </data>
   <data name="Effect_Lightning_Description" xml:space="preserve">
-    <value>Ánh sáng lóe lên như tia chớp.</value>
+    <value>Ánh sáng loé lên như tia chớp.</value>
   </data>
   <data name="Effect_Stack_Description" xml:space="preserve">
     <value>Ánh sáng tích dần theo từng vùng.</value>
@@ -978,7 +1000,7 @@
     <comment>The Infinity Mirror's Zoom (Acer names it Zoom there too).</comment>
   </data>
   <data name="Effect_Ripple_Description" xml:space="preserve">
-    <value>Những vòng màu lan tỏa ra ngoài.</value>
+    <value>Những vòng màu lan toả ra ngoài.</value>
     <comment>Effect description, under the effect list.</comment>
   </data>
   <data name="Effect_Raindrop_Description" xml:space="preserve">
@@ -998,7 +1020,7 @@
     <comment>Effect description, under the effect list.</comment>
   </data>
   <data name="Effect_Dazzling_Description" xml:space="preserve">
-    <value>Những tia sáng rực lóe khắp nơi.</value>
+    <value>Những tia sáng rực loé khắp nơi.</value>
     <comment>Effect description, under the effect list.</comment>
   </data>
   <data name="Effect_Matrix_Description" xml:space="preserve">
@@ -1097,7 +1119,7 @@
     <comment>The Windows logo key and the Menu (application) key.</comment>
   </data>
   <data name="System_FnLock.Header" xml:space="preserve">
-    <value>Khóa Fn</value>
+    <value>Khoá Fn</value>
     <comment>Keyboard Fn lock toggle, shown only when the firmware reports support.</comment>
   </data>
   <data name="System_WindowsKey.Description" xml:space="preserve">
@@ -1135,10 +1157,16 @@
     <comment>Screen setting that speeds up pixel response.</comment>
   </data>
   <data name="System_LcdOverdrive.Description" xml:space="preserve">
-    <value>Dành cho màn hình tích hợp của máy tính xách tay (không phải màn hình ngoài): điểm ảnh phản hồi nhanh hơn để giảm nhòe chuyển động khi chơi game. Hoạt động tốt nhất ở tốc độ làm mới cao nhất của màn hình; hãy tắt nếu bạn thấy quầng sáng phía sau các vật thể đang chuyển động.</value>
+    <value>Dành cho màn hình tích hợp của laptop (không áp dụng cho màn hình ngoài): tăng tốc độ phản hồi điểm ảnh để giảm nhoè chuyển động khi chơi game. Hiệu quả nhất ở tần số quét cao nhất; tắt nếu thấy bóng mờ phía sau vật thể chuyển động.</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Header" xml:space="preserve">
+    <value>60 Hz khi dùng pin</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Description" xml:space="preserve">
+    <value>Hạ tần số quét màn hình xuống 60 Hz khi dùng pin và khôi phục mức cao nhất khi cắm sạc.</value>
   </data>
   <data name="System_Graphics.Text" xml:space="preserve">
-    <value>Đồ họa</value>
+    <value>Đồ hoạ</value>
     <comment>Section title.</comment>
   </data>
   <data name="System_GpuMode.Header" xml:space="preserve">
@@ -1146,15 +1174,15 @@
     <comment>Setting: hybrid or discrete graphics.</comment>
   </data>
   <data name="System_GpuMode.Description" xml:space="preserve">
-    <value>Lai tiết kiệm pin bằng cách dùng GPU tích hợp cho màn hình. Rời kết nối trực tiếp GPU NVIDIA để có hiệu năng chơi game tốt nhất. Áp dụng sau khi khởi động lại.</value>
+    <value>Hybrid tiết kiệm pin bằng cách dùng GPU tích hợp cho màn hình. GPU rời kết nối trực tiếp GPU NVIDIA để đạt hiệu năng chơi game cao nhất. Áp dụng sau khi khởi động lại.</value>
     <comment>Hybrid, Discrete = System_GpuHybrid, System_GpuDiscrete.</comment>
   </data>
   <data name="System_GpuHybrid.Content" xml:space="preserve">
-    <value>Lai</value>
+    <value>Hybrid</value>
     <comment>GPU mode: both graphics chips (NVIDIA Optimus). Short: a segmented button.</comment>
   </data>
   <data name="System_GpuDiscrete.Content" xml:space="preserve">
-    <value>Rời</value>
+    <value>GPU rời</value>
     <comment>GPU mode: only the NVIDIA graphics chip. Short: a segmented button.</comment>
   </data>
   <data name="System_GpuAutomatic.Content" xml:space="preserve">
@@ -1193,7 +1221,7 @@
     <comment>Number box label: the GPU memory clock offset, in MHz.</comment>
   </data>
   <data name="GpuClocks_Footer.Text" xml:space="preserve">
-    <value>Mức bù bộ nhớ được tính gấp đôi, như trong MSI Afterburner: +100 tăng xung nhịp bộ nhớ thêm 50 MHz.</value>
+    <value>Mức offset bộ nhớ được tính gấp đôi như trong MSI Afterburner: +100 tăng xung nhịp bộ nhớ thêm 50 MHz.</value>
     <comment>Note under the GPU overclock rows. MSI Afterburner is a product name.</comment>
   </data>
   <data name="GpuClocks_Always" xml:space="preserve">
@@ -1225,7 +1253,7 @@
     <comment>Under "GPU overclock": the offsets in force. {0} = core, {1} = memory offset, with their sign (e.g. +150, 0).</comment>
   </data>
   <data name="GpuClocks_NotApplied" xml:space="preserve">
-    <value>Trình điều khiển NVIDIA không nhận các mức bù này.</value>
+    <value>Driver NVIDIA không nhận các mức offset này.</value>
     <comment>Under "GPU overclock" when the driver did not take the offsets.</comment>
   </data>
   <data name="GpuClocks_Confirm_Title" xml:space="preserve">
@@ -1233,7 +1261,7 @@
     <comment>Dialog title before the first GPU offset is set.</comment>
   </data>
   <data name="GpuClocks_Confirm_Message" xml:space="preserve">
-    <value>Xung nhịp cao hơn mức của NVIDIA có thể khiến game bị văng, hoặc máy tính xách tay bị treo hay khởi động lại. Nếu vậy, hãy giảm các mức bù.</value>
+    <value>Xung nhịp cao hơn giới hạn của NVIDIA có thể khiến game thoát đột ngột, hoặc laptop bị treo hay tự khởi động lại. Nếu gặp tình trạng này, hãy giảm mức offset.</value>
     <comment>Dialog text before the first GPU offset is set.</comment>
   </data>
   <data name="GpuClocks_Confirm_Overclock" xml:space="preserve">
@@ -1263,7 +1291,7 @@
     <value>Dừng sạc ở 80%</value>
   </data>
   <data name="System_ChargeLimit.Description" xml:space="preserve">
-    <value>Giữ pin luôn đầy khiến pin chai nhanh hơn. Nên bật nếu máy tính xách tay thường xuyên cắm sạc.</value>
+    <value>Giữ pin luôn đầy khiến pin chai nhanh hơn. Nên bật nếu laptop thường xuyên cắm sạc.</value>
   </data>
   <data name="System_Calibration.Header" xml:space="preserve">
     <value>Hiệu chỉnh pin</value>
@@ -1281,7 +1309,7 @@
     <value>Sạc thiết bị USB khi tắt máy</value>
   </data>
   <data name="System_UsbCharging.Description" xml:space="preserve">
-    <value>Cổng USB vẫn sạc điện thoại và các thiết bị khác khi máy tính xách tay tắt, cho đến khi pin xuống mức chọn ở đây.</value>
+    <value>Cổng USB vẫn sạc điện thoại và thiết bị khác khi laptop tắt, cho đến khi pin xuống mức chọn ở đây.</value>
   </data>
   <data name="UsbCharging_Floor" xml:space="preserve">
     <value>Đến khi pin còn {0}%</value>
@@ -1295,7 +1323,7 @@
     <value>Hoạt ảnh và âm thanh khi khởi động</value>
   </data>
   <data name="System_BootAnimation.Description" xml:space="preserve">
-    <value>Hoạt ảnh và âm thanh khi máy tính xách tay khởi động, trên các mẫu có tính năng này. Có hiệu lực từ lần khởi động tiếp theo.</value>
+    <value>Hoạt ảnh và âm thanh khi laptop khởi động, trên các mẫu máy có hỗ trợ. Có hiệu lực từ lần khởi động tiếp theo.</value>
     <comment>Not every laptop has an animation or a sound, and OpenSense can't tell which do, so the text says so.</comment>
   </data>
   <data name="System_BootLogo.Header" xml:space="preserve">
@@ -1328,7 +1356,7 @@
     <value>Hiệu chỉnh pin?</value>
   </data>
   <data name="Calibration_Confirm_Message" xml:space="preserve">
-    <value>Việc này mất vài giờ. Hãy cắm bộ sạc suốt thời gian đó: rút ra sẽ dừng hiệu chỉnh. Máy tính xách tay sẽ không ngủ cho đến khi xong, kể cả khi gập nắp.</value>
+    <value>Quá trình này mất vài giờ. Giữ bộ sạc luôn cắm trong suốt thời gian đó: rút sạc sẽ dừng hiệu chỉnh. Laptop sẽ không ngủ cho đến khi hoàn tất, kể cả khi gập nắp.</value>
   </data>
   <data name="Calibration_Confirm_Start" xml:space="preserve">
     <value>Bắt đầu hiệu chỉnh</value>
@@ -1341,27 +1369,27 @@
     <value>Pin đang được hiệu chỉnh.</value>
   </data>
   <data name="Calibration_Rejected" xml:space="preserve">
-    <value>Chương trình cơ sở đã từ chối hiệu chỉnh pin.</value>
+    <value>Firmware đã từ chối hiệu chỉnh pin.</value>
   </data>
   <data name="BootLogo_Description" xml:space="preserve">
-    <value>Ảnh GIF hoặc JPEG hiển thị khi máy tính xách tay khởi động, tối đa {0} × {1} pixel, 35 MB và màu 24 bit. Mỗi khung hình của GIF hiển thị ít nhất 30 ms.</value>
+    <value>Ảnh GIF hoặc JPEG hiển thị khi laptop khởi động, tối đa {0} × {1} pixel, 35 MB và màu 24 bit. Mỗi khung hình GIF hiển thị ít nhất 30 ms.</value>
     <comment>Under "Boot logo". {0} × {1} = the largest width and height, in pixels (40 % of the laptop screen's). 35 MB is Acer's file limit (35,000,000 bytes); the BIOS shows each frame of an animated GIF for 30 ms or longer.</comment>
   </data>
   <data name="BootLogo_DescriptionAnySize" xml:space="preserve">
-    <value>Ảnh GIF hoặc JPEG hiển thị khi máy tính xách tay khởi động, tối đa 40% chiều rộng và chiều cao màn hình, 35 MB và màu 24 bit. Mỗi khung hình của GIF hiển thị ít nhất 30 ms.</value>
+    <value>Ảnh GIF hoặc JPEG hiển thị khi laptop khởi động, tối đa 40% chiều rộng và chiều cao màn hình, 35 MB và màu 24 bit. Mỗi khung hình GIF hiển thị ít nhất 30 ms.</value>
     <comment>Under "Boot logo" while the laptop screen's resolution is unknown (e.g. the lid is closed). 35 MB is Acer's file limit (35,000,000 bytes); the BIOS shows each frame of an animated GIF for 30 ms or longer.</comment>
   </data>
   <data name="BootLogo_BiosDefaults" xml:space="preserve">
-    <value>Tải cài đặt mặc định trong BIOS sẽ xóa ảnh.</value>
+    <value>Khôi phục cài đặt mặc định trong BIOS sẽ xoá ảnh này.</value>
   </data>
   <data name="BootLogo_Confirm_Title" xml:space="preserve">
     <value>Dùng logo khởi động này?</value>
   </data>
   <data name="BootLogo_Confirm_Message" xml:space="preserve">
-    <value>Logo sẽ hiển thị vào lần tới máy tính xách tay khởi động.</value>
+    <value>Logo sẽ hiển thị vào lần tới laptop khởi động.</value>
   </data>
   <data name="BootLogo_Confirm_MessageWithAnimation" xml:space="preserve">
-    <value>Logo sẽ hiển thị vào lần tới máy tính xách tay khởi động. Hoạt ảnh khởi động, nơi hiển thị logo, sẽ được bật.</value>
+    <value>Logo sẽ hiển thị vào lần tới laptop khởi động. Hoạt ảnh khởi động (nơi hiển thị logo) cũng sẽ được bật.</value>
     <comment>Used instead of BootLogo_Confirm_Message while the boot animation is off: the firmware shows the logo as part of it.</comment>
   </data>
   <data name="BootLogo_Confirm_Use" xml:space="preserve">
@@ -1387,7 +1415,7 @@
     <value>BIOS chỉ hiển thị ảnh JPEG tiêu chuẩn (baseline), và Windows không chuyển đổi được ảnh này. Hãy lưu ảnh dưới dạng JPEG tiêu chuẩn rồi thử lại.</value>
   </data>
   <data name="BootLogo_ScreenUnknown" xml:space="preserve">
-    <value>OpenSense không đọc được độ phân giải màn hình máy tính xách tay để kiểm tra kích thước ảnh. Hãy mở nắp rồi thử lại.</value>
+    <value>OpenSense không đọc được độ phân giải màn hình laptop để kiểm tra kích thước ảnh. Mở nắp máy rồi thử lại.</value>
     <comment>Windows doesn't list the built-in screen, usually because the lid is closed.</comment>
   </data>
   <data name="BootLogo_NoSpace" xml:space="preserve">
@@ -1407,16 +1435,16 @@
     <value>Pin</value>
   </data>
   <data name="Notice_ChargeLimitRejected" xml:space="preserve">
-    <value>Chương trình cơ sở đã từ chối thay đổi giới hạn sạc.</value>
+    <value>Firmware đã từ chối thay đổi giới hạn sạc.</value>
   </data>
   <data name="Notice_UsbChargingRejected" xml:space="preserve">
-    <value>Chương trình cơ sở đã từ chối thay đổi sạc qua USB.</value>
+    <value>Firmware đã từ chối thay đổi sạc qua USB.</value>
   </data>
   <data name="Notice_CalibrationFinished" xml:space="preserve">
     <value>Đã hiệu chỉnh pin xong.</value>
   </data>
   <data name="Notice_CalibrationInterrupted" xml:space="preserve">
-    <value>Việc hiệu chỉnh pin đã dừng vì máy tính xách tay chuyển sang chế độ ngủ hoặc bị tắt.</value>
+    <value>Quá trình hiệu chỉnh pin đã dừng vì laptop chuyển sang chế độ ngủ hoặc bị tắt.</value>
   </data>
   <data name="Notice_CalibrationStoppedUnplugged" xml:space="preserve">
     <value>Việc hiệu chỉnh pin đã dừng vì bộ sạc bị rút ra.</value>
@@ -1425,7 +1453,7 @@
     <value>Khởi động</value>
   </data>
   <data name="Notice_BootAnimationRejected" xml:space="preserve">
-    <value>Chương trình cơ sở đã từ chối thay đổi hoạt ảnh khởi động.</value>
+    <value>Firmware đã từ chối thay đổi hoạt ảnh khởi động.</value>
   </data>
   <data name="System_Power.Text" xml:space="preserve">
     <value>Nguồn điện</value>
@@ -1440,7 +1468,7 @@
     <comment>Banner title.</comment>
   </data>
   <data name="System_BiosRestart.Message" xml:space="preserve">
-    <value>Thay đổi BIOS sẽ có hiệu lực sau khi máy tính xách tay khởi động lại.</value>
+    <value>Thay đổi BIOS sẽ có hiệu lực sau khi laptop khởi động lại.</value>
   </data>
   <data name="System_BiosSettings.Header" xml:space="preserve">
     <value>Cài đặt BIOS</value>
@@ -1451,7 +1479,7 @@
     <comment>Button on a BIOS password setting; opens a dialog to type the new password.</comment>
   </data>
   <data name="Bios_RemovePassword.Content" xml:space="preserve">
-    <value>Xóa…</value>
+    <value>Xoá…</value>
     <comment>Button on a BIOS password setting; takes the password away after a question.</comment>
   </data>
   <data name="Bios_LoadDefaults.Content" xml:space="preserve">
@@ -1463,7 +1491,7 @@
     <comment>Button under the BIOS settings: loads the defaults the user saved in the BIOS setup.</comment>
   </data>
   <data name="BiosSettings_Footer.Text" xml:space="preserve">
-    <value>Tên và giá trị là của chính BIOS, bằng tiếng Anh. Thay đổi có hiệu lực sau khi máy tính xách tay khởi động lại.</value>
+    <value>Tên và giá trị lấy trực tiếp từ BIOS (tiếng Anh). Thay đổi có hiệu lực sau khi laptop khởi động lại.</value>
     <comment>Under the list of BIOS settings.</comment>
   </data>
   <data name="Bios_StatusIdle" xml:space="preserve">
@@ -1531,7 +1559,7 @@
     <comment>Dialog title before a BIOS password is saved.</comment>
   </data>
   <data name="BiosPasswordSave_Message" xml:space="preserve">
-    <value>{0}: BIOS sẽ dùng mật khẩu này từ lần khởi động tiếp theo. Nếu bạn quên, bạn có thể mất quyền truy cập vào phần thiết lập BIOS.</value>
+    <value>{0}: BIOS sẽ dùng mật khẩu này từ lần khởi động tiếp theo. Nếu quên mật khẩu, có thể mất quyền truy cập vào BIOS.</value>
     <comment>Dialog text before a BIOS password is saved. {0} = the BIOS's name for the setting, in English (for example "Set Supervisor Password").</comment>
   </data>
   <data name="BiosPasswordSave_Save" xml:space="preserve">
@@ -1543,9 +1571,9 @@
     <comment>Dialog title before a dangerous BIOS setting changes.</comment>
   </data>
   <data name="BiosDanger_Message" xml:space="preserve">
-    <value>{0} sẽ được đặt thành {1} sau khi máy tính xách tay khởi động lại.
+    <value>{0} sẽ được đặt thành {1} sau khi laptop khởi động lại.
 
-Giá trị sai có thể khiến máy không khởi động được hoặc mất kết nối với bàn phím, ổ đĩa hay cổng. Chỉ tiếp tục nếu bạn biết cài đặt này làm gì.</value>
+Giá trị sai có thể khiến máy không khởi động được hoặc mất kết nối với bàn phím, ổ đĩa hay cổng kết nối. Chỉ tiếp tục khi nắm rõ tác dụng của cài đặt này.</value>
     <comment>Dialog text before a dangerous BIOS setting changes. {0} = the setting's name, {1} = the new value, both as the BIOS gives them (English). Two line breaks.</comment>
   </data>
   <data name="BiosDanger_Change" xml:space="preserve">
@@ -1557,7 +1585,7 @@ Giá trị sai có thể khiến máy không khởi động được hoặc mấ
     <comment>Dialog title before Acer's BIOS defaults are loaded.</comment>
   </data>
   <data name="BiosDefaults_Message" xml:space="preserve">
-    <value>Mọi cài đặt BIOS sẽ trở về mặc định của Acer sau khi máy tính xách tay khởi động lại, kể cả những cài đặt OpenSense không hiển thị.</value>
+    <value>Mọi cài đặt BIOS sẽ trở về mặc định của Acer sau khi laptop khởi động lại, kể cả những mục OpenSense không hiển thị.</value>
     <comment>Dialog text before Acer's BIOS defaults are loaded.</comment>
   </data>
   <data name="BiosUserDefaults_Title" xml:space="preserve">
@@ -1565,7 +1593,7 @@ Giá trị sai có thể khiến máy không khởi động được hoặc mấ
     <comment>Dialog title before the defaults the user saved in the BIOS setup are loaded.</comment>
   </data>
   <data name="BiosUserDefaults_Message" xml:space="preserve">
-    <value>Mọi cài đặt BIOS sẽ trở về mặc định đã lưu trong phần thiết lập BIOS sau khi máy tính xách tay khởi động lại, kể cả những cài đặt OpenSense không hiển thị.</value>
+    <value>Mọi cài đặt BIOS sẽ trở về mặc định đã lưu trong BIOS sau khi laptop khởi động lại, kể cả những mục OpenSense không hiển thị.</value>
     <comment>Dialog text before the defaults the user saved in the BIOS setup are loaded.</comment>
   </data>
   <data name="BiosDefaults_Load" xml:space="preserve">
@@ -1573,11 +1601,11 @@ Giá trị sai có thể khiến máy không khởi động được hoặc mấ
     <comment>Button of the dialogs that go ahead with loading BIOS defaults.</comment>
   </data>
   <data name="System_PowerPlan.Header" xml:space="preserve">
-    <value>Kế hoạch nguồn điện</value>
+    <value>Gói nguồn điện</value>
     <comment>Windows power plan setting.</comment>
   </data>
   <data name="System_PowerPlan.Description" xml:space="preserve">
-    <value>Kế hoạch nguồn điện của Windows đang được sử dụng.</value>
+    <value>Gói nguồn điện Windows đang sử dụng.</value>
   </data>
   <data name="Settings_Title.Text" xml:space="preserve">
     <value>Cài đặt</value>
@@ -1591,7 +1619,7 @@ Giá trị sai có thể khiến máy không khởi động được hoặc mấ
     <value>Khởi động cùng Windows</value>
   </data>
   <data name="Settings_StartWithWindows.Description" xml:space="preserve">
-    <value>Mở OpenSense trong vùng thông báo khi bạn đăng nhập. Điều khiển quạt không phụ thuộc vào cài đặt này.</value>
+    <value>Mở OpenSense trong khay hệ thống khi đăng nhập Windows. Điều khiển quạt không phụ thuộc vào cài đặt này.</value>
     <comment>Notification area = the Windows system tray.</comment>
   </data>
   <data name="Settings_NitroSenseKey.Header" xml:space="preserve">
@@ -1599,7 +1627,7 @@ Giá trị sai có thể khiến máy không khởi động được hoặc mấ
     <comment>NitroSense is Acer's app; the laptop has a key for it. Keep the name.</comment>
   </data>
   <data name="Settings_NitroSenseKey.Description" xml:space="preserve">
-    <value>Phím NitroSense trên bàn phím sẽ mở OpenSense, như cách nó từng mở NitroSense. Hoạt động khi OpenSense đang ở vùng thông báo.</value>
+    <value>Phím NitroSense trên bàn phím sẽ mở OpenSense giống như NitroSense trước đây. Hoạt động khi OpenSense đang ở khay hệ thống.</value>
   </data>
   <data name="Settings_OpenShortcut.Header" xml:space="preserve">
     <value>Mở bằng phím tắt</value>
@@ -1622,14 +1650,14 @@ Giá trị sai có thể khiến máy không khởi động được hoặc mấ
     <comment>On the shortcut button while it waits for the user to press the key or combination. Short.</comment>
   </data>
   <data name="Settings_ShortcutClear.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
-    <value>Xóa phím tắt</value>
+    <value>Xoá phím tắt</value>
     <comment>Tooltip of the ✕ button next to the shortcut.</comment>
   </data>
   <data name="Settings_CloseToTray.Header" xml:space="preserve">
     <value>Tiếp tục chạy khi đóng cửa sổ</value>
   </data>
   <data name="Settings_CloseToTray.Description" xml:space="preserve">
-    <value>Khi đóng cửa sổ, biểu tượng vẫn ở trong vùng thông báo. Thoát từ menu của biểu tượng.</value>
+    <value>Khi đóng cửa sổ, biểu tượng vẫn nằm trong khay hệ thống. Thoát hoàn toàn từ menu của biểu tượng.</value>
   </data>
   <data name="Settings_Appearance.Text" xml:space="preserve">
     <value>Giao diện</value>
@@ -1654,6 +1682,14 @@ Giá trị sai có thể khiến máy không khởi động được hoặc mấ
     <value>Khởi động lại ngay</value>
     <comment>Button: restart OpenSense now.</comment>
   </data>
+  <data name="Settings_Accent.Header" xml:space="preserve">
+    <value>Màu nhấn</value>
+    <comment>Setting: accent colour preset.</comment>
+  </data>
+  <data name="Settings_Accent.Description" xml:space="preserve">
+    <value>Màu nổi bật cho điều khiển đang chọn, đồng hồ quạt và biểu đồ.</value>
+    <comment>Description of the accent colour setting.</comment>
+  </data>
   <data name="Settings_Theme.Header" xml:space="preserve">
     <value>Chủ đề</value>
     <comment>Setting: light or dark colours.</comment>
@@ -1674,11 +1710,11 @@ Giá trị sai có thể khiến máy không khởi động được hoặc mấ
     <value>Hiển thị nhiệt độ theo độ F</value>
   </data>
   <data name="Settings_Laptop.Text" xml:space="preserve">
-    <value>Máy tính xách tay của bạn</value>
+    <value>Laptop của bạn</value>
     <comment>Section title.</comment>
   </data>
   <data name="Settings_UnknownModel" xml:space="preserve">
-    <value>Máy tính xách tay Acer</value>
+    <value>Laptop Acer</value>
     <comment>Shown when the laptop's model name is unknown.</comment>
   </data>
   <data name="Settings_Bios" xml:space="preserve">
@@ -1705,11 +1741,11 @@ GPU: {1}</value>
     <comment>The AMD CPU's own temperature sensor. Keep 'Tctl'.</comment>
   </data>
   <data name="Sensor_NvidiaDriver" xml:space="preserve">
-    <value>Trình điều khiển NVIDIA</value>
+    <value>Driver NVIDIA</value>
     <comment>Temperature read from the NVIDIA graphics driver.</comment>
   </data>
   <data name="Sensor_GraphicsDriver" xml:space="preserve">
-    <value>Trình điều khiển đồ họa (qua Windows)</value>
+    <value>Driver đồ hoạ (qua Windows)</value>
     <comment>Where the GPU temperature comes from: the GPU's driver, read through Windows (as Task Manager does).</comment>
   </data>
   <data name="Sensor_EmbeddedController" xml:space="preserve">
@@ -1741,7 +1777,7 @@ GPU: {1}</value>
     <comment>Reason in parentheses.</comment>
   </data>
   <data name="SensorProblem_PciLockUnavailable" xml:space="preserve">
-    <value>không thể mở khóa PCI dùng chung: {0}</value>
+    <value>không thể mở khoá PCI dùng chung: {0}</value>
     <comment>Reason in parentheses. {0} = a technical error message.</comment>
   </data>
   <data name="SensorProblem_NoDiscreteGpu" xml:space="preserve">
@@ -1761,7 +1797,7 @@ GPU: {1}</value>
     <comment>Reason in parentheses. {0} = an error code.</comment>
   </data>
   <data name="SensorProblem_PawnIOModuleRefused" xml:space="preserve">
-    <value>PawnIO đã từ chối một mô-đun ({0})</value>
+    <value>PawnIO đã từ chối một module ({0})</value>
     <comment>Reason in parentheses. {0} = a module name and an error code.</comment>
   </data>
   <data name="Settings_GetPawnIO.Content" xml:space="preserve">
@@ -1777,7 +1813,7 @@ GPU: {1}</value>
     <comment>Setting in "Your laptop": whether the W, A, S and D keys' own lights (Acer's MagForce keys) are offered on the Lighting page.</comment>
   </data>
   <data name="Settings_MagKey.Description" xml:space="preserve">
-    <value>Đèn riêng dưới W, A, S và D, được nhận biết qua tên mẫu máy. Hãy đổi nếu điều đó không đúng với máy của bạn.</value>
+    <value>Đèn độc lập dưới phím W, A, S và D, tự nhận diện theo tên mẫu máy. Đổi tuỳ chọn này nếu nhận diện chưa đúng với máy.</value>
     <comment>Under "MagForce key lights".</comment>
   </data>
   <data name="Settings_BiosSettings.Header" xml:space="preserve">
@@ -1785,7 +1821,7 @@ GPU: {1}</value>
     <comment>Setting in "Your laptop": lets OpenSense show and change the BIOS's own settings.</comment>
   </data>
   <data name="Settings_BiosSettings.Description" xml:space="preserve">
-    <value>Hiển thị cài đặt BIOS trên trang Hệ thống và cho phép OpenSense thay đổi chúng. Thay đổi có hiệu lực sau khi máy tính xách tay khởi động lại.</value>
+    <value>Hiển thị mục cài đặt BIOS trên trang Hệ thống và cho phép OpenSense chỉnh sửa. Thay đổi có hiệu lực sau khi laptop khởi động lại.</value>
     <comment>Under "Enable BIOS settings".</comment>
   </data>
   <data name="Settings_DangerousBiosSettings.Header" xml:space="preserve">
@@ -1809,7 +1845,7 @@ GPU: {1}</value>
     <comment>Button of the first dialog when "Enable dangerous BIOS settings" is switched on.</comment>
   </data>
   <data name="BiosDangerousSure_Title" xml:space="preserve">
-    <value>Bạn có chắc không?</value>
+    <value>Xác nhận bật?</value>
     <comment>Title of the second dialog when "Enable dangerous BIOS settings" is switched on.</comment>
   </data>
   <data name="BiosDangerousSure_Message" xml:space="preserve">
@@ -1825,7 +1861,7 @@ GPU: {1}</value>
     <comment>{0} = a list of operating mode names; {1} = Settings_OperatingModes_CoolBoost or Settings_OperatingModes_Default.</comment>
   </data>
   <data name="Settings_OperatingModes_Unused" xml:space="preserve">
-    <value>Chương trình cơ sở của bạn liệt kê {0}, nhưng phần mềm của Acer không dùng các chế độ này trên mẫu máy này và chúng có thể không thay đổi gì. {1}</value>
+    <value>Firmware liệt kê {0}, nhưng phần mềm của Acer không dùng các chế độ này trên mẫu máy này nên chúng có thể không có tác dụng. {1}</value>
     <comment>{0} = a list of operating mode names; {1} = Settings_OperatingModes_CoolBoost or Settings_OperatingModes_Default.</comment>
   </data>
   <data name="Settings_OperatingModes_CoolBoost" xml:space="preserve">
@@ -1833,22 +1869,8 @@ GPU: {1}</value>
     <comment>They = the operating modes.</comment>
   </data>
   <data name="Settings_OperatingModes_Default" xml:space="preserve">
-    <value>Khi các chế độ này tắt, máy tính xách tay giữ ở chế độ mặc định.</value>
+    <value>Khi tắt các chế độ này, laptop giữ ở chế độ mặc định.</value>
     <comment>They = the operating modes.</comment>
-  </data>
-  <data name="Settings_Updates.Text" xml:space="preserve">
-    <value>Bản cập nhật</value>
-    <comment>Section title: app updates.</comment>
-  </data>
-  <data name="Settings_CheckNow.Content" xml:space="preserve">
-    <value>Kiểm tra ngay</value>
-    <comment>Button: check for updates now.</comment>
-  </data>
-  <data name="Settings_AutoUpdate.Header" xml:space="preserve">
-    <value>Tự động kiểm tra bản cập nhật</value>
-  </data>
-  <data name="Settings_AutoUpdate.Description" xml:space="preserve">
-    <value>Mỗi ngày một lần, từ các bản phát hành của dự án trên GitHub. Các tệp tải xuống được đối chiếu với tổng kiểm SHA-256 mà GitHub công bố trước khi cài đặt.</value>
   </data>
   <data name="Settings_Troubleshooting.Text" xml:space="preserve">
     <value>Khắc phục sự cố</value>
@@ -1858,7 +1880,7 @@ GPU: {1}</value>
     <value>Chẩn đoán</value>
   </data>
   <data name="Settings_Diagnostics.Description" xml:space="preserve">
-    <value>Phản hồi thô của chương trình cơ sở khi dò tìm tính năng. Hãy đính kèm khi báo cáo sự cố hoặc mẫu máy mới.</value>
+    <value>Phản hồi thô của firmware khi dò tính năng. Đính kèm thông tin này khi báo lỗi hoặc hỗ trợ mẫu máy mới.</value>
     <comment>The copied diagnostics stay in English for the developers.</comment>
   </data>
   <data name="Settings_Copy.Content" xml:space="preserve">
@@ -1882,17 +1904,17 @@ GPU: {1}</value>
     <comment>Section title.</comment>
   </data>
   <data name="Settings_AboutOpenSense.Description" xml:space="preserve">
-    <value>Điều khiển quạt, hiệu năng và đèn mã nguồn mở cho máy tính xách tay Acer Nitro và Predator.</value>
+    <value>Công cụ mã nguồn mở điều khiển quạt, hiệu năng và đèn cho laptop Acer Nitro và Predator.</value>
   </data>
   <data name="Settings_Version" xml:space="preserve">
     <value>Phiên bản {0}</value>
     <comment>{0} = a version number.</comment>
   </data>
   <data name="Settings_Mode_Portable" xml:space="preserve">
-    <value>Bản di động: chạy với tư cách người quản trị và tự điều khiển máy tính xách tay khi đang mở.</value>
+    <value>Bản Portable: chạy với quyền quản trị và trực tiếp điều khiển laptop khi ứng dụng đang mở.</value>
   </data>
   <data name="Settings_Mode_Installed" xml:space="preserve">
-    <value>Đã cài đặt: dịch vụ OpenSense điều khiển máy tính xách tay ngay từ khi khởi động, dù cửa sổ này có mở hay không.</value>
+    <value>Bản cài đặt: dịch vụ OpenSense điều khiển laptop ngay từ khi khởi động, dù cửa sổ ứng dụng có mở hay không.</value>
   </data>
   <data name="Settings_Trademarks.Text" xml:space="preserve">
     <value>OpenSense là một dự án độc lập, không liên kết và không được Acer xác nhận. Acer, Nitro, Predator và NitroSense là nhãn hiệu của Acer Inc. Phát hành theo GNU General Public License v3.0 trở lên.</value>
@@ -1906,9 +1928,17 @@ GPU: {1}</value>
     <value>Có gì mới</value>
     <comment>Link to the release notes.</comment>
   </data>
-  <data name="Update_Skip.Content" xml:space="preserve">
-    <value>Bỏ qua phiên bản này</value>
-    <comment>Link.</comment>
+  <data name="Update_AvailablePill" xml:space="preserve">
+    <value>Có bản cập nhật mới</value>
+    <comment>Short Dashboard notification title shown when a new CI/CD release is available.</comment>
+  </data>
+  <data name="Update_PromptStay" xml:space="preserve">
+    <value>Giữ bản {0}</value>
+    <comment>Decline button in update confirmation dialog; {0} = current version number.</comment>
+  </data>
+  <data name="Update_PromptMessage" xml:space="preserve">
+    <value>Cập nhật OpenSense từ {0} lên {1}?</value>
+    <comment>Confirmation question when user clicks Update available; {0} = current version, {1} = new version.</comment>
   </data>
   <data name="Update_BannerTitle" xml:space="preserve">
     <value>Đã có OpenSense {0}</value>
@@ -1919,61 +1949,35 @@ GPU: {1}</value>
     <comment>{0} = progress as a percentage.</comment>
   </data>
   <data name="Update_NoAsset" xml:space="preserve">
-    <value>Bản phát hành này không có tệp tải xuống cho bản sao này; hãy xem trang phát hành.</value>
+    <value>Bản phát hành này không có tệp tải về cho phiên bản hiện tại; xem chi tiết trên trang phát hành.</value>
   </data>
   <data name="Update_InstallerHint" xml:space="preserve">
     <value>Bấm "Cập nhật ngay" để cài đặt và mở lại OpenSense (Windows sẽ hỏi quyền).</value>
     <comment>'Update now' = Update_Install.Content.</comment>
   </data>
   <data name="Update_PortableHint" xml:space="preserve">
-    <value>Bấm "Cập nhật ngay" để thay thế bản di động này và mở lại.</value>
+    <value>Nhấn "Cập nhật ngay" để thay thế bản Portable này và mở lại ứng dụng.</value>
     <comment>'Update now' = Update_Install.Content.</comment>
-  </data>
-  <data name="Update_Checking" xml:space="preserve">
-    <value>Đang kiểm tra bản cập nhật…</value>
-  </data>
-  <data name="Update_UpToDate" xml:space="preserve">
-    <value>Đã cập nhật. {0}</value>
-    <comment>{0} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Skipped" xml:space="preserve">
-    <value>Đã bỏ qua phiên bản {0}. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Available" xml:space="preserve">
-    <value>Đã có phiên bản {0}. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_LastChecked" xml:space="preserve">
-    <value>Kiểm tra lần cuối: {0}.</value>
-    <comment>{0} = a date and time.</comment>
-  </data>
-  <data name="Update_NotChecked" xml:space="preserve">
-    <value>Chưa kiểm tra.</value>
   </data>
   <data name="Update_OpenToUpdate" xml:space="preserve">
     <value>Mở OpenSense để cập nhật.</value>
     <comment>Notification balloon.</comment>
   </data>
-  <data name="Update_CheckFailed" xml:space="preserve">
-    <value>Không thể kiểm tra bản cập nhật: {0}</value>
-    <comment>{0} = a technical error message.</comment>
-  </data>
   <data name="Update_Cancelled" xml:space="preserve">
-    <value>Đã hủy cập nhật.</value>
+    <value>Đã huỷ cập nhật.</value>
   </data>
   <data name="Update_Failed" xml:space="preserve">
     <value>Cập nhật không thành công: {0}</value>
     <comment>{0} = the reason, possibly a technical error message.</comment>
   </data>
   <data name="Update_NoDigest" xml:space="preserve">
-    <value>GitHub không công bố tổng kiểm SHA-256 cho tệp tải xuống nên không thể xác minh.</value>
+    <value>GitHub không cung cấp mã băm SHA-256 cho tệp tải về nên không thể xác minh.</value>
   </data>
   <data name="Update_DigestMismatch" xml:space="preserve">
-    <value>Tệp tải xuống không khớp với tổng kiểm SHA-256 mà GitHub đã công bố.</value>
+    <value>Tệp tải về không khớp mã băm SHA-256 do GitHub công bố.</value>
   </data>
   <data name="Update_NoExecutable" xml:space="preserve">
-    <value>Bản cập nhật di động không chứa OpenSense.exe.</value>
+    <value>Bản cập nhật Portable không chứa OpenSense.exe.</value>
   </data>
   <data name="Update_OldCopyRunning" xml:space="preserve">
     <value>OpenSense đang chạy đã không đóng.</value>
@@ -2011,11 +2015,11 @@ Chi tiết: {1}</value>
     <comment>Title of the Windows notification shown once, the first time closing the window leaves OpenSense in the notification area.</comment>
   </data>
   <data name="Tray_Hint_Message" xml:space="preserve">
-    <value>Ứng dụng vẫn ở trong vùng thông báo. Bấm vào biểu tượng để mở cửa sổ, hoặc thoát từ menu của biểu tượng.</value>
+    <value>Ứng dụng vẫn chạy trong khay hệ thống. Nhấp vào biểu tượng để mở lại cửa sổ, hoặc chọn Thoát từ menu chuột phải.</value>
     <comment>Body of that notification. Notification area = the Windows system tray; "its menu" is the icon's menu, where Exit is.</comment>
   </data>
   <data name="GpuClocks_FollowFirmware.Description" xml:space="preserve">
-    <value>Mức ép xung firmware đặt cho từng chế độ, cộng thêm vào các độ lệch bên dưới.</value>
+    <value>Mức ép xung do firmware đặt cho từng chế độ, cộng thêm vào các mức offset bên dưới.</value>
     <comment>Under "Acer's overclocking": the firmware's own overclock for each mode is added to the user's offsets set below it.</comment>
   </data>
   <data name="GpuClocks_Enabled.Header" xml:space="preserve">
@@ -2023,14 +2027,14 @@ Chi tiết: {1}</value>
     <comment>Switch in the GPU overclock section; the warning dialog appears when it is turned on.</comment>
   </data>
   <data name="GpuClocks_Enabled.Description" xml:space="preserve">
-    <value>Các mức bù bên dưới chỉ được áp dụng khi tùy chọn này bật.</value>
+    <value>Các mức offset bên dưới chỉ được áp dụng khi tuỳ chọn này bật.</value>
   </data>
   <data name="GpuClocks_TurnedOffAfterCrash.Title" xml:space="preserve">
     <value>Đã tắt ép xung</value>
     <comment>Warning bar above the overclocking switch, shown after OpenSense switched overclocking off at start.</comment>
   </data>
   <data name="GpuClocks_TurnedOffAfterCrash.Message" xml:space="preserve">
-    <value>Windows đã dừng mà không tắt bình thường khi GPU đang được ép xung, nên các mức bù không được áp dụng lại. Hãy giảm chúng trước khi cho phép ép xung lại.</value>
+    <value>Windows đã tắt đột ngột khi GPU đang ép xung nên các mức offset không được áp dụng lại. Hãy giảm mức offset trước khi bật lại ép xung.</value>
   </data>
   <data name="Navigation_FailedTitle" xml:space="preserve">
     <value>Không thể mở trang này</value>
@@ -2039,5 +2043,20 @@ Chi tiết: {1}</value>
   <data name="Navigation_Retry" xml:space="preserve">
     <value>Thử lại</value>
     <comment>Button to retry opening the page after a navigation failure.</comment>
+  </data>
+  <data name="Settings_Updates.Text" xml:space="preserve">
+    <value>Bản cập nhật</value>
+  </data>
+  <data name="Settings_CheckNow.Content" xml:space="preserve">
+    <value>Kiểm tra ngay</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>Đang kiểm tra bản cập nhật…</value>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>Không thể kiểm tra bản cập nhật: {0}</value>
+  </data>
+  <data name="Update_UpToDate" xml:space="preserve">
+    <value>Đã là phiên bản mới nhất.</value>
   </data>
 </root>

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Dispatching;
@@ -18,14 +19,23 @@ public sealed partial class ZoneViewModel(int index) : ObservableObject
     public string Name => Strings.Format("Lighting_Zone", Index + 1);
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DotColor))]
     public partial bool On { get; set; } = true;
 
     [ObservableProperty]
-    public partial Color Color { get; set; } = Color.FromArgb(255, 0xFF, 0x3B, 0x30);
+    public partial Color Color { get; set; } = Color.FromArgb(255, 0xEF, 0x44, 0x44);
 
-    /// <summary>The colour the zone's button shows: <see cref="Color"/>, once the preview shows it (<see cref="LightingViewModel.ShowZones"/>).</summary>
+    /// <summary>The colour the zone's dot shows: <see cref="Color"/>, once the preview shows it (<see cref="LightingViewModel.ShowZones"/>).</summary>
     [ObservableProperty]
-    public partial Color ShownColor { get; set; } = Color.FromArgb(255, 0xFF, 0x3B, 0x30);
+    [NotifyPropertyChangedFor(nameof(DotColor))]
+    public partial Color ShownColor { get; set; } = Color.FromArgb(255, 0xEF, 0x44, 0x44);
+
+    /// <summary>Zone dot colour shown inside its selector pill (dimmed neutral when the zone is switched off).</summary>
+    public Color DotColor => On ? ShownColor : Color.FromArgb(255, 0x3A, 0x42, 0x54);
+
+    /// <summary>Selected from the interactive keyboard preview or zone pill row.</summary>
+    [ObservableProperty]
+    public partial bool Selected { get; set; }
 
     /// <summary>The zone can be switched off on its own (the keyboard's can; a light with one colour can't).</summary>
     public bool Switchable { get; init; } = true;
@@ -84,6 +94,7 @@ public sealed partial class LightingViewModel : ObservableObject
     private readonly Dictionary<string, Color> _keyColors = [];
     private readonly HashSet<string> _selectedKeys = [];
     private bool _loading;
+    private bool _syncingColor;
 
     public LightingViewModel(DispatcherQueue dispatcher, DeviceSession session)
     {
@@ -94,14 +105,30 @@ public sealed partial class LightingViewModel : ObservableObject
         _applyTimer.Tick += (_, _) => Apply();
     }
 
-    /// <summary>Quick colour picks.</summary>
+    /// <summary>10 curated Deep Dark OLED quick colour swatches.</summary>
     public static IReadOnlyList<Color> Swatches { get; } =
     [
-        Color.FromArgb(255, 0xFF, 0x3B, 0x30), Color.FromArgb(255, 0xFF, 0x95, 0x00), Color.FromArgb(255, 0xFF, 0xD6, 0x0A),
-        Color.FromArgb(255, 0x34, 0xC7, 0x59), Color.FromArgb(255, 0x00, 0xC7, 0xBE), Color.FromArgb(255, 0x0A, 0x84, 0xFF),
-        Color.FromArgb(255, 0x5E, 0x5C, 0xE6), Color.FromArgb(255, 0xBF, 0x5A, 0xF2), Color.FromArgb(255, 0xFF, 0x2D, 0x55),
-        Color.FromArgb(255, 0xFF, 0xFF, 0xFF),
+        Color.FromArgb(255, 0xEF, 0x44, 0x44),
+        Color.FromArgb(255, 0xF9, 0x73, 0x16),
+        Color.FromArgb(255, 0xEA, 0xB3, 0x08),
+        Color.FromArgb(255, 0x22, 0xC5, 0x5E),
+        Color.FromArgb(255, 0x14, 0xB8, 0xA6),
+        Color.FromArgb(255, 0x38, 0xBD, 0xF8),
+        Color.FromArgb(255, 0x63, 0x66, 0xF1),
+        Color.FromArgb(255, 0x8B, 0x5C, 0xF6),
+        Color.FromArgb(255, 0xEC, 0x48, 0x99),
+        Color.FromArgb(255, 0xF3, 0xF4, 0xF6),
     ];
+
+    public static string SpeedLabel => Strings.Get("Lighting_Speed/Header");
+
+    public static string EffectLabel => Strings.Get("Lighting_Effect/Content");
+
+    public static string AllZonesPillLabel => Strings.Get("Lighting_AllZonesPill");
+
+    public static string AllZonesTooltip => Strings.Get("Lighting_AllZones/Text");
+
+    public static string ZoneSelectHint => Strings.Get("Lighting_ZoneSelectHint");
 
     public ObservableCollection<LightingDeviceViewModel> Devices { get; } = [];
 
@@ -115,10 +142,59 @@ public sealed partial class LightingViewModel : ObservableObject
     public partial bool HasSeveralDevices { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Device), nameof(HasKeys), nameof(IsKeyboard), nameof(IsLightBar), nameof(IsLogo), nameof(LayoutChoice))]
+    [NotifyPropertyChangedFor(nameof(Device), nameof(DeviceDisplayName), nameof(PreviewTitle), nameof(ShowZoneSelectHint),
+        nameof(HasKeys), nameof(IsKeyboard), nameof(IsLightBar), nameof(IsLogo), nameof(LayoutChoice))]
     public partial int DeviceIndex { get; set; }
 
     public LightingDeviceInfo? Device => DeviceIndex >= 0 && DeviceIndex < Devices.Count ? Devices[DeviceIndex].Info : null;
+
+    public string DeviceDisplayName => DeviceIndex >= 0 && DeviceIndex < Devices.Count ? Devices[DeviceIndex].Name : Strings.Get("Light_Keyboard");
+
+    /// <summary>Header title of the interactive preview card ("4-Zone RGB Keyboard" for 4-zone keyboards, else the device name).</summary>
+    public string PreviewTitle => IsKeyboard && Zones.Count == 4 ? Strings.Get("Lighting_Keyboard4Zone") : DeviceDisplayName;
+
+    /// <summary>Shows the click-to-select zone helper subtitle for multi-zone keyboards.</summary>
+    public bool ShowZoneSelectHint => IsKeyboard && HasZones;
+
+    /// <summary>Currently selected zone in static mode (0..Zones.Count-1), or -1 for All zones.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AllZonesSelected), nameof(SelectedZone), nameof(CanToggleSelectedZone), nameof(SelectedZoneOn), nameof(ActiveSummary))]
+    public partial int SelectedZoneIndex { get; set; }
+
+    public bool AllZonesSelected => SelectedZoneIndex < 0;
+
+    public ZoneViewModel? SelectedZone => HasZones && SelectedZoneIndex >= 0 && SelectedZoneIndex < Zones.Count ? Zones[SelectedZoneIndex] : null;
+
+    public bool CanToggleSelectedZone => SelectedZone is { Switchable: true };
+
+    public bool SelectedZoneOn
+    {
+        get => SelectedZone?.On ?? true;
+        set
+        {
+            if (SelectedZone is { Switchable: true } zone && zone.On != value)
+            {
+                zone.On = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    partial void OnSelectedZoneIndexChanged(int value)
+    {
+        for (var i = 0; i < Zones.Count; i++)
+            Zones[i].Selected = i == value;
+        SyncActiveStaticColor();
+        PreviewRevision++;
+    }
+
+    /// <summary>Short pill badge text describing the active zone or lighting mode.</summary>
+    public string ActiveSummary =>
+        IsEffect && SelectedEffect is { } effect ? Strings.Format("Lighting_EffectSummary", effect.Name)
+        : IsPerKey ? Strings.Get("Lighting_PerKey/Content")
+        : HasZones && SelectedZone is { } zone ? zone.Name
+        : HasZones ? Strings.Get("Lighting_AllZonesPill")
+        : Strings.Get("Lighting_Static/Content");
 
     /// <summary>A light per key (a per-key keyboard, the MagForce keys): its preview is the per-key editor.</summary>
     public bool HasKeys => Device is { Keys.Count: > 0 };
@@ -134,7 +210,7 @@ public sealed partial class LightingViewModel : ObservableObject
 
     /// <summary>0 = static colours, 1 = effect, 2 = a colour per key.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsStatic), nameof(IsEffect), nameof(IsPerKey))]
+    [NotifyPropertyChangedFor(nameof(IsStatic), nameof(IsEffect), nameof(IsPerKey), nameof(HasControlCard), nameof(ActiveSummary))]
     public partial int ModeIndex { get; set; }
 
     public bool IsStatic => ModeIndex == 0 && Device is { Zones: > 0 };
@@ -142,6 +218,8 @@ public sealed partial class LightingViewModel : ObservableObject
     public bool IsEffect => ModeIndex == 1;
 
     public bool IsPerKey => ModeIndex == 2;
+
+    public bool HasControlCard => IsStatic || IsEffect || IsPerKey;
 
     /// <summary>The light has effects besides static colours.</summary>
     [ObservableProperty]
@@ -158,7 +236,7 @@ public sealed partial class LightingViewModel : ObservableObject
 
     /// <summary>The light has zones of its own colour (else one colour for all of it).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSingleColor))]
+    [NotifyPropertyChangedFor(nameof(IsSingleColor), nameof(ShowZoneSelectHint), nameof(SelectedZone), nameof(CanToggleSelectedZone), nameof(ActiveSummary))]
     public partial bool HasZones { get; set; }
 
     public bool IsSingleColor => !HasZones && Device is { Zones: > 0 };
@@ -168,7 +246,7 @@ public sealed partial class LightingViewModel : ObservableObject
     public partial IReadOnlyList<EffectOption> Effects { get; set; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Effect), nameof(EffectDescription), nameof(EffectUsesColor), nameof(EffectUsesDirection),
+    [NotifyPropertyChangedFor(nameof(Effect), nameof(EffectDescription), nameof(ActiveSummary), nameof(EffectUsesColor), nameof(EffectUsesDirection),
         nameof(EffectUsesSpeed), nameof(SpeedMinimum), nameof(SpeedMaximum), nameof(EffectTakesRandomColor), nameof(EffectColorChosen))]
     public partial int EffectIndex { get; set; }
 
@@ -202,7 +280,16 @@ public sealed partial class LightingViewModel : ObservableObject
     public double SpeedMaximum => SelectedEffect?.Traits.MaxSpeed ?? 9;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SpeedText))]
     public partial double Speed { get; set; } = 5;
+
+    public string SpeedText => ((int)Math.Round(Speed)).ToString(CultureInfo.CurrentCulture);
+
+    [RelayCommand]
+    private void StepSpeedDown() => Speed = Math.Max(SpeedMinimum, Math.Round(Speed) - 1);
+
+    [RelayCommand]
+    private void StepSpeedUp() => Speed = Math.Min(SpeedMaximum, Math.Round(Speed) + 1);
 
     /// <summary>The directions this light's effects move in.</summary>
     [ObservableProperty]
@@ -214,8 +301,11 @@ public sealed partial class LightingViewModel : ObservableObject
     [ObservableProperty]
     public partial int DirectionIndex { get; set; }
 
+    public LightingDirection ActiveDirection =>
+        DirectionValues.Count > 0 ? DirectionValues[Math.Clamp(DirectionIndex, 0, DirectionValues.Count - 1)] : LightingDirection.Right;
+
     [ObservableProperty]
-    public partial Color EffectColor { get; set; } = Color.FromArgb(255, 0xFF, 0x3B, 0x30);
+    public partial Color EffectColor { get; set; } = Color.FromArgb(255, 0xEF, 0x44, 0x44);
 
     /// <summary>This light's brightness steps, in its <see cref="LightingDeviceInfo.BrightnessLevels"/> order.</summary>
     [ObservableProperty]
@@ -229,9 +319,13 @@ public sealed partial class LightingViewModel : ObservableObject
     public double BrightnessFraction =>
         Device is { BrightnessLevels: { Count: > 0 } levels } ? levels[Math.Clamp(BrightnessIndex, 0, levels.Count - 1)] / 100.0 : 1;
 
-    /// <summary>The "any colour" picker of "all zones": what it picks goes to every zone.</summary>
+    /// <summary>Custom colour picker value bound to the active static target (selected zone or all zones).</summary>
     [ObservableProperty]
-    public partial Color AllZonesColor { get; set; } = Color.FromArgb(255, 0xFF, 0x3B, 0x30);
+    [NotifyPropertyChangedFor(nameof(ActiveStaticHex))]
+    public partial Color ActiveStaticColor { get; set; } = Color.FromArgb(255, 0xEF, 0x44, 0x44);
+
+    /// <summary>Uppercase #RRGGBB readout shown on the active colour pill that opens the full colour wheel &amp; RGB/Hex flyout.</summary>
+    public string ActiveStaticHex => ColorHex.From(ActiveStaticColor);
 
     /// <summary>The layouts the per-key editor can draw.</summary>
     public static IReadOnlyList<KeyboardLayout> LayoutValues { get; } = [KeyboardLayout.Ansi, KeyboardLayout.Iso, KeyboardLayout.Jis];
@@ -249,7 +343,7 @@ public sealed partial class LightingViewModel : ObservableObject
 
     /// <summary>The "any colour" picker of the per-key editor: what it picks goes to the selected keys.</summary>
     [ObservableProperty]
-    public partial Color KeysColor { get; set; } = Color.FromArgb(255, 0xFF, 0x3B, 0x30);
+    public partial Color KeysColor { get; set; } = Color.FromArgb(255, 0xEF, 0x44, 0x44);
 
     /// <summary>Keys are selected (else the colour buttons colour every key).</summary>
     [ObservableProperty]
@@ -259,6 +353,22 @@ public sealed partial class LightingViewModel : ObservableObject
     public Color? KeyColor(string key) => _keyColors.TryGetValue(key, out var color) ? color : null;
 
     public bool IsKeySelected(string key) => _selectedKeys.Contains(key);
+
+    /// <summary>Selects a zone directly from the interactive keyboard preview, switching to Static colours if needed.</summary>
+    public void SelectZoneFromPreview(int zoneIndex)
+    {
+        if (!HasZones || zoneIndex < 0 || zoneIndex >= Zones.Count)
+            return;
+        if (!IsStatic)
+            ModeIndex = 0;
+        SelectedZoneIndex = zoneIndex;
+    }
+
+    /// <summary>Selects a zone pill (0..Zones.Count-1) or All zones (-1).</summary>
+    public void SelectZone(int index)
+    {
+        SelectedZoneIndex = index >= 0 && index < Zones.Count ? index : -1;
+    }
 
     /// <summary>Selects <paramref name="key"/> alone, or with <paramref name="toggle"/> adds or removes it.</summary>
     public void SelectKey(string key, bool toggle)
@@ -300,6 +410,7 @@ public sealed partial class LightingViewModel : ObservableObject
     [RelayCommand]
     private void PaintKeys(Color color)
     {
+        EnsureVisibleBrightness();
         foreach (var key in KeysToChange())
             _keyColors[key] = color;
         Changed();
@@ -330,8 +441,8 @@ public sealed partial class LightingViewModel : ObservableObject
     public LightingSettings? Current => Build();
 
     /// <summary>
-    /// The zones' buttons take up their colours: the keyboard's preview calls this when it shows a change, which it does
-    /// as late as the keyboard does, so the buttons don't change before the preview.
+    /// The zones' dots take up their colours: the keyboard's preview calls this when it shows a change, which it does
+    /// as late as the keyboard does, so the dots don't change before the preview.
     /// </summary>
     public void ShowZones()
     {
@@ -345,9 +456,13 @@ public sealed partial class LightingViewModel : ObservableObject
         var shown = Device?.Id;
         _loading = true;
         _applyTimer.Stop();
-        Devices.Clear();
-        foreach (var light in _session.Capabilities.Lights)
-            Devices.Add(new LightingDeviceViewModel(light, _session.Capabilities.Lights));
+        var lights = _session.Capabilities.Lights;
+        if (!Devices.Select(d => d.Info).SequenceEqual(lights))
+        {
+            Devices.Clear();
+            foreach (var light in lights)
+                Devices.Add(new LightingDeviceViewModel(light, lights));
+        }
         Available = Devices.Count > 0;
         HasSeveralDevices = Devices.Count > 1;
         var index = Devices.ToList().FindIndex(d => d.Info.Id == shown);
@@ -392,12 +507,19 @@ public sealed partial class LightingViewModel : ObservableObject
         HasEffects = effects.Count > 0;
         HasPerKey = device.Offers(LightingEffect.PerKey);
         HasZones = device.Zones > 1 || device.ZoneSwitches;
-        BrightnessNames = [.. device.BrightnessLevels.Select(l => l == 0 ? Strings.Get("Brightness_Off") : Units.Percent(l))];
+        var brightnessNames = device.BrightnessLevels.Select(l => l == 0 ? Strings.Get("Brightness_Off") : Units.Percent(l)).ToList();
+        if (!BrightnessNames.SequenceEqual(brightnessNames))
+            BrightnessNames = brightnessNames;
         BrightnessIndex = Math.Max(0, device.BrightnessLevels.ToList().IndexOf(NearestLevel(device, lighting.Brightness)));
 
-        DirectionValues = [.. effects.SelectMany(e => e.Directions).Distinct().Order()];
-        Directions = [.. DirectionValues.Select(Names.Direction)];
-        Effects = [.. effects.Select(t => new EffectOption(t, Names.Effect(t.Effect), Names.EffectDescription(t, device.Backend)))];
+        var directionValues = effects.SelectMany(e => e.Directions).Distinct().Order().ToList();
+        if (!DirectionValues.SequenceEqual(directionValues))
+        {
+            DirectionValues = directionValues;
+            Directions = [.. directionValues.Select(Names.Direction)];
+        }
+        if (!Effects.Select(e => e.Effect).SequenceEqual(effects.Select(t => t.Effect)))
+            Effects = [.. effects.Select(t => new EffectOption(t, Names.Effect(t.Effect), Names.EffectDescription(t, device.Backend)))];
         ModeIndex = lighting.Effect switch
         {
             LightingEffect.PerKey when HasPerKey => 2,
@@ -417,29 +539,81 @@ public sealed partial class LightingViewModel : ObservableObject
         HasSelection = false;
         LayoutIndex = Math.Max(0, LayoutValues.ToList().IndexOf(lighting.Layout ?? device.Layout ?? KeyboardLayout.Ansi));
 
-        Zones.Clear();
-        for (var i = 0; i < device.Zones; i++)
+        if (Zones.Count == device.Zones && Zones.All(z => z.Switchable == device.ZoneSwitches))
         {
-            var setting = lighting.Zone(i);
-            var color = ColorHex.To(setting.Color);
-            var zone = new ZoneViewModel(i) { On = setting.On || !device.ZoneSwitches, Color = color, ShownColor = color, Switchable = device.ZoneSwitches };
-            zone.PropertyChanged += (_, e) =>
+            for (var i = 0; i < device.Zones; i++)
             {
-                if (e.PropertyName != nameof(ZoneViewModel.ShownColor))
-                    Changed();
-            };
-            Zones.Add(zone);
+                var setting = lighting.Zone(i);
+                var color = ColorHex.To(setting.Color);
+                Zones[i].On = setting.On || !device.ZoneSwitches;
+                Zones[i].Color = color;
+                Zones[i].ShownColor = color;
+            }
         }
-        AllZonesColor = Zones.FirstOrDefault()?.Color ?? AllZonesColor;
+        else
+        {
+            Zones.Clear();
+            for (var i = 0; i < device.Zones; i++)
+            {
+                var setting = lighting.Zone(i);
+                var color = ColorHex.To(setting.Color);
+                var zone = new ZoneViewModel(i) { On = setting.On || !device.ZoneSwitches, Color = color, ShownColor = color, Switchable = device.ZoneSwitches };
+                zone.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName is not (nameof(ZoneViewModel.ShownColor) or nameof(ZoneViewModel.Selected) or nameof(ZoneViewModel.DotColor)))
+                    {
+                        if (e.PropertyName == nameof(ZoneViewModel.On) && zone.Index == SelectedZoneIndex)
+                            OnPropertyChanged(nameof(SelectedZoneOn));
+                        Changed();
+                    }
+                };
+                Zones.Add(zone);
+            }
+        }
+
+        // Default to Zone 1 on multi-zone keyboards so users immediately see direct zone selection.
+        if (HasZones && Zones.Count > 1)
+        {
+            if (SelectedZoneIndex < -1 || SelectedZoneIndex >= Zones.Count)
+                SelectedZoneIndex = 0;
+        }
+        else
+        {
+            SelectedZoneIndex = -1;
+        }
+
+        for (var i = 0; i < Zones.Count; i++)
+            Zones[i].Selected = i == SelectedZoneIndex;
+        SyncActiveStaticColor();
+
         // A rebuilt session can replace a backend without changing DeviceIndex.
-        foreach (var name in new[] { nameof(Device), nameof(HasKeys), nameof(IsKeyboard), nameof(IsLightBar), nameof(IsLogo),
-            nameof(IsStatic), nameof(IsSingleColor), nameof(LayoutChoice) })
+        foreach (var name in new[] { nameof(Device), nameof(DeviceDisplayName), nameof(PreviewTitle), nameof(ShowZoneSelectHint),
+            nameof(ActiveSummary), nameof(SelectedZone), nameof(CanToggleSelectedZone), nameof(SelectedZoneOn), nameof(AllZonesSelected),
+            nameof(HasKeys), nameof(IsKeyboard), nameof(IsLightBar), nameof(IsLogo), nameof(IsStatic), nameof(HasControlCard), nameof(IsSingleColor), nameof(LayoutChoice) })
             OnPropertyChanged(name);
         PreviewRevision++;
     }
 
     private static int NearestLevel(LightingDeviceInfo device, int brightness) =>
         device.BrightnessLevels.Count > 0 ? device.BrightnessLevels.MinBy(l => Math.Abs(l - brightness)) : brightness;
+
+    /// <summary>Wakes brightness from Off to a visible level when the user actively picks a colour or effect.</summary>
+    private void EnsureVisibleBrightness()
+    {
+        if (_loading || BrightnessFraction > 0 || Device is not { BrightnessLevels: { Count: > 0 } levels })
+            return;
+        var target = levels.Where(l => l > 0 && l <= 75).DefaultIfEmpty(levels.Max()).Max();
+        var index = levels.ToList().IndexOf(target);
+        if (index >= 0 && index != BrightnessIndex)
+            BrightnessIndex = index;
+    }
+
+    private void SyncActiveStaticColor()
+    {
+        _syncingColor = true;
+        ActiveStaticColor = SelectedZone?.Color ?? Zones.FirstOrDefault()?.Color ?? ActiveStaticColor;
+        _syncingColor = false;
+    }
 
     partial void OnModeIndexChanged(int value)
     {
@@ -450,10 +624,17 @@ public sealed partial class LightingViewModel : ObservableObject
             foreach (var key in device.Keys)
                 _keyColors[key] = color;
         }
+        if (!_loading && value == 1)
+            EnsureVisibleBrightness();
         Changed();
     }
 
-    partial void OnEffectIndexChanged(int value) => Changed();
+    partial void OnEffectIndexChanged(int value)
+    {
+        if (!_loading)
+            EnsureVisibleBrightness();
+        Changed();
+    }
 
     partial void OnRandomColorChanged(bool value) => Changed();
 
@@ -467,24 +648,51 @@ public sealed partial class LightingViewModel : ObservableObject
 
     partial void OnSpeedChanged(double value) => Changed();
 
-    partial void OnDirectionIndexChanged(int value) => Changed();
+    partial void OnDirectionIndexChanged(int value)
+    {
+        OnPropertyChanged(nameof(ActiveDirection));
+        Changed();
+    }
 
-    partial void OnEffectColorChanged(Color value) => Changed();
+    partial void OnEffectColorChanged(Color value)
+    {
+        if (!_loading)
+            EnsureVisibleBrightness();
+        Changed();
+    }
 
     partial void OnBrightnessIndexChanged(int value) => Changed();
 
-    partial void OnAllZonesColorChanged(Color value)
+    partial void OnActiveStaticColorChanged(Color value)
     {
-        if (!_loading)
-            SetAllZones(value);
+        if (!_loading && !_syncingColor)
+            ApplyStaticColor(value);
     }
 
-    /// <summary>Colours the zones that are on; zones turned off stay off.</summary>
+    /// <summary>Applies <paramref name="color"/> to the active zone, or to all zones when All zones / single-zone is active.</summary>
     [RelayCommand]
-    private void SetAllZones(Color color)
+    private void ApplyStaticColor(Color color)
     {
-        foreach (var zone in Zones.Where(z => z.On))
+        EnsureVisibleBrightness();
+        if (HasZones && SelectedZone is { } zone)
+        {
+            if (!zone.On && zone.Switchable)
+                zone.On = true;
             zone.Color = color;
+        }
+        else
+        {
+            var targets = Zones.Any(z => z.On) ? Zones.Where(z => z.On) : Zones;
+            foreach (var z in targets)
+            {
+                if (!z.On && z.Switchable)
+                    z.On = true;
+                z.Color = color;
+            }
+        }
+        _syncingColor = true;
+        ActiveStaticColor = color;
+        _syncingColor = false;
     }
 
     /// <summary>Gives every other light the nearest look it can show to this one's.</summary>
@@ -521,7 +729,7 @@ public sealed partial class LightingViewModel : ObservableObject
                 : Effect,
             Brightness = device.BrightnessLevels.Count > 0 ? device.BrightnessLevels[Math.Clamp(BrightnessIndex, 0, device.BrightnessLevels.Count - 1)] : 100,
             Speed = (int)Math.Round(Speed),
-            Direction = DirectionValues.Count > 0 ? DirectionValues[Math.Clamp(DirectionIndex, 0, DirectionValues.Count - 1)] : LightingDirection.Right,
+            Direction = ActiveDirection,
             EffectColor = ColorHex.From(EffectColor),
             RandomColor = RandomColor,
             Zones = [.. Zones.Select(z => z.ToSetting())],

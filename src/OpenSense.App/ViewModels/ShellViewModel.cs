@@ -41,6 +41,9 @@ public sealed partial class ShellViewModel(
     [ObservableProperty]
     public partial bool FansAvailable { get; set; }
 
+    [ObservableProperty]
+    public partial string LaptopModel { get; set; } = "";
+
     public bool IsReady => State == SessionState.Ready;
 
     public bool IsStarting => State == SessionState.Starting;
@@ -125,6 +128,7 @@ public sealed partial class ShellViewModel(
         settings.Attach();
         LightingAvailable = lighting.Available;
         FansAvailable = fans.CoolingAvailable;
+        LaptopModel = session.DeviceName ?? Strings.Get("Settings_UnknownModel");
     }
 
     [RelayCommand]

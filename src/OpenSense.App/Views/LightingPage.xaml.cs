@@ -9,6 +9,10 @@ namespace OpenSense.App.Views;
 
 public sealed partial class LightingPage : Page
 {
+    private static readonly SolidColorBrush InactivePillBg = new(Color.FromArgb(0xFF, 0x11, 0x11, 0x14));
+    private static readonly SolidColorBrush InactivePillFg = new(Color.FromArgb(0xFF, 0xA1, 0xA1, 0xAA));
+    private static readonly SolidColorBrush InactivePillBorder = new(Color.FromArgb(0xFF, 0x27, 0x27, 0x2C));
+
     private bool _fillingDevices;
 
     public LightingPage()
@@ -26,8 +30,25 @@ public sealed partial class LightingPage : Page
 
     public LightingViewModel ViewModel { get; }
 
-    /// <summary>No more columns than zones, so on a wide window the zones stretch instead of leaving empty columns.</summary>
-    public static int ZoneColumns(int zones) => Math.Max(zones, 1);
+    public static Brush PillBackground(bool selected) =>
+        selected ? AppResourceBrush("AppAccentBrush", InactivePillBg) : InactivePillBg;
+
+    public static Brush PillForeground(bool selected) =>
+        selected ? AppResourceBrush("AppAccentContrastBrush", InactivePillFg) : InactivePillFg;
+
+    public static Brush PillBorder(bool selected) =>
+        selected ? AppResourceBrush("AppAccentBrush", InactivePillBorder) : InactivePillBorder;
+
+    private static Brush AppResourceBrush(string key, Brush fallback) =>
+        Application.Current.Resources.TryGetValue(key, out var value) && value is Brush brush ? brush : fallback;
+
+    private void OnZonePillClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: int index })
+            ViewModel.SelectZone(index);
+    }
+
+    private void OnAllZonesPillClick(object sender, RoutedEventArgs e) => ViewModel.SelectZone(-1);
 
     /// <summary>SelectorBar takes no items source, so its items follow <see cref="LightingViewModel.Devices"/> here.</summary>
     private void FillDeviceBar()
@@ -57,7 +78,7 @@ public sealed partial class LightingPage : Page
             ViewModel.DeviceIndex = index;
     }
 
-    /// <summary>Swatches are shared by "all zones", "effect colour" and the per-key editor; the owning repeater's Tag says which.</summary>
+    /// <summary>Swatches are shared by static colours, effect colour, and per-key editing; the owning repeater's Tag says which.</summary>
     private void OnSwatchClick(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: Color color } element)
@@ -71,7 +92,7 @@ public sealed partial class LightingPage : Page
                 ViewModel.PaintKeysCommand.Execute(color);
                 break;
             default:
-                ViewModel.SetAllZonesCommand.Execute(color);
+                ViewModel.ApplyStaticColorCommand.Execute(color);
                 break;
         }
     }

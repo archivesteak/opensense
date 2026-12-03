@@ -250,6 +250,12 @@
     <value>चार्जर लगा है: {0}</value>
     <comment>Toast text: the adapter was plugged in, so operating mode {0} runs again (e.g. "Turbo").</comment>
   </data>
+  <data name="Notice_RefreshRateOnBattery" xml:space="preserve">
+    <value>बैटरी पर: {0} Hz</value>
+  </data>
+  <data name="Notice_RefreshRatePluggedIn" xml:space="preserve">
+    <value>चार्जर लगा है: {0} Hz</value>
+  </data>
   <data name="Notice_ModeLowBattery" xml:space="preserve">
     <value>बैटरी कम: चार्ज होने तक {0}</value>
     <comment>Toast text: on AC, but the battery is too low to help the adapter, so operating mode {0} (Balanced or Quiet) runs until it charges.</comment>
@@ -770,6 +776,22 @@
     <value>रंग चुनें</value>
     <comment>Tooltip.</comment>
   </data>
+  <data name="Lighting_AllZonesPill" xml:space="preserve">
+    <value>सभी ज़ोन</value>
+    <comment>Short pill button label that applies colour to all zones at once.</comment>
+  </data>
+  <data name="Lighting_Keyboard4Zone" xml:space="preserve">
+    <value>4-ज़ोन RGB कीबोर्ड</value>
+    <comment>Preview card heading for a 4-zone RGB laptop keyboard.</comment>
+  </data>
+  <data name="Lighting_ZoneSelectHint" xml:space="preserve">
+    <value>ज़ोन 1–4 को चुनने और उसका रंग बदलने के लिए सीधे उस पर क्लिक करें।</value>
+    <comment>Subtitle under the 4-zone keyboard preview explaining click-to-select.</comment>
+  </data>
+  <data name="Lighting_EffectSummary" xml:space="preserve">
+    <value>प्रभाव · {0}</value>
+    <comment>Status pill shown in effect mode; {0} = active effect name (e.g. Breathing).</comment>
+  </data>
   <data name="Lighting_AllZones.Text" xml:space="preserve">
     <value>सभी ज़ोन के लिए एक रंग</value>
   </data>
@@ -1136,6 +1158,12 @@
   </data>
   <data name="System_LcdOverdrive.Description" xml:space="preserve">
     <value>लैपटॉप की अंतर्निहित स्क्रीन के लिए (बाहरी मॉनिटर के लिए नहीं): गेम में कम मोशन ब्लर के लिए तेज़ पिक्सेल प्रतिक्रिया। स्क्रीन की उच्चतम रीफ़्रेश दर पर सबसे अच्छा काम करता है; यदि चलती वस्तुओं के पीछे प्रभामंडल दिखें तो इसे बंद करें।</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Header" xml:space="preserve">
+    <value>बैटरी पर 60 Hz</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Description" xml:space="preserve">
+    <value>बैटरी पर चलते समय स्क्रीन की रिफ्रेश दर 60 Hz करें और चार्जर लगने पर उच्चतम दर बहाल करें।</value>
   </data>
   <data name="System_Graphics.Text" xml:space="preserve">
     <value>ग्राफ़िक्स</value>
@@ -1654,6 +1682,14 @@
     <value>अभी पुनः प्रारंभ करें</value>
     <comment>Button: restart OpenSense now.</comment>
   </data>
+  <data name="Settings_Accent.Header" xml:space="preserve">
+    <value>एक्सेंट रंग</value>
+    <comment>Setting: accent colour preset.</comment>
+  </data>
+  <data name="Settings_Accent.Description" xml:space="preserve">
+    <value>सक्रिय नियंत्रणों, गेज और चार्ट के लिए हाइलाइट रंग।</value>
+    <comment>Description of the accent colour setting.</comment>
+  </data>
   <data name="Settings_Theme.Header" xml:space="preserve">
     <value>थीम</value>
     <comment>Setting: light or dark colours.</comment>
@@ -1836,20 +1872,6 @@ GPU: {1}</value>
     <value>इनके बंद रहने पर लैपटॉप अपने डिफ़ॉल्ट मोड में रहता है।</value>
     <comment>They = the operating modes.</comment>
   </data>
-  <data name="Settings_Updates.Text" xml:space="preserve">
-    <value>अपडेट</value>
-    <comment>Section title: app updates.</comment>
-  </data>
-  <data name="Settings_CheckNow.Content" xml:space="preserve">
-    <value>अभी जाँचें</value>
-    <comment>Button: check for updates now.</comment>
-  </data>
-  <data name="Settings_AutoUpdate.Header" xml:space="preserve">
-    <value>अपडेट के लिए स्वचालित रूप से जाँचें</value>
-  </data>
-  <data name="Settings_AutoUpdate.Description" xml:space="preserve">
-    <value>दिन में एक बार, प्रोजेक्ट की GitHub रिलीज़ से। इंस्टॉल करने से पहले डाउनलोड का मिलान GitHub द्वारा प्रकाशित SHA-256 चेकसम से किया जाता है।</value>
-  </data>
   <data name="Settings_Troubleshooting.Text" xml:space="preserve">
     <value>समस्या निवारण</value>
     <comment>Section title.</comment>
@@ -1906,9 +1928,17 @@ GPU: {1}</value>
     <value>नया क्या है</value>
     <comment>Link to the release notes.</comment>
   </data>
-  <data name="Update_Skip.Content" xml:space="preserve">
-    <value>यह संस्करण छोड़ें</value>
-    <comment>Link.</comment>
+  <data name="Update_AvailablePill" xml:space="preserve">
+    <value>अपडेट उपलब्ध है</value>
+    <comment>Short Dashboard notification title shown when a new CI/CD release is available.</comment>
+  </data>
+  <data name="Update_PromptStay" xml:space="preserve">
+    <value>{0} पर बने रहें</value>
+    <comment>Decline button in update confirmation dialog; {0} = current version number.</comment>
+  </data>
+  <data name="Update_PromptMessage" xml:space="preserve">
+    <value>क्या आप {0} से {1} पर अपडेट करना चाहते हैं?</value>
+    <comment>Confirmation question when user clicks Update available; {0} = current version, {1} = new version.</comment>
   </data>
   <data name="Update_BannerTitle" xml:space="preserve">
     <value>OpenSense {0} उपलब्ध है</value>
@@ -1929,35 +1959,9 @@ GPU: {1}</value>
     <value>इस पोर्टेबल प्रति को बदलने और फिर से खोलने के लिए "अभी अपडेट करें" पर क्लिक करें।</value>
     <comment>'Update now' = Update_Install.Content.</comment>
   </data>
-  <data name="Update_Checking" xml:space="preserve">
-    <value>अपडेट की जाँच हो रही है…</value>
-  </data>
-  <data name="Update_UpToDate" xml:space="preserve">
-    <value>अद्यतित है। {0}</value>
-    <comment>{0} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Skipped" xml:space="preserve">
-    <value>संस्करण {0} छोड़ा गया। {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Available" xml:space="preserve">
-    <value>संस्करण {0} उपलब्ध है। {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_LastChecked" xml:space="preserve">
-    <value>अंतिम बार जाँचा गया: {0}।</value>
-    <comment>{0} = a date and time.</comment>
-  </data>
-  <data name="Update_NotChecked" xml:space="preserve">
-    <value>अभी तक नहीं जाँचा गया।</value>
-  </data>
   <data name="Update_OpenToUpdate" xml:space="preserve">
     <value>अपडेट करने के लिए OpenSense खोलें।</value>
     <comment>Notification balloon.</comment>
-  </data>
-  <data name="Update_CheckFailed" xml:space="preserve">
-    <value>अपडेट की जाँच नहीं की जा सकी: {0}</value>
-    <comment>{0} = a technical error message.</comment>
   </data>
   <data name="Update_Cancelled" xml:space="preserve">
     <value>अपडेट रद्द कर दिया गया।</value>
@@ -2039,5 +2043,20 @@ GPU: {1}</value>
   <data name="Navigation_Retry" xml:space="preserve">
     <value>फिर से कोशिश करें</value>
     <comment>Button to retry opening the page after a navigation failure.</comment>
+  </data>
+  <data name="Settings_Updates.Text" xml:space="preserve">
+    <value>अपडेट</value>
+  </data>
+  <data name="Settings_CheckNow.Content" xml:space="preserve">
+    <value>अभी जाँचें</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>अपडेट की जाँच हो रही है…</value>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>अपडेट की जाँच नहीं की जा सकी: {0}</value>
+  </data>
+  <data name="Update_UpToDate" xml:space="preserve">
+    <value>अद्यतित है।</value>
   </data>
 </root>

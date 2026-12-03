@@ -64,6 +64,10 @@ public sealed partial class BatteryViewModel : ObservableObject
     [ObservableProperty]
     public partial bool HealthAvailable { get; set; }
 
+    /// <summary>Battery health percentage (0–100) for the slim capacity progress bar.</summary>
+    [ObservableProperty]
+    public partial double HealthPercent { get; set; }
+
     /// <summary>E.g. "64 % of its original capacity (37.9 of 58.8 Wh)".</summary>
     [ObservableProperty]
     public partial string HealthSummary { get; set; } = "";
@@ -114,6 +118,7 @@ public sealed partial class BatteryViewModel : ObservableObject
         Available = _firmwareFeatures || HealthAvailable;
         if (health is not { DesignCapacity: > 0 })
             return;
+        HealthPercent = Math.Clamp(health.Percent, 0, 100);
         HealthSummary = health.Relative
             ? Strings.Format("BatteryHealth_CapacityRelative", health.Percent)
             : Strings.Format("BatteryHealth_Capacity", health.Percent, WattHours(health.FullChargeCapacity), WattHours(health.DesignCapacity));

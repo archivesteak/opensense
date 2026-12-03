@@ -109,16 +109,38 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+
       - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
 
-      - name: Create GitHub release
+      - name: Publish or hotfix GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >-
-          gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.zip
-          --repo "$GITHUB_REPOSITORY"
-          --title "OpenSense ${GITHUB_REF_NAME#v}"
-          --generate-notes
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          version="${tag#v}"
+          notes="docs/releases/${tag}.md"
+
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Hotfix: replace release assets in place on the existing tag without bumping the version.
+            gh release upload "$tag" dist/*.exe dist/*.zip --repo "$GITHUB_REPOSITORY" --clobber
+            if [ -f "$notes" ]; then
+              gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "OpenSense ${version}" --notes-file "$notes"
+            fi
+          else
+            if [ -f "$notes" ]; then
+              gh release create "$tag" dist/*.exe dist/*.zip \
+                --repo "$GITHUB_REPOSITORY" \
+                --title "OpenSense ${version}" \
+                --notes-file "$notes"
+            else
+              gh release create "$tag" dist/*.exe dist/*.zip \
+                --repo "$GITHUB_REPOSITORY" \
+                --title "OpenSense ${version}" \
+                --generate-notes
+            fi
+          fi

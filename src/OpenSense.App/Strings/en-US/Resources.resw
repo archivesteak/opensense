@@ -250,6 +250,14 @@
     <value>Plugged in: {0}</value>
     <comment>Toast text: the adapter was plugged in, so operating mode {0} runs again (e.g. "Turbo").</comment>
   </data>
+  <data name="Notice_RefreshRateOnBattery" xml:space="preserve">
+    <value>On battery: {0} Hz</value>
+    <comment>Toast text: display refresh rate lowered to {0} Hz on battery.</comment>
+  </data>
+  <data name="Notice_RefreshRatePluggedIn" xml:space="preserve">
+    <value>Plugged in: {0} Hz</value>
+    <comment>Toast text: AC power plugged in, display refresh rate restored to {0} Hz.</comment>
+  </data>
   <data name="Notice_ModeLowBattery" xml:space="preserve">
     <value>Battery low: {0} until it charges</value>
     <comment>Toast text: on AC, but the battery is too low to help the adapter, so operating mode {0} (Balanced or Quiet) runs until it charges.</comment>
@@ -770,6 +778,22 @@
     <value>Choose a colour</value>
     <comment>Tooltip.</comment>
   </data>
+  <data name="Lighting_AllZonesPill" xml:space="preserve">
+    <value>All zones</value>
+    <comment>Short pill button label that applies colour to all zones at once.</comment>
+  </data>
+  <data name="Lighting_Keyboard4Zone" xml:space="preserve">
+    <value>4-Zone RGB Keyboard</value>
+    <comment>Preview card heading for a 4-zone RGB laptop keyboard.</comment>
+  </data>
+  <data name="Lighting_ZoneSelectHint" xml:space="preserve">
+    <value>Click directly on Zone 1–4 to select and customize its colour.</value>
+    <comment>Subtitle under the 4-zone keyboard preview explaining click-to-select.</comment>
+  </data>
+  <data name="Lighting_EffectSummary" xml:space="preserve">
+    <value>Effect · {0}</value>
+    <comment>Status pill shown in effect mode; {0} = active effect name (e.g. Breathing).</comment>
+  </data>
   <data name="Lighting_AllZones.Text" xml:space="preserve">
     <value>One colour for every zone</value>
   </data>
@@ -1136,6 +1160,13 @@
   </data>
   <data name="System_LcdOverdrive.Description" xml:space="preserve">
     <value>For the laptop's built-in screen (not external monitors): faster pixel response for less motion blur in games. Works best at the screen's highest refresh rate; turn off if you see halos behind moving objects.</value>
+  </data>
+  <data name="System_RefreshRateOnBattery.Header" xml:space="preserve">
+    <value>60 Hz on battery</value>
+    <comment>System page, Display section: lowers display refresh rate to 60 Hz on battery and restores the highest rate on AC power.</comment>
+  </data>
+  <data name="System_RefreshRateOnBattery.Description" xml:space="preserve">
+    <value>Lower the screen refresh rate to 60 Hz when running on battery, and restore the highest rate when plugged in.</value>
   </data>
   <data name="System_Graphics.Text" xml:space="preserve">
     <value>Graphics</value>
@@ -1654,6 +1685,14 @@ A wrong value can stop the laptop from starting or cut it off from its keyboard,
     <value>Restart now</value>
     <comment>Button: restart OpenSense now.</comment>
   </data>
+  <data name="Settings_Accent.Header" xml:space="preserve">
+    <value>Accent colour</value>
+    <comment>Setting: accent colour preset.</comment>
+  </data>
+  <data name="Settings_Accent.Description" xml:space="preserve">
+    <value>Highlight colour for active controls, gauges and charts.</value>
+    <comment>Description of the accent colour setting.</comment>
+  </data>
   <data name="Settings_Theme.Header" xml:space="preserve">
     <value>Theme</value>
     <comment>Setting: light or dark colours.</comment>
@@ -1836,20 +1875,6 @@ GPU: {1}</value>
     <value>While they are off the laptop stays in its default mode.</value>
     <comment>They = the operating modes.</comment>
   </data>
-  <data name="Settings_Updates.Text" xml:space="preserve">
-    <value>Updates</value>
-    <comment>Section title: app updates.</comment>
-  </data>
-  <data name="Settings_CheckNow.Content" xml:space="preserve">
-    <value>Check now</value>
-    <comment>Button: check for updates now.</comment>
-  </data>
-  <data name="Settings_AutoUpdate.Header" xml:space="preserve">
-    <value>Check for updates automatically</value>
-  </data>
-  <data name="Settings_AutoUpdate.Description" xml:space="preserve">
-    <value>Once a day, from the project's GitHub releases. Downloads are checked against the SHA-256 checksum GitHub publishes before they are installed.</value>
-  </data>
   <data name="Settings_Troubleshooting.Text" xml:space="preserve">
     <value>Troubleshooting</value>
     <comment>Section title.</comment>
@@ -1906,9 +1931,17 @@ GPU: {1}</value>
     <value>What's new</value>
     <comment>Link to the release notes.</comment>
   </data>
-  <data name="Update_Skip.Content" xml:space="preserve">
-    <value>Skip this version</value>
-    <comment>Link.</comment>
+  <data name="Update_AvailablePill" xml:space="preserve">
+    <value>Update available</value>
+    <comment>Short Dashboard notification title shown when a new CI/CD release is available.</comment>
+  </data>
+  <data name="Update_PromptStay" xml:space="preserve">
+    <value>Stay on {0}</value>
+    <comment>Decline button in update confirmation dialog; {0} = current version number.</comment>
+  </data>
+  <data name="Update_PromptMessage" xml:space="preserve">
+    <value>Do you want to update from {0} to {1}?</value>
+    <comment>Confirmation question when user clicks Update available; {0} = current version, {1} = new version.</comment>
   </data>
   <data name="Update_BannerTitle" xml:space="preserve">
     <value>OpenSense {0} is available</value>
@@ -1929,35 +1962,9 @@ GPU: {1}</value>
     <value>Update now to replace this portable copy and reopen it.</value>
     <comment>'Update now' = Update_Install.Content.</comment>
   </data>
-  <data name="Update_Checking" xml:space="preserve">
-    <value>Checking for updates…</value>
-  </data>
-  <data name="Update_UpToDate" xml:space="preserve">
-    <value>Up to date. {0}</value>
-    <comment>{0} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Skipped" xml:space="preserve">
-    <value>Version {0} skipped. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_Available" xml:space="preserve">
-    <value>Version {0} is available. {1}</value>
-    <comment>{0} = a version number; {1} = Update_LastChecked or Update_NotChecked.</comment>
-  </data>
-  <data name="Update_LastChecked" xml:space="preserve">
-    <value>Last checked {0}.</value>
-    <comment>{0} = a date and time.</comment>
-  </data>
-  <data name="Update_NotChecked" xml:space="preserve">
-    <value>Not checked yet.</value>
-  </data>
   <data name="Update_OpenToUpdate" xml:space="preserve">
     <value>Open OpenSense to update.</value>
     <comment>Notification balloon.</comment>
-  </data>
-  <data name="Update_CheckFailed" xml:space="preserve">
-    <value>Could not check for updates: {0}</value>
-    <comment>{0} = a technical error message.</comment>
   </data>
   <data name="Update_Cancelled" xml:space="preserve">
     <value>The update was cancelled.</value>
@@ -2039,5 +2046,25 @@ Details: {1}</value>
   <data name="Navigation_Retry" xml:space="preserve">
     <value>Try again</value>
     <comment>Button to retry opening the page after a navigation failure.</comment>
+  </data>
+  <data name="Settings_Updates.Text" xml:space="preserve">
+    <value>Updates</value>
+    <comment>Section title: app updates.</comment>
+  </data>
+  <data name="Settings_CheckNow.Content" xml:space="preserve">
+    <value>Check now</value>
+    <comment>Button: check for updates now.</comment>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>Checking for updates…</value>
+    <comment>Status shown while checking GitHub Releases for updates.</comment>
+  </data>
+  <data name="Update_CheckFailed" xml:space="preserve">
+    <value>Could not check for updates: {0}</value>
+    <comment>{0} = a technical error message.</comment>
+  </data>
+  <data name="Update_UpToDate" xml:space="preserve">
+    <value>Up to date.</value>
+    <comment>Status shown in Settings after a manual check confirms the app is up to date.</comment>
   </data>
 </root>
