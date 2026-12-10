@@ -73,24 +73,24 @@ OpenSense 是在 **Nitro 5 AN515-57** 上开发的。
 
 OpenSense 使用 Windows 的显示语言，或在 **设置 → 外观 → 语言** 中选择的语言。所有翻译（包括本页）尚未经过母语人士审校，欢迎指正。
 
-应用的文本位于 `src/OpenSense.App/Strings/<language>/Resources.resw`，安装程序的文本位于 `installer/Strings/<language>.nsh`，英文文件中的每个字符串都附有说明；`dotnet test` 会检查每种翻译是否包含所有字符串和占位符。本页的各语言版本位于 [`docs`](.)。
+应用的文本位于 `crates/opensense-app/Strings/<language>/Resources.resw`，英文文件中的每个字符串都附有说明；`cargo test` 会检查每种翻译是否包含所有字符串和占位符。本页的各语言版本位于 [`docs`](.)。
 
 ## 构建
 
-需要在 Windows 上安装 [.NET 10 SDK](https://dotnet.microsoft.com/download)。
+需要在 Windows 上安装 [Rust](https://rustup.rs) 1.100 或更高版本（MSVC 工具链）。
 
 ```powershell
-dotnet build
-dotnet test --project tests/OpenSense.Core.Tests
+cargo build --workspace
+cargo test --workspace
 ```
 
-每次推送都会由 [GitHub Actions](../.github/workflows/build.yml) 构建、测试和打包，其中也展示了如何用 [NSIS](https://nsis.sourceforge.io) 制作安装程序。推送 `v1.2.3` 这样的标签会发布新版本。
+每次推送都会由 [GitHub Actions](../.github/workflows/build.yml) 构建、测试和打包，其中也展示了如何用 [cargo-packager](https://github.com/crabnebula-dev/cargo-packager) 制作安装程序。推送 `v1.2.3` 这样的标签会发布新版本。
 
 ## 致谢
 
 - [PawnIO](https://pawnio.eu)：读取 CPU 温度的已签名驱动程序（其模块采用 LGPL-2.1 许可）
-- [Windows App SDK](https://github.com/microsoft/WindowsAppSDK)、[Win2D](https://github.com/microsoft/Win2D) 和 [Windows Community Toolkit](https://github.com/CommunityToolkit/Windows)
-- [H.NotifyIcon](https://github.com/HavenDV/H.NotifyIcon)、[StreamJsonRpc](https://github.com/microsoft/vs-streamjsonrpc) 和 [Serilog](https://serilog.net)
+- [Windows App SDK](https://github.com/microsoft/WindowsAppSDK)、[windows-rs](https://github.com/microsoft/windows-rs) 和 [Windows Community Toolkit](https://github.com/CommunityToolkit/Windows)
+- [serde](https://serde.rs)、[jiff](https://github.com/BurntSushi/jiff) 和 [zip](https://github.com/zip-rs/zip2)
 
 ## 许可证
 

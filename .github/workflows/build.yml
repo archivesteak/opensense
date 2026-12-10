@@ -15,10 +15,16 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DOTNET_NOLOGO: true
-  DOTNET_CLI_TELEMETRY_OPTOUT: true
-  # Named OpenSense so the portable zip extracts into an OpenSense folder.
+  CARGO_TERM_COLOR: always
+  # The toolchain the code is checked with (Cargo.toml's rust-version is the oldest that builds it).
+  RUST_TOOLCHAIN: 1.100.1
+  # The version text gets "+<commit>", as the C# build's did.
+  OPENSENSE_SOURCE_REVISION: ${{ github.sha }}
+  # What the installer puts beside OpenSense.exe (cargo-packager's resources in crates/opensense-app/Cargo.toml).
+  PACKAGE_DIR: artifacts\package
+  # The portable copy; named OpenSense so its zip extracts into an OpenSense folder.
   PUBLISH_DIR: artifacts\publish\OpenSense
+  CARGO_PACKAGER_VERSION: 0.11.8
   # PawnIO driver setup, bundled into the installer (its licence allows unmodified redistribution).
   PAWNIO_URL: https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe
   PAWNIO_SHA256: 1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032
@@ -33,58 +39,68 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
+      - name: Rust toolchain
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup toolchain install $env:RUST_TOOLCHAIN --profile minimal --component clippy,rustfmt
+          rustup default $env:RUST_TOOLCHAIN
 
       - name: Version
         id: version
         run: |
-          # A v1.2.3 tag sets the version; otherwise Directory.Build.props does.
-          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') }
-                     else { dotnet msbuild src/OpenSense.Core -getProperty:Version }
+          # A v1.2.3 tag sets the version (the workspace's, which every crate shares); otherwise Cargo.toml does.
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $version = $env:GITHUB_REF_NAME.TrimStart('v')
+            (Get-Content Cargo.toml) -replace '^version = ".*"$', "version = `"$version`"" | Set-Content Cargo.toml
+          }
+          $version = ((cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages |
+                      Where-Object name -eq 'opensense-app').version
           "value=$version" >> $env:GITHUB_OUTPUT
 
-      - name: Test
-        run: dotnet test --project tests/OpenSense.Core.Tests -c Release
+      - name: Format
+        run: cargo fmt --all --check
 
-      - name: Publish
+      - name: Lint
+        run: cargo clippy --workspace --all-targets --release -- -D warnings
+
+      - name: Test
+        run: cargo test --workspace --release
+
+      - name: Build
+        run: cargo build --workspace --release
+
+      - name: Stage
         run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          $publishArgs = '-c', 'Release', '-r', 'win-x64', '--self-contained', '-p:PublishReadyToRun=true',
-                         '-p:Version=${{ steps.version.outputs.value }}', '-o', $env:PUBLISH_DIR
-          dotnet publish src/OpenSense.App @publishArgs
-          dotnet publish src/OpenSense.Service @publishArgs
+          # Beside OpenSense.exe: the Windows App Runtime windows-reactor-setup staged (self-contained, as the C# app
+          # shipped) with the app's resources, and the service under the name the app registers it with. Cargo's own
+          # files (build scripts, dependencies, debug symbols, locks) stay behind.
+          $release = 'target\release'
+          New-Item -ItemType Directory -Force $env:PACKAGE_DIR, $env:PUBLISH_DIR | Out-Null
+          Copy-Item "$release\opensense-service.exe" "$env:PACKAGE_DIR\OpenSense.Service.exe"
+          Get-ChildItem $release -File | Where-Object Extension -in '.dll', '.pri' | Copy-Item -Destination $env:PACKAGE_DIR
+          Get-ChildItem $release -Directory | Where-Object Name -notin 'build', 'deps', 'examples', 'incremental', '.fingerprint' |
+            Copy-Item -Destination $env:PACKAGE_DIR -Recurse
+          # The portable copy: the same with the app itself (cargo-packager takes it from target\release).
+          Copy-Item "$env:PACKAGE_DIR\*" $env:PUBLISH_DIR -Recurse
+          Copy-Item "$release\OpenSense.exe" $env:PUBLISH_DIR
 
       - name: Download PawnIO setup
         run: |
-          Invoke-WebRequest $env:PAWNIO_URL -OutFile artifacts\PawnIO_setup.exe
-          $hash = (Get-FileHash artifacts\PawnIO_setup.exe -Algorithm SHA256).Hash
+          # The installed app runs it when PawnIO is missing; portable copies don't get it.
+          $setup = "$env:PACKAGE_DIR\PawnIO_setup.exe"
+          Invoke-WebRequest $env:PAWNIO_URL -OutFile $setup
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash
           if ($hash -ne $env:PAWNIO_SHA256) { throw "PawnIO setup hash mismatch: $hash" }
-
-      - name: List installed files for the uninstaller
-        run: |
-          # The uninstaller removes exactly these (deepest folders first), never the whole install folder.
-          $publish = (Resolve-Path $env:PUBLISH_DIR).Path
-          $relative = { param($item) [IO.Path]::GetRelativePath($publish, $item.FullName).Replace('$', '$$') }
-          $lines = @(Get-ChildItem $publish -File -Recurse | ForEach-Object { "  Delete /REBOOTOK `"`$INSTDIR\$(& $relative $_)`"" }) +
-                   @(Get-ChildItem $publish -Directory -Recurse | Sort-Object { $_.FullName.Length } -Descending |
-                       ForEach-Object { "  RMDir /REBOOTOK `"`$INSTDIR\$(& $relative $_)`"" })
-          Set-Content artifacts\uninstall-files.nsh $lines -Encoding utf8BOM
-
-      - name: Install NSIS
-        run: choco install nsis --version=3.12.0 --no-progress -y
 
       - name: Build installer
         run: |
+          # cargo-packager's NSIS installer (configured in crates/opensense-app/Cargo.toml), renamed as the updater
+          # looks for it.
+          $PSNativeCommandUseErrorActionPreference = $true
+          cargo install cargo-packager --version $env:CARGO_PACKAGER_VERSION --locked
+          cargo packager --release
           $version = '${{ steps.version.outputs.value }}'
-          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 `
-            "/DVERSION=$version" `
-            "/DPUBLISH_DIR=$((Resolve-Path $env:PUBLISH_DIR).Path)" `
-            "/DUNINSTALL_LIST=$((Resolve-Path artifacts\uninstall-files.nsh).Path)" `
-            "/DPAWNIO_SETUP=$((Resolve-Path artifacts\PawnIO_setup.exe).Path)" `
-            "/DOUTPUT=$PWD\artifacts\OpenSense-$version-Setup-x64.exe" `
-            installer\OpenSense.nsi
+          Move-Item "artifacts\OpenSense_${version}_x64-setup.exe" "artifacts\OpenSense-$version-Setup-x64.exe" -Force
 
       - name: Portable zip
         run: |

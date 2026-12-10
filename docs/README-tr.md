@@ -73,24 +73,24 @@ Başka bir modelde denediniz mi? [Bir issue açın](https://github.com/archivest
 
 OpenSense, Windows'un görüntüleme dilini veya **Ayarlar → Görünüm → Dil** bölümünde seçilen dili kullanır. Bu sayfa dahil çevirilerin hiçbiri henüz anadili konuşan biri tarafından gözden geçirilmedi, bu yüzden düzeltmeler memnuniyetle karşılanır.
 
-Uygulamanın metinleri `src/OpenSense.App/Strings/<language>/Resources.resw`, yükleyicininkiler ise `installer/Strings/<language>.nsh` içindedir; İngilizce dosyalarda her metin için bir not vardır. `dotnet test`, her çevirinin tüm metinleri ve yer tutucuları içerdiğini denetler. Bu sayfanın çevirileri [`docs`](.) klasöründedir.
+Uygulamanın metinleri `crates/opensense-app/Strings/<language>/Resources.resw` içindedir; İngilizce dosyada her metin için bir not vardır. `cargo test`, her çevirinin tüm metinleri ve yer tutucuları içerdiğini denetler. Bu sayfanın çevirileri [`docs`](.) klasöründedir.
 
 ## Derleme
 
-Windows'ta [.NET 10 SDK](https://dotnet.microsoft.com/download) gerekir.
+Windows'ta MSVC araç zinciriyle [Rust](https://rustup.rs) 1.100 veya üstü gerekir.
 
 ```powershell
-dotnet build
-dotnet test --project tests/OpenSense.Core.Tests
+cargo build --workspace
+cargo test --workspace
 ```
 
-Her push [GitHub Actions](../.github/workflows/build.yml) tarafından derlenir, test edilir ve paketlenir; yükleyicinin [NSIS](https://nsis.sourceforge.io) ile nasıl oluşturulduğu da orada görülür. `v1.2.3` gibi bir etiket göndermek yeni bir sürüm yayımlar.
+Her push [GitHub Actions](../.github/workflows/build.yml) tarafından derlenir, test edilir ve paketlenir; yükleyicinin [cargo-packager](https://github.com/crabnebula-dev/cargo-packager) ile nasıl oluşturulduğu da orada görülür. `v1.2.3` gibi bir etiket göndermek yeni bir sürüm yayımlar.
 
 ## Teşekkürler
 
 - [PawnIO](https://pawnio.eu): CPU sıcaklıklarını okuyan imzalı sürücü (modülleri LGPL-2.1 lisanslıdır)
-- [Windows App SDK](https://github.com/microsoft/WindowsAppSDK), [Win2D](https://github.com/microsoft/Win2D) ve [Windows Community Toolkit](https://github.com/CommunityToolkit/Windows)
-- [H.NotifyIcon](https://github.com/HavenDV/H.NotifyIcon), [StreamJsonRpc](https://github.com/microsoft/vs-streamjsonrpc) ve [Serilog](https://serilog.net)
+- [Windows App SDK](https://github.com/microsoft/WindowsAppSDK), [windows-rs](https://github.com/microsoft/windows-rs) ve [Windows Community Toolkit](https://github.com/CommunityToolkit/Windows)
+- [serde](https://serde.rs), [jiff](https://github.com/BurntSushi/jiff) ve [zip](https://github.com/zip-rs/zip2)
 
 ## Lisans
 

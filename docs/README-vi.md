@@ -73,24 +73,24 @@ OpenSense đã được phát triển trên một chiếc **Nitro 5 AN515-57**.
 
 OpenSense dùng ngôn ngữ hiển thị của Windows, hoặc ngôn ngữ được chọn trong **Cài đặt → Giao diện → Ngôn ngữ**. Chưa có người bản ngữ nào kiểm tra các bản dịch, kể cả trang này, vì vậy mọi góp ý sửa lỗi đều được hoan nghênh.
 
-Văn bản của ứng dụng nằm trong `src/OpenSense.App/Strings/<language>/Resources.resw` và của trình cài đặt nằm trong `installer/Strings/<language>.nsh`, với ghi chú cho từng chuỗi trong các tệp tiếng Anh; `dotnet test` kiểm tra rằng mỗi bản dịch có đủ mọi chuỗi và phần giữ chỗ. Các bản dịch của trang này nằm trong [`docs`](.).
+Văn bản của ứng dụng nằm trong `crates/opensense-app/Strings/<language>/Resources.resw`, với ghi chú cho từng chuỗi trong tệp tiếng Anh; `cargo test` kiểm tra rằng mỗi bản dịch có đủ mọi chuỗi và phần giữ chỗ. Các bản dịch của trang này nằm trong [`docs`](.).
 
 ## Biên dịch
 
-Bạn cần [.NET 10 SDK](https://dotnet.microsoft.com/download) trên Windows.
+Bạn cần [Rust](https://rustup.rs) 1.100 trở lên với bộ công cụ MSVC trên Windows.
 
 ```powershell
-dotnet build
-dotnet test --project tests/OpenSense.Core.Tests
+cargo build --workspace
+cargo test --workspace
 ```
 
-Mỗi lần push đều được [GitHub Actions](../.github/workflows/build.yml) biên dịch, kiểm thử và đóng gói; tại đó cũng có thể thấy cách trình cài đặt được tạo bằng [NSIS](https://nsis.sourceforge.io). Đẩy một thẻ `v1.2.3` sẽ phát hành một phiên bản.
+Mỗi lần push đều được [GitHub Actions](../.github/workflows/build.yml) biên dịch, kiểm thử và đóng gói; tại đó cũng có thể thấy cách trình cài đặt được tạo bằng [cargo-packager](https://github.com/crabnebula-dev/cargo-packager). Đẩy một thẻ `v1.2.3` sẽ phát hành một phiên bản.
 
 ## Ghi công
 
 - [PawnIO](https://pawnio.eu): trình điều khiển đã ký dùng để đọc nhiệt độ CPU (các mô-đun của nó dùng giấy phép LGPL-2.1)
-- [Windows App SDK](https://github.com/microsoft/WindowsAppSDK), [Win2D](https://github.com/microsoft/Win2D) và [Windows Community Toolkit](https://github.com/CommunityToolkit/Windows)
-- [H.NotifyIcon](https://github.com/HavenDV/H.NotifyIcon), [StreamJsonRpc](https://github.com/microsoft/vs-streamjsonrpc) và [Serilog](https://serilog.net)
+- [Windows App SDK](https://github.com/microsoft/WindowsAppSDK), [windows-rs](https://github.com/microsoft/windows-rs) và [Windows Community Toolkit](https://github.com/CommunityToolkit/Windows)
+- [serde](https://serde.rs), [jiff](https://github.com/BurntSushi/jiff) và [zip](https://github.com/zip-rs/zip2)
 
 ## Giấy phép
 

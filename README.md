@@ -73,24 +73,24 @@ Tried it on another model? [Open an issue](https://github.com/archivesteak/opens
 
 OpenSense uses the Windows display language, or the one picked in **Settings → Appearance → Language**. No native speaker has checked the translations yet, so corrections are welcome.
 
-The app's text is in `src/OpenSense.App/Strings/<language>/Resources.resw` and the installer's in `installer/Strings/<language>.nsh`, with a note on each string in the English files; `dotnet test` checks that every translation has all the strings and placeholders. This page's translations are in [`docs`](docs).
+The app's text is in `crates/opensense-app/Strings/<language>/Resources.resw`, with a note on each string in the English file; `cargo test` checks that every translation has all the strings and placeholders. This page's translations are in [`docs`](docs).
 
 ## Building
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) on Windows.
+You need [Rust](https://rustup.rs) 1.100 or later with the MSVC toolchain on Windows.
 
 ```powershell
-dotnet build
-dotnet test --project tests/OpenSense.Core.Tests
+cargo build --workspace
+cargo test --workspace
 ```
 
-Every push is built, tested and packaged by [GitHub Actions](.github/workflows/build.yml), which also shows how the installer is made with [NSIS](https://nsis.sourceforge.io). Pushing a `v1.2.3` tag publishes a release.
+Every push is built, tested and packaged by [GitHub Actions](.github/workflows/build.yml), which also shows how the installer is made with [cargo-packager](https://github.com/crabnebula-dev/cargo-packager). Pushing a `v1.2.3` tag publishes a release.
 
 ## Credits
 
 - [PawnIO](https://pawnio.eu): the signed driver that reads CPU temperatures (its modules are LGPL-2.1)
-- [Windows App SDK](https://github.com/microsoft/WindowsAppSDK), [Win2D](https://github.com/microsoft/Win2D) and the [Windows Community Toolkit](https://github.com/CommunityToolkit/Windows)
-- [H.NotifyIcon](https://github.com/HavenDV/H.NotifyIcon), [StreamJsonRpc](https://github.com/microsoft/vs-streamjsonrpc) and [Serilog](https://serilog.net)
+- [Windows App SDK](https://github.com/microsoft/WindowsAppSDK), [windows-rs](https://github.com/microsoft/windows-rs) and the [Windows Community Toolkit](https://github.com/CommunityToolkit/Windows)
+- [serde](https://serde.rs), [jiff](https://github.com/BurntSushi/jiff) and [zip](https://github.com/zip-rs/zip2)
 
 ## License
 

@@ -73,24 +73,24 @@ Wypróbowałeś na innym modelu? [Otwórz issue](https://github.com/archivesteak
 
 OpenSense używa języka wyświetlania systemu Windows albo języka wybranego w **Ustawienia → Wygląd → Język**. Żaden rodzimy użytkownik języka nie sprawdził jeszcze tłumaczeń, w tym tej strony, więc poprawki są mile widziane.
 
-Teksty aplikacji znajdują się w `src/OpenSense.App/Strings/<language>/Resources.resw`, a teksty instalatora w `installer/Strings/<language>.nsh`, z uwagą do każdego tekstu w plikach angielskich; `dotnet test` sprawdza, czy każde tłumaczenie ma wszystkie teksty i symbole zastępcze. Tłumaczenia tej strony znajdują się w [`docs`](.).
+Teksty aplikacji znajdują się w `crates/opensense-app/Strings/<language>/Resources.resw`, z uwagą do każdego tekstu w pliku angielskim; `cargo test` sprawdza, czy każde tłumaczenie ma wszystkie teksty i symbole zastępcze. Tłumaczenia tej strony znajdują się w [`docs`](.).
 
 ## Kompilacja
 
-Potrzebujesz [.NET 10 SDK](https://dotnet.microsoft.com/download) w systemie Windows.
+Potrzebujesz [Rusta](https://rustup.rs) 1.100 lub nowszego z zestawem narzędzi MSVC w systemie Windows.
 
 ```powershell
-dotnet build
-dotnet test --project tests/OpenSense.Core.Tests
+cargo build --workspace
+cargo test --workspace
 ```
 
-Każdy push jest kompilowany, testowany i pakowany przez [GitHub Actions](../.github/workflows/build.yml); tam też widać, jak powstaje instalator w [NSIS](https://nsis.sourceforge.io). Wypchnięcie tagu `v1.2.3` publikuje wydanie.
+Każdy push jest kompilowany, testowany i pakowany przez [GitHub Actions](../.github/workflows/build.yml); tam też widać, jak powstaje instalator za pomocą [cargo-packager](https://github.com/crabnebula-dev/cargo-packager). Wypchnięcie tagu `v1.2.3` publikuje wydanie.
 
 ## Podziękowania
 
 - [PawnIO](https://pawnio.eu): podpisany sterownik, który odczytuje temperatury CPU (jego moduły są na licencji LGPL-2.1)
-- [Windows App SDK](https://github.com/microsoft/WindowsAppSDK), [Win2D](https://github.com/microsoft/Win2D) i [Windows Community Toolkit](https://github.com/CommunityToolkit/Windows)
-- [H.NotifyIcon](https://github.com/HavenDV/H.NotifyIcon), [StreamJsonRpc](https://github.com/microsoft/vs-streamjsonrpc) i [Serilog](https://serilog.net)
+- [Windows App SDK](https://github.com/microsoft/WindowsAppSDK), [windows-rs](https://github.com/microsoft/windows-rs) i [Windows Community Toolkit](https://github.com/CommunityToolkit/Windows)
+- [serde](https://serde.rs), [jiff](https://github.com/BurntSushi/jiff) i [zip](https://github.com/zip-rs/zip2)
 
 ## Licencja
 

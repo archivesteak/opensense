@@ -73,24 +73,24 @@ Sudah mencobanya di model lain? [Buka issue](https://github.com/archivesteak/ope
 
 OpenSense menggunakan bahasa tampilan Windows, atau bahasa yang dipilih di **Pengaturan → Tampilan → Bahasa**. Belum ada penutur asli yang memeriksa terjemahannya, termasuk halaman ini, jadi koreksi sangat diterima.
 
-Teks aplikasi ada di `src/OpenSense.App/Strings/<language>/Resources.resw` dan teks penginstal ada di `installer/Strings/<language>.nsh`, dengan catatan untuk setiap teks di file bahasa Inggris; `dotnet test` memeriksa bahwa setiap terjemahan memiliki semua teks dan placeholder. Terjemahan halaman ini ada di [`docs`](.).
+Teks aplikasi ada di `crates/opensense-app/Strings/<language>/Resources.resw`, dengan catatan untuk setiap teks di file bahasa Inggris; `cargo test` memeriksa bahwa setiap terjemahan memiliki semua teks dan placeholder. Terjemahan halaman ini ada di [`docs`](.).
 
 ## Membangun
 
-Anda memerlukan [.NET 10 SDK](https://dotnet.microsoft.com/download) di Windows.
+Anda memerlukan [Rust](https://rustup.rs) 1.100 atau yang lebih baru dengan toolchain MSVC di Windows.
 
 ```powershell
-dotnet build
-dotnet test --project tests/OpenSense.Core.Tests
+cargo build --workspace
+cargo test --workspace
 ```
 
-Setiap push dibangun, diuji, dan dikemas oleh [GitHub Actions](../.github/workflows/build.yml), yang juga menunjukkan cara penginstal dibuat dengan [NSIS](https://nsis.sourceforge.io). Mendorong tag `v1.2.3` akan menerbitkan rilis.
+Setiap push dibangun, diuji, dan dikemas oleh [GitHub Actions](../.github/workflows/build.yml), yang juga menunjukkan cara penginstal dibuat dengan [cargo-packager](https://github.com/crabnebula-dev/cargo-packager). Mendorong tag `v1.2.3` akan menerbitkan rilis.
 
 ## Kredit
 
 - [PawnIO](https://pawnio.eu): driver bertanda tangan yang membaca suhu CPU (modulnya berlisensi LGPL-2.1)
-- [Windows App SDK](https://github.com/microsoft/WindowsAppSDK), [Win2D](https://github.com/microsoft/Win2D), dan [Windows Community Toolkit](https://github.com/CommunityToolkit/Windows)
-- [H.NotifyIcon](https://github.com/HavenDV/H.NotifyIcon), [StreamJsonRpc](https://github.com/microsoft/vs-streamjsonrpc), dan [Serilog](https://serilog.net)
+- [Windows App SDK](https://github.com/microsoft/WindowsAppSDK), [windows-rs](https://github.com/microsoft/windows-rs), dan [Windows Community Toolkit](https://github.com/CommunityToolkit/Windows)
+- [serde](https://serde.rs), [jiff](https://github.com/BurntSushi/jiff), dan [zip](https://github.com/zip-rs/zip2)
 
 ## Lisensi
 

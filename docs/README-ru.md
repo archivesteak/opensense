@@ -73,24 +73,24 @@ OpenSense разработан на **Nitro 5 AN515-57**.
 
 OpenSense использует язык интерфейса Windows или язык, выбранный в **Параметры → Оформление → Язык**. Переводы, включая эту страницу, ещё не проверял носитель языка, поэтому исправления приветствуются.
 
-Тексты приложения находятся в `src/OpenSense.App/Strings/<language>/Resources.resw`, тексты установщика — в `installer/Strings/<language>.nsh`, с пояснением к каждой строке в английских файлах; `dotnet test` проверяет, что в каждом переводе есть все строки и подстановки. Переводы этой страницы находятся в [`docs`](.).
+Тексты приложения находятся в `crates/opensense-app/Strings/<language>/Resources.resw`, с пояснением к каждой строке в английском файле; `cargo test` проверяет, что в каждом переводе есть все строки и подстановки. Переводы этой страницы находятся в [`docs`](.).
 
 ## Сборка
 
-Нужен [.NET 10 SDK](https://dotnet.microsoft.com/download) под Windows.
+Нужен [Rust](https://rustup.rs) 1.100 или новее с набором инструментов MSVC под Windows.
 
 ```powershell
-dotnet build
-dotnet test --project tests/OpenSense.Core.Tests
+cargo build --workspace
+cargo test --workspace
 ```
 
-Каждый push собирается, тестируется и упаковывается в [GitHub Actions](../.github/workflows/build.yml); там же видно, как установщик создаётся с помощью [NSIS](https://nsis.sourceforge.io). Push тега `v1.2.3` публикует выпуск.
+Каждый push собирается, тестируется и упаковывается в [GitHub Actions](../.github/workflows/build.yml); там же видно, как установщик создаётся с помощью [cargo-packager](https://github.com/crabnebula-dev/cargo-packager). Push тега `v1.2.3` публикует выпуск.
 
 ## Благодарности
 
 - [PawnIO](https://pawnio.eu): подписанный драйвер, который считывает температуры ЦП (его модули распространяются по LGPL-2.1)
-- [Windows App SDK](https://github.com/microsoft/WindowsAppSDK), [Win2D](https://github.com/microsoft/Win2D) и [Windows Community Toolkit](https://github.com/CommunityToolkit/Windows)
-- [H.NotifyIcon](https://github.com/HavenDV/H.NotifyIcon), [StreamJsonRpc](https://github.com/microsoft/vs-streamjsonrpc) и [Serilog](https://serilog.net)
+- [Windows App SDK](https://github.com/microsoft/WindowsAppSDK), [windows-rs](https://github.com/microsoft/windows-rs) и [Windows Community Toolkit](https://github.com/CommunityToolkit/Windows)
+- [serde](https://serde.rs), [jiff](https://github.com/BurntSushi/jiff) и [zip](https://github.com/zip-rs/zip2)
 
 ## Лицензия
 

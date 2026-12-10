@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":11,"error":{"code":-32602,"message":"Unable to find method \u0027GetSnapshotAsync/3\u0027 on {no object} for the following reasons: OpenSense.Core.Ipc.IOpenSenseService.GetSnapshotAsync(CancellationToken) parameter(s) (excluding any CancellationToken): 0 - 0, but the request supplies 3"}}

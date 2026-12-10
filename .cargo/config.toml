@@ -1,0 +1,7 @@
+# The C runtime goes into the executables: Windows has no VCRUNTIME140.dll of its own, and the installer and portable
+# zip ship none (the Windows App Runtime's DLLs carry theirs).
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
