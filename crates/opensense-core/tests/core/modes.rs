@@ -10,14 +10,18 @@ use opensense_contract::control::{
     PowerLimit,
 };
 use opensense_contract::hardware::OperatingMode::{self, *};
-use opensense_contract::hardware::{CapabilityOverrides, DeviceCapabilities, FanBehavior};
+use opensense_contract::hardware::{CapabilityOverrides, DeviceCapabilities, EcHidVersion, FanBehavior};
 use opensense_contract::ipc::ServiceEvent;
 use opensense_core::control::fan_control::{FanControlOptions, FanControlService};
 use opensense_core::hardware::acer_device::AcerDevice;
 use opensense_core::hardware::acpi::AcpiTable;
 use opensense_core::hardware::capabilities::probe;
+use opensense_core::hardware::hid::bus::{HidBus, HidDeviceInfo};
+use opensense_core::hardware::hid::ec_hid::EcHidStatus;
+use opensense_core::hardware::hid::hotkey_input::{self, HidHotkeyWatcher};
 
 use crate::control::collect_notices;
+use crate::fake_hid::{FakeEcHid, FakeHidBus, FakeHidInput, SharedHid};
 use crate::fakes::{FakeFirmware, FakeLoad, FakePower, lock};
 use crate::simulated::{SimulatedMachine, SimulatedModel};
 use crate::support::{Harness, events, wait_for};
@@ -549,4 +553,243 @@ fn the_mode_key_switches_the_mode_says_so_and_shows_it_has_a_key() {
     assert!(after.capabilities.mode_key);
     let state = std::fs::read_to_string(h.dir.join("state.json")).unwrap();
     assert!(state.contains("\"ModeKeySeen\": true"), "{state}");
+}
+
+// ---- HidModeKeyTests: Acer's 0x0088/0x0001 OEM HID hotkey collection (Predator PHN16-I71 1025:1825, PHN16-73
+// 1025:174B; issue #31).
+
+#[test]
+fn hid_hotkey_matcher_and_decoder_recognize_acer_mode_key_presses_only() {
+    assert!(hotkey_input::matches(&FakeHidInput::for_phn16_i71().info()));
+    assert!(hotkey_input::matches(&FakeHidInput::for_phn16_73().info()));
+    assert!(!hotkey_input::matches(&FakeEcHid::descriptor()));
+    assert!(!hotkey_input::matches(&HidDeviceInfo::new(
+        r"\\?\hid#vid_1025&pid_1825&col01",
+        0x1025,
+        0x1825,
+        0x0100,
+        0x0001,
+        0x0006,
+        9,
+        0,
+        0,
+    )));
+    assert!(!hotkey_input::matches(&HidDeviceInfo::new(
+        r"\\?\hid#short",
+        0x1025,
+        0x1825,
+        0x0100,
+        hotkey_input::USAGE_PAGE,
+        hotkey_input::USAGE,
+        2,
+        0,
+        0,
+    )));
+
+    // Press on any report id counts; release (0x7F), short reports, and other OEM hotkeys do not.
+    assert!(hotkey_input::is_mode_key_press(&[0x04, 0x85, 0xFF]));
+    assert!(hotkey_input::is_mode_key_press(&[0x00, 0x85, 0xFF]));
+    assert!(!hotkey_input::is_mode_key_press(&[0x04, 0x85, 0x7F]));
+    assert!(!hotkey_input::is_mode_key_press(&[0x04, 0x81, 0xFF])); // PredatorSense key
+    assert!(!hotkey_input::is_mode_key_press(&[0x04, 0x7C, 0xFF])); // Backlight brightness up
+    assert!(!hotkey_input::is_mode_key_press(&[0x04, 0x85]));
+    assert!(!hotkey_input::is_mode_key_press(&[]));
+}
+
+#[test]
+fn hid_hotkey_watcher_tracks_hotplug_and_reopens_after_disconnect() {
+    let bus = FakeHidBus::new();
+    let reports: Arc<std::sync::Mutex<Vec<Vec<u8>>>> = Arc::default();
+    let seen = reports.clone();
+    let watcher = HidHotkeyWatcher::start(
+        bus.clone(),
+        Arc::new(move |_device, report| {
+            lock(&seen).push(report.to_vec());
+        }),
+    );
+    assert!(watcher.watched().is_empty());
+
+    // Hotplug arrival.
+    let hotkey = FakeHidInput::for_phn16_i71();
+    bus.put(hotkey.clone());
+    watcher.sync(&bus.enumerate());
+    assert_eq!(1, watcher.watched().len());
+    assert_eq!(1, hotkey.open_count());
+
+    hotkey.push(&[0x04, 0x85, 0xFF]);
+    assert!(wait_for_condition(|| !lock(&reports).is_empty()));
+    assert_eq!(vec![vec![0x04, 0x85, 0xFF]], *lock(&reports));
+
+    // Disconnect (e.g. I2C-HID sleep reset): reader exits, sync re-opens cleanly.
+    hotkey.disconnect();
+    assert!(wait_for_condition(|| watcher.watched().is_empty()));
+    watcher.sync(&bus.enumerate());
+    assert_eq!(1, watcher.watched().len());
+    assert_eq!(2, hotkey.open_count());
+
+    hotkey.push(&[0x04, 0x85, 0xFF]);
+    assert!(wait_for_condition(|| lock(&reports).len() == 2));
+
+    // Removal closes the reader cleanly.
+    bus.remove(&hotkey.info().path);
+    watcher.sync(&bus.enumerate());
+    assert!(watcher.watched().is_empty());
+    watcher.stop();
+}
+
+fn wait_for_condition(mut predicate: impl FnMut() -> bool) -> bool {
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while std::time::Instant::now() < deadline {
+        if predicate() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    predicate()
+}
+
+#[test]
+fn the_hid_mode_key_switches_modes_on_phn16_i71_and_survives_resume() {
+    let mut machine = SimulatedMachine::new(SimulatedModel::Predator2024);
+    machine.model_name = Some("Predator PHN16-I71".to_owned());
+    let ec = FakeEcHid::with(|s| {
+        s.version = EcHidVersion::new(0, 6);
+        s.status.insert(EcHidStatus::OverclockProfiles, 5);
+    });
+    let hotkey = FakeHidInput::for_phn16_i71();
+    machine.hid.put(ec.clone());
+    machine.hid.put(hotkey.clone());
+    let h = Harness::start(machine);
+    let service = h.service();
+
+    let before = service.get_snapshot().unwrap();
+    assert!(!before.capabilities.mode_key);
+    assert_eq!(1, hotkey.open_count());
+
+    let (_subscription, received) = events(service);
+    service
+        .set_profile(&ControlProfile {
+            operating_mode: Some(Balanced),
+            ..before.settings.profile.clone()
+        })
+        .unwrap();
+    wait_for(&received, |e| match e {
+        ServiceEvent::TelemetryUpdated(t) if t.operating_mode == Some(Balanced) => Some(()),
+        _ => None,
+    })
+    .expect("balanced");
+
+    // Non-mode OEM keys and a Mode-key release are logged but must not switch modes.
+    hotkey.push(&[0x04, 0x81, 0xFF]);
+    hotkey.push(&[0x04, 0x85, 0x7F]);
+    // Physical Mode button press on PHN16-I71 (1025:1825, 0x0088/0x0001).
+    hotkey.push(&[0x04, 0x85, 0xFF]);
+
+    let mut switched = None;
+    let mut rebuilt = None;
+    wait_for(&received, |e| {
+        match e {
+            ServiceEvent::NoticeRaised(n) if n.kind == NoticeKind::OperatingModeSwitchedByKey => {
+                switched = Some(n.clone());
+            }
+            ServiceEvent::Rebuilt(s) => rebuilt = Some(s.clone()),
+            _ => {}
+        }
+        (switched.is_some() && rebuilt.is_some()).then_some(())
+    })
+    .expect("switched to performance and rebuilt");
+    assert_eq!(Some(Performance), switched.unwrap().operating_mode);
+    assert!(rebuilt.unwrap().capabilities.mode_key);
+    wait_for(&received, |e| match e {
+        ServiceEvent::TelemetryUpdated(t) if t.operating_mode == Some(Performance) => Some(()),
+        _ => None,
+    })
+    .expect("performance telemetry");
+    assert_eq!(1, ec.state().mode);
+
+    // Diagnostics report the watched HID hotkey interface and recent reports.
+    let diagnostics = service.get_diagnostics().unwrap();
+    assert!(diagnostics.contains("HID hotkey inputs:"), "{diagnostics}");
+    assert!(diagnostics.contains("1025:1825"), "{diagnostics}");
+    assert!(diagnostics.contains("1025:1825 0485FF (ModeKey)"), "{diagnostics}");
+
+    // A duplicate WMI event 7 arriving right after the HID press is ignored rather than double-stepping.
+    h.machine.events.raise(&[7, 4, 0, 0]);
+    std::thread::sleep(Duration::from_millis(50));
+    assert_eq!(
+        Some(Performance),
+        service.get_snapshot().unwrap().settings.profile.operating_mode
+    );
+
+    // Another HID press (same source) advances Performance -> Turbo along EC HID order.
+    hotkey.push(&[0x04, 0x85, 0xFF]);
+    let to_turbo = wait_for(&received, |e| match e {
+        ServiceEvent::NoticeRaised(n) if n.kind == NoticeKind::OperatingModeSwitchedByKey => Some(n.operating_mode),
+        _ => None,
+    });
+    assert_eq!(Some(Some(Turbo)), to_turbo);
+    wait_for(&received, |e| match e {
+        ServiceEvent::TelemetryUpdated(t) if t.operating_mode == Some(Turbo) => Some(()),
+        _ => None,
+    })
+    .expect("turbo telemetry");
+    assert_eq!(0, ec.state().mode);
+
+    // After an I2C-HID reset across sleep, resume re-opens the handle and the next Mode press advances Turbo -> Eco.
+    hotkey.disconnect();
+    assert!(wait_for_condition(|| {
+        service.get_diagnostics().unwrap().contains("HID hotkey inputs: none")
+    }));
+    h.engine.notify_resume();
+    assert!(wait_for_condition(|| hotkey.open_count() >= 2));
+
+    hotkey.push(&[0x04, 0x85, 0xFF]);
+    let to_eco = wait_for(&received, |e| match e {
+        ServiceEvent::NoticeRaised(n) if n.kind == NoticeKind::OperatingModeSwitchedByKey => Some(n.operating_mode),
+        _ => None,
+    });
+    assert_eq!(Some(Some(Eco)), to_eco);
+    wait_for(&received, |e| match e {
+        ServiceEvent::TelemetryUpdated(t) if t.operating_mode == Some(Eco) => Some(()),
+        _ => None,
+    })
+    .expect("eco telemetry");
+    assert_eq!(4, ec.state().mode);
+
+    let state = std::fs::read_to_string(h.dir.join("state.json")).unwrap();
+    assert!(state.contains("\"ModeKeySeen\": true"), "{state}");
+}
+
+#[test]
+fn hotplugged_hid_hotkey_interface_attaches_without_rebuilding_lights() {
+    let mut machine = SimulatedMachine::new(SimulatedModel::Predator2024);
+    machine.model_name = Some("Predator PHN16-I71".to_owned());
+    let h = Harness::start(machine);
+    let service = h.service();
+    let before = service.get_snapshot().unwrap();
+    let (_subscription, received) = events(service);
+    service
+        .set_profile(&ControlProfile {
+            operating_mode: Some(Balanced),
+            ..before.settings.profile.clone()
+        })
+        .unwrap();
+    wait_for(&received, |e| match e {
+        ServiceEvent::TelemetryUpdated(t) if t.operating_mode == Some(Balanced) => Some(()),
+        _ => None,
+    })
+    .expect("balanced");
+
+    // Hotplugging a 0x0088/0x0001 hotkey interface attaches the watcher after the 2 s settle delay.
+    let hotkey = FakeHidInput::for_phn16_73();
+    h.machine.hid.arrive(hotkey.clone());
+    assert!(wait_for_condition(|| hotkey.open_count() == 1));
+    assert!(service.get_diagnostics().unwrap().contains("1025:174B"));
+
+    hotkey.push(&[0x04, 0x85, 0xFF]);
+    let switched = wait_for(&received, |e| match e {
+        ServiceEvent::NoticeRaised(n) if n.kind == NoticeKind::OperatingModeSwitchedByKey => Some(n.operating_mode),
+        _ => None,
+    });
+    assert_eq!(Some(Some(Performance)), switched);
 }

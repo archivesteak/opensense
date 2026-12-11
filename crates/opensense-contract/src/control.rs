@@ -710,10 +710,11 @@ pub mod mode_policy {
     /// Whether the embedded controller holds the modes back on AC: its own limit, or a USB-C adapter (no barrel adapter)
     /// it doesn't call strong enough. Values that didn't come count as no limit.
     pub fn weak_adapter(adapter: Option<u16>, mode_limit: Option<u16>, usb_c_adapter: Option<u16>) -> bool {
-        // Bit 0 of the adapter status: the barrel adapter is connected.
-        let barrel = |a: u16| a & 1 != 0;
+        // Bit 0 of the adapter status: the barrel adapter is connected; other bits report USB-C adapters.
+        // A 0 means no adapter is reported (e.g. a stale battery reading), not a weak USB-C adapter.
+        let usb_c_only = |a: u16| a != 0 && a & 1 == 0;
         mode_limit.is_some_and(|l| l > 0)
-            || (adapter.is_some_and(|a| !barrel(a)) && usb_c_adapter.is_some_and(|usb_c| usb_c != 1))
+            || (adapter.is_some_and(usb_c_only) && usb_c_adapter.is_some_and(|usb_c| usb_c != 1))
     }
 
     /// The supported modes the power supply allows now, in the order given.

@@ -109,7 +109,7 @@ pub fn probe(
     ));
     // The interface is optional: what WMI has stays (its calls answer None rather than fail, and a fault in handling
     // its answers loses only the interface).
-    let ec_hid = match catch_panic(|| Ok(probe_ec_hid(device.ec_hid.as_deref(), &mut log))) {
+    let mut ec_hid = match catch_panic(|| Ok(probe_ec_hid(device.ec_hid.as_deref(), &mut log))) {
         Ok(ec_hid) => ec_hid,
         Err(error) => {
             log.line(format!("EC HID capability probe failed: {error}"));
@@ -402,6 +402,16 @@ pub fn probe(
     // A flag that answers may still be a constant (the NL16-71G's 0): the control loop lets it hold the modes back only
     // once it has been seen on.
     let wmi_battery_boost = boost_raw.is_some_and(is_ok);
+    if !profile.ec_hid_power_status_live
+        && let Some(hid) = ec_hid.as_mut()
+    {
+        if wmi_battery_boost {
+            hid.battery_boost = false;
+            log.line("EC HID power status: cached on this BIOS; using WMI battery-boost and ignoring ModeLimit");
+        } else {
+            log.line("EC HID power status: cached on this BIOS; ignoring ModeLimit");
+        }
+    }
     let hid_battery_boost = ec_hid.as_ref().is_some_and(|h| h.battery_boost);
     let battery_boost_flag = wmi_battery_boost || hid_battery_boost;
 

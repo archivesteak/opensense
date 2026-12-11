@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use opensense_contract::bios::{BiosAccess, BiosChangeResult, BiosSetting};
 use opensense_contract::boot::{BootLogoResult, BootLogoState, PixelSize};
@@ -47,6 +47,7 @@ use crate::hardware::firmware_events::{FirmwareEvent, FirmwareEvents, WmiFirmwar
 use crate::hardware::firmware_profile::AcerFirmwareProfile;
 use crate::hardware::hid::bus::{HidBus, UnavailableHidBus, WindowsHidBus};
 use crate::hardware::hid::ec_hid::EcHidDevice;
+use crate::hardware::hid::hotkey_input::HidHotkeyWatcher;
 use crate::hardware::system_info::{PowerSource, SystemPowerSource};
 use crate::hardware::system_power::{SystemPower, WindowsSystemPower};
 use crate::hardware::wmi::{WindowsWmi, WmiTransport};
@@ -225,6 +226,7 @@ struct Parts {
     lighting: Option<Arc<LightingService>>,
     power_service: Option<Arc<PowerService>>,
     firmware_events: Option<Arc<dyn FirmwareEvents>>,
+    hid_hotkeys: Option<Arc<HidHotkeyWatcher>>,
     boot_logo: Option<Arc<dyn BootLogoStore>>,
     /// The old lights and keyboard settings still stopping after a HID change; a later rescan waits for the same ones.
     hid_drain: Option<Task<()>>,
@@ -258,6 +260,7 @@ impl Default for Parts {
             lighting: None,
             power_service: None,
             firmware_events: None,
+            hid_hotkeys: None,
             boot_logo: None,
             hid_drain: None,
         }
@@ -270,6 +273,13 @@ impl Default for Parts {
 struct HidChanges {
     paths: BTreeSet<String>,
     timer: Option<Timer>,
+}
+
+/// Which path delivered a Mode key press, used to ignore a duplicate if firmware emits both.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ModeKeySource {
+    Wmi,
+    Hid,
 }
 
 /// The engine (see the module's docs).
@@ -287,6 +297,8 @@ pub struct OpenSenseEngine {
     parts: Mutex<Parts>,
     latest: Mutex<Option<Telemetry>>,
     recent_events: Mutex<VecDeque<(String, FirmwareEvent)>>,
+    recent_hid_hotkeys: Mutex<VecDeque<(String, String)>>,
+    last_mode_key: Mutex<Option<(ModeKeySource, Instant)>>,
     recent_sensor_notes: Mutex<VecDeque<(String, String)>>,
     hid_changes: Mutex<HidChanges>,
     boot_logo_gate: Mutex<()>,
@@ -321,6 +333,8 @@ impl OpenSenseEngine {
                 parts: Mutex::new(Parts::default()),
                 latest: Mutex::new(None),
                 recent_events: Mutex::new(VecDeque::new()),
+                recent_hid_hotkeys: Mutex::new(VecDeque::new()),
+                last_mode_key: Mutex::new(None),
                 recent_sensor_notes: Mutex::new(VecDeque::new()),
                 hid_changes: Mutex::new(HidChanges::default()),
                 boot_logo_gate: Mutex::new(()),
@@ -488,6 +502,15 @@ impl OpenSenseEngine {
         if let Some(power) = power {
             let _ = power.on_resume();
         }
+        // Re-open any HID hotkey handle torn down across sleep (I2C-HID can reset without a PnP arrival).
+        let me = self.me.clone();
+        let work = Task::spawn("OpenSense HID hotkey resume", move || {
+            if let Some(engine) = me.upgrade() {
+                engine.sync_hid_hotkeys();
+            }
+            Ok(())
+        });
+        Self::observe_work(&work, "HID hotkey resume");
     }
 
     /// AC power was connected or removed.

@@ -7,8 +7,8 @@
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
-use std::rc::Rc;
-use std::time::Duration;
+use std::rc::{Rc, Weak};
+use std::time::{Duration, Instant};
 
 use opensense_contract::control::FanControlMode;
 use opensense_contract::hardware::FanChip;
@@ -47,10 +47,16 @@ const MODE_TOAST_LIFETIME: Duration = Duration::from_secs(60);
 /// Windows shows at most this many characters of a notification-area tooltip.
 const TOOLTIP_LIMIT: usize = 127;
 
+/// Coalesced Win32 timer IDs on the UI thread mailbox for background flushes.
+const TIMER_USER_SETTINGS_SAVE: usize = 1;
+const TIMER_FANS_PUSH: usize = 2;
+const TIMER_LIGHTING_APPLY: usize = 3;
+
 pub type Job = Box<dyn FnOnce(&mut Model)>;
 
 thread_local! {
     static SENDER: RefCell<Option<LocalSender<Msg>>> = const { RefCell::new(None) };
+    static MODEL: RefCell<Option<Weak<RefCell<Model>>>> = const { RefCell::new(None) };
     static JOBS: RefCell<VecDeque<Job>> = const { RefCell::new(VecDeque::new()) };
 }
 
@@ -60,6 +66,60 @@ pub fn send(msg: Msg) {
         if let Some(sender) = sender.borrow().as_ref() {
             let _ = sender.send(msg);
         }
+    });
+}
+
+/// Applies `msg` synchronously to the shared UI-thread model. Returns `false` if the model is not
+/// yet registered or is currently borrowed.
+pub fn apply_sync(msg: Msg) -> bool {
+    let Some(model) = MODEL.with(|slot| slot.borrow().as_ref().and_then(Weak::upgrade)) else {
+        return false;
+    };
+    let Ok(mut model) = model.try_borrow_mut() else {
+        return false;
+    };
+    let may_affect_tray = matches!(
+        msg,
+        Msg::Fans(FansMsg::Mode(_)) | Msg::Settings(SettingsMsg::Fahrenheit(_))
+    );
+    model.apply_message(msg);
+    let flush_app = model.has_commands() || may_affect_tray;
+    drop(model);
+    if flush_app {
+        send(Msg::FlushApp);
+    }
+    true
+}
+
+/// Creates a window callback that updates [`Model`] synchronously inside `windows-reactor`'s native
+/// event dispatch (`event.invoke()`), before any already-queued `WindowInput` (such as 1 Hz
+/// telemetry) or sibling message (`ShowZones`) can render stale state and write old values back
+/// onto controlled WinUI elements (`ColorPicker`, `ToggleSwitch`, `NavigationView`, `Slider`, etc.).
+pub fn sync_callback<T: 'static>(cx: &ViewContext<MainWindow>, map: impl Fn(T) -> Msg + 'static) -> Callback<T> {
+    let sender = cx.sender();
+    Callback::new(move |value: T| {
+        let msg = map(value);
+        if apply_sync(msg.clone()) {
+            let _ = sender.send(Msg::SyncRender);
+        } else {
+            let _ = sender.send(msg);
+        }
+    })
+}
+
+/// Runs a background-flush `job` (saving settings or sending lighting/fan state to the service) on
+/// the UI thread after `delay`, coalescing repeated triggers for `timer_id` into one Win32 timer
+/// without spawning threads or bumping `model.revision` (which would queue a redundant
+/// `WindowInput` render while the user is actively dragging a control).
+fn schedule_quiet(timer_id: usize, delay: Duration, job: impl FnOnce(&mut Model) + 'static) {
+    ui_thread::set_timer(timer_id, delay, move || {
+        if let Some(model) = MODEL.with(|slot| slot.borrow().as_ref().and_then(Weak::upgrade))
+            && let Ok(mut model) = model.try_borrow_mut()
+        {
+            job(&mut model);
+            return;
+        }
+        apply(job);
     });
 }
 
@@ -90,6 +150,25 @@ pub enum Page {
 }
 
 impl Page {
+    pub const COUNT: usize = 5;
+    pub const ALL: [Page; Self::COUNT] = [
+        Page::Dashboard,
+        Page::Fans,
+        Page::Lighting,
+        Page::System,
+        Page::Settings,
+    ];
+
+    pub const fn index(self) -> usize {
+        match self {
+            Page::Dashboard => 0,
+            Page::Fans => 1,
+            Page::Lighting => 2,
+            Page::System => 3,
+            Page::Settings => 4,
+        }
+    }
+
     pub fn tag(self) -> &'static str {
         match self {
             Page::Dashboard => "dashboard",
@@ -101,15 +180,7 @@ impl Page {
     }
 
     pub fn from_tag(tag: &str) -> Option<Page> {
-        [
-            Page::Dashboard,
-            Page::Fans,
-            Page::Lighting,
-            Page::System,
-            Page::Settings,
-        ]
-        .into_iter()
-        .find(|p| p.tag().eq_ignore_ascii_case(tag))
+        Self::ALL.into_iter().find(|p| p.tag().eq_ignore_ascii_case(tag))
     }
 }
 
@@ -127,7 +198,15 @@ pub enum Command {
 pub enum Msg {
     /// Run the queued jobs ([`apply`]).
     Jobs,
+    /// Drain app-level commands and refresh the tray after [`MainWindow`] applied a message synchronously.
+    FlushApp,
+    /// Re-render [`MainWindow`] after [`sync_callback`] already mutated the shared model.
+    SyncRender,
     Navigate(Page),
+    /// Incoming page is laid out and the atomic GPU transition batch has started; make its outer `Border` visible.
+    PageTransitionStart(u64),
+    /// GPU transition batch completed; unmount the outgoing page and settle on the active page.
+    PageTransitionFinish(u64),
     TogglePane,
     WindowCreated(isize),
     /// The window's light or dark scheme, as Windows or the theme setting makes it.
@@ -260,10 +339,27 @@ pub enum FansMsg {
     CleanFans,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PageTransition {
+    /// Initial page mounts invisibly until laid out, then slides up on the GPU over 300 ms.
+    Initial { page: Page, id: u64, started: bool },
+    /// Page-to-page GPU transition: `to` pre-mounts invisibly while XAML constructs & lays it out (`started = false`),
+    /// then ONE atomic Composition batch runs `from`'s 150 ms ease-in fade-out and `to`'s 150 ms-delayed instant
+    /// reveal + 300 ms Fluent-decelerate slide-up on the same GPU clock (`started = true`, 0 ms blank gap).
+    Switch {
+        from: Page,
+        to: Page,
+        id: u64,
+        started_at: Option<Instant>,
+    },
+}
+
 /// The shell's own state (C#'s `ShellViewModel` and the main window's).
 pub struct Shell {
     pub state: SessionState,
     pub page: Page,
+    pub page_transition: Option<PageTransition>,
+    pub page_transition_id: u64,
     pub pane_open: bool,
     pub lighting_available: bool,
     pub fans_available: bool,
@@ -308,6 +404,11 @@ pub struct Model {
 }
 
 impl Model {
+    #[cfg(test)]
+    pub(crate) fn new_for_test(options: LaunchOptions) -> Self {
+        Self::new(options)
+    }
+
     fn new(options: LaunchOptions) -> Self {
         let user = UserSettingsService::load();
         let fahrenheit = user.current().ui.use_fahrenheit;
@@ -323,6 +424,8 @@ impl Model {
             shell: Shell {
                 state: SessionState::Starting,
                 page: Page::Dashboard,
+                page_transition: None,
+                page_transition_id: 0,
                 pane_open: true,
                 lighting_available: false,
                 fans_available: false,
@@ -458,18 +561,109 @@ impl Model {
             .as_deref()
             .and_then(Page::from_tag)
             .unwrap_or(Page::Dashboard);
-        self.navigate(page);
+        let target = self.resolve_page(page);
+        self.shell.page = target;
+        self.lighting.show_zones();
+        if self.animate() {
+            let id = self.next_transition_id();
+            self.shell.page_transition = Some(PageTransition::Initial {
+                page: target,
+                id,
+                started: false,
+            });
+        } else {
+            self.finish_page_transition();
+        }
     }
 
-    pub fn navigate(&mut self, page: Page) {
+    fn resolve_page(&self, page: Page) -> Page {
         let available = match page {
             Page::Fans => self.shell.fans_available,
             Page::Lighting => self.shell.lighting_available,
             _ => true,
         };
-        self.shell.page = if available { page } else { Page::Dashboard };
+        if available { page } else { Page::Dashboard }
+    }
+
+    fn next_transition_id(&mut self) -> u64 {
+        self.shell.page_transition_id = self.shell.page_transition_id.wrapping_add(1).max(1);
+        self.shell.page_transition_id
+    }
+
+    pub fn navigate(&mut self, page: Page) {
+        self.navigate_at(page, Instant::now());
+    }
+
+    pub(crate) fn navigate_at(&mut self, page: Page, now: Instant) {
+        let target = self.resolve_page(page);
         // A change the keyboard preview had yet to show when it went.
         self.lighting.show_zones();
+        if target == self.shell.page {
+            return;
+        }
+        let prev = self.shell.page;
+        self.shell.page = target;
+        if !self.shell.is_ready() || !self.animate() {
+            self.finish_page_transition();
+            return;
+        }
+        // Determine which page is visually on screen right now: during the first 150 ms of a running
+        // `Switch` (or while `to` is still pre-mounting), `from` is still the visible page; once `150 ms`
+        // has elapsed, `to` has taken over and becomes the new outgoing page.
+        let visible = match self.shell.page_transition {
+            Some(PageTransition::Switch {
+                from, started_at: None, ..
+            }) => from,
+            Some(PageTransition::Switch {
+                from,
+                started_at: Some(t0),
+                ..
+            }) if now.saturating_duration_since(t0) < crate::pages::transition::OUTGOING_FADE_DURATION => from,
+            _ => prev,
+        };
+        if visible == target {
+            self.finish_page_transition();
+            return;
+        }
+        let id = self.next_transition_id();
+        self.shell.page_transition = Some(PageTransition::Switch {
+            from: visible,
+            to: target,
+            id,
+            started_at: None,
+        });
+    }
+
+    pub fn start_page_transition(&mut self, id: u64) {
+        self.start_page_transition_at(id, Instant::now());
+    }
+
+    pub(crate) fn start_page_transition_at(&mut self, id: u64, now: Instant) {
+        match &mut self.shell.page_transition {
+            Some(PageTransition::Initial { id: cur, started, .. }) if *cur == id => {
+                *started = true;
+            }
+            Some(PageTransition::Switch {
+                id: cur, started_at, ..
+            }) if *cur == id && started_at.is_none() => {
+                *started_at = Some(now);
+            }
+            _ => {}
+        }
+    }
+
+    pub fn finish_page_transition_if(&mut self, id: u64) {
+        let matches = matches!(
+            self.shell.page_transition,
+            Some(PageTransition::Initial { id: cur, .. } | PageTransition::Switch { id: cur, .. }) if cur == id
+        );
+        if matches {
+            self.finish_page_transition();
+        }
+    }
+
+    fn finish_page_transition(&mut self) {
+        self.shell.page_transition = None;
     }
 
     /// An in-app notice; an important one also as a toast (C#'s `ToastService` showed those whether or not the window
@@ -495,13 +689,15 @@ impl Model {
     /// Changes this user's settings and saves them shortly after.
     pub fn update_user_settings(&mut self, change: impl FnOnce(&mut opensense_contract::settings::UserSettings)) {
         if let Some(generation) = self.user.update(change) {
-            post_after(SAVE_DELAY, move |model| model.user.save_if_last(generation));
+            schedule_quiet(TIMER_USER_SETTINGS_SAVE, SAVE_DELAY, move |model| {
+                model.user.save_if_last(generation);
+            });
         }
     }
 
     fn schedule_fans_push(&mut self, generation: Option<u64>) {
         if let Some(generation) = generation {
-            post_after(PUSH_DELAY, move |model| {
+            schedule_quiet(TIMER_FANS_PUSH, PUSH_DELAY, move |model| {
                 let current = model.session.settings().profile.clone();
                 if let Some(profile) = model.fans.profile(generation, &current) {
                     model.session.set_profile(profile);
@@ -586,7 +782,7 @@ impl Model {
             }
         };
         if let Some(generation) = push {
-            post_after(APPLY_DELAY, move |model| {
+            schedule_quiet(TIMER_LIGHTING_APPLY, APPLY_DELAY, move |model| {
                 if let Some(config) = model.lighting.config(generation, &model.session) {
                     model.session.set_lighting(config);
                 }
@@ -891,6 +1087,70 @@ impl Model {
         }
         self.command(Command::Quit);
     }
+    pub fn has_commands(&self) -> bool {
+        !self.commands.is_empty()
+    }
+
+    /// Applies `msg` to the model. Called synchronously from [`MainWindow::update`] so the window's
+    /// immediate render matches every controlled WinUI element (`ToggleSwitch`, `ColorPicker`,
+    /// `NavigationView`, `Slider`, etc.) without writing stale values back to native controls, and
+    /// from [`OpenSenseApp::update`] for messages originating outside the window.
+    pub fn apply_message(&mut self, msg: Msg) {
+        match msg {
+            Msg::Jobs => {
+                while let Some(job) = JOBS.with(|jobs| jobs.borrow_mut().pop_front()) {
+                    job(self);
+                }
+            }
+            Msg::FlushApp | Msg::SyncRender => {}
+            Msg::Navigate(page) => self.navigate(page),
+            Msg::PageTransitionStart(id) => self.start_page_transition(id),
+            Msg::PageTransitionFinish(id) => self.finish_page_transition_if(id),
+            Msg::TogglePane => self.shell.pane_open = !self.shell.pane_open,
+            Msg::WindowCreated(hwnd) => {
+                self.hwnd = Some(hwnd);
+                crate::shell::window_hooks::install(hwnd);
+            }
+            Msg::ColorScheme(scheme) => self.color_scheme = scheme,
+            Msg::WindowWidth(width) => self.window_width = width,
+            Msg::WindowVisibility(visible) => {
+                self.window_visible = visible;
+                self.animations = platform::animations_enabled();
+                if !self.animate() && self.shell.page_transition.is_some() {
+                    self.finish_page_transition();
+                }
+            }
+            Msg::CloseRequested => self.close_requested(),
+            Msg::ShowWindow => self.command(Command::ShowWindow),
+            Msg::Quit => self.command(Command::Quit),
+            Msg::DismissNotice(id) => self.notices.dismiss(id),
+            Msg::RetryElevation => self.command(Command::RelaunchElevated),
+            Msg::StartService => {
+                std::thread::spawn(|| {
+                    let started = platform::run_elevated("--start-service", true) == platform::Elevated::Started;
+                    post(move |model| {
+                        if started {
+                            model.initialize();
+                        } else {
+                            model.show_notice(
+                                l10n::get("Notice_Service_Title"),
+                                l10n::get("Notice_ServiceStartFailed"),
+                                Severity::Error,
+                                false,
+                            );
+                        }
+                    });
+                });
+            }
+            Msg::Fans(msg) => self.on_fans(msg),
+            Msg::Lighting(msg) => self.on_lighting(msg),
+            Msg::System(msg) => self.on_system(msg),
+            Msg::Settings(msg) => self.on_settings(msg),
+            Msg::DialogText(id, second, text) => self.dialogs.set_text(id, second, text),
+            Msg::DialogClosed(id, result) => self.dialog_closed(id, result),
+            Msg::AccentChanged => self.accent = AccentColors::read(),
+        }
+    }
 }
 
 /// The application root: the model, and what lives as long as the app (the tray icon, the single-instance claim).
@@ -923,6 +1183,7 @@ impl Application for OpenSenseApp {
         }
 
         let model = Rc::new(RefCell::new(Model::new(input.options.clone())));
+        MODEL.with(|slot| *slot.borrow_mut() = Some(Rc::downgrade(&model)));
         let mut instance = input.instance.borrow_mut().take();
         if let Some(instance) = &mut instance {
             instance.watch(
@@ -999,56 +1260,9 @@ impl Application for OpenSenseApp {
     }
 
     fn update(&mut self, msg: Msg, context: &ApplicationContext<Self>) {
-        {
+        if !matches!(msg, Msg::FlushApp) {
             let mut model = self.model.borrow_mut();
-            match msg {
-                Msg::Jobs => {
-                    while let Some(job) = JOBS.with(|jobs| jobs.borrow_mut().pop_front()) {
-                        job(&mut model);
-                    }
-                }
-                Msg::Navigate(page) => model.navigate(page),
-                Msg::TogglePane => model.shell.pane_open = !model.shell.pane_open,
-                Msg::WindowCreated(hwnd) => {
-                    model.hwnd = Some(hwnd);
-                    crate::shell::window_hooks::install(hwnd);
-                }
-                Msg::ColorScheme(scheme) => model.color_scheme = scheme,
-                Msg::WindowWidth(width) => model.window_width = width,
-                Msg::WindowVisibility(visible) => {
-                    model.window_visible = visible;
-                    model.animations = platform::animations_enabled();
-                }
-                Msg::CloseRequested => model.close_requested(),
-                Msg::ShowWindow => model.command(Command::ShowWindow),
-                Msg::Quit => model.command(Command::Quit),
-                Msg::DismissNotice(id) => model.notices.dismiss(id),
-                Msg::RetryElevation => model.command(Command::RelaunchElevated),
-                Msg::StartService => {
-                    std::thread::spawn(|| {
-                        let started = platform::run_elevated("--start-service", true) == platform::Elevated::Started;
-                        post(move |model| {
-                            if started {
-                                model.initialize();
-                            } else {
-                                model.show_notice(
-                                    l10n::get("Notice_Service_Title"),
-                                    l10n::get("Notice_ServiceStartFailed"),
-                                    Severity::Error,
-                                    false,
-                                );
-                            }
-                        });
-                    });
-                }
-                Msg::Fans(msg) => model.on_fans(msg),
-                Msg::Lighting(msg) => model.on_lighting(msg),
-                Msg::System(msg) => model.on_system(msg),
-                Msg::Settings(msg) => model.on_settings(msg),
-                Msg::DialogText(id, second, text) => model.dialogs.set_text(id, second, text),
-                Msg::DialogClosed(id, result) => model.dialog_closed(id, result),
-                Msg::AccentChanged => model.accent = AccentColors::read(),
-            }
+            model.apply_message(msg);
             model.revision += 1;
         }
         let commands = std::mem::take(&mut self.model.borrow_mut().commands);
@@ -1127,7 +1341,36 @@ impl OpenSenseApp {
             model.user.flush();
         }
         self.instance = None;
+        MODEL.with(|slot| slot.borrow_mut().take());
         ui_thread::shutdown();
         context.exit();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn apply_sync_updates_registered_model_and_handles_reentrant_borrow() {
+        let model = Rc::new(RefCell::new(Model::new_for_test(LaunchOptions::default())));
+        model.borrow_mut().shell.state = SessionState::Ready;
+        model.borrow_mut().shell.lighting_available = true;
+        MODEL.with(|slot| *slot.borrow_mut() = Some(Rc::downgrade(&model)));
+
+        assert!(apply_sync(Msg::TogglePane));
+        assert!(!model.borrow().shell.pane_open);
+
+        assert!(apply_sync(Msg::Fans(FansMsg::CoolBoost(true))));
+        assert!(model.borrow().fans.cool_boost);
+
+        // If the model is currently borrowed, `apply_sync` returns `false` instead of panicking.
+        {
+            let _borrowed = model.borrow();
+            assert!(!apply_sync(Msg::TogglePane));
+        }
+
+        MODEL.with(|slot| slot.borrow_mut().take());
+        assert!(!apply_sync(Msg::TogglePane));
     }
 }

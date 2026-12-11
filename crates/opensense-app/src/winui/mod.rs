@@ -14,11 +14,23 @@
 #[rustfmt::skip]
 pub mod bindings;
 
+use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::thread::{self, ThreadId};
 
 use windows_core::{HSTRING, IInspectable, Interface, Ref, Result};
+use windows_reference::IReference;
 
-use bindings::{Application, ResourceDictionary, XamlReader};
+use bindings::{
+    Application, AutomationProperties, DependencyObject, DependencyProperty, PropertyChangedCallback, PropertyMetadata,
+    ResourceDictionary, Setter, Style, TypeKind, TypeName, UIElement, VisualTreeHelper, XamlReader,
+};
+
+thread_local! {
+    static ROOT_ELEMENT: RefCell<Option<UIElement>> = const { RefCell::new(None) };
+    static PAGE_HOST_ELEMENT: RefCell<Option<DependencyObject>> = const { RefCell::new(None) };
+    static ROOT_TRACKER_DP: RefCell<Option<DependencyProperty>> = const { RefCell::new(None) };
+}
 
 const XAML_NAMESPACES: &str = r#"xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:controls="using:Microsoft.UI.Xaml.Controls" xmlns:animatedvisuals="using:Microsoft.UI.Xaml.Controls.AnimatedVisuals""#;
 
@@ -58,10 +70,105 @@ pub fn install_app_resources(right_to_left: bool, language: &str) -> Result<()> 
         include_str!("expander.xaml")
     );
     let dictionary: ResourceDictionary = XamlReader::Load(&HSTRING::from(xaml))?.cast()?;
+    if let Err(error) = attach_root_tracker(&dictionary) {
+        log::warn!("Could not attach GPU transition root tracker: {error}");
+    }
     Application::Current()?
         .Resources()?
         .MergedDictionaries()?
         .Append(&dictionary)
+}
+
+/// Registers an attached property on `RelativePanel`'s app-wide implicit style (only `MainWindow`'s root
+/// uses a `RelativePanel`) so we receive its native `UIElement` once on creation and can look up page hosts
+/// for `ElementCompositionPreview` GPU transitions.
+fn attach_root_tracker(dictionary: &ResourceDictionary) -> Result<()> {
+    let callback = PropertyChangedCallback::new(|sender, _| {
+        if let Some(obj) = sender.as_ref()
+            && let Ok(element) = obj.cast::<UIElement>()
+        {
+            ROOT_ELEMENT.with(|slot| *slot.borrow_mut() = Some(element));
+            PAGE_HOST_ELEMENT.with(|slot| *slot.borrow_mut() = None);
+        }
+        Ok(())
+    });
+    let default_value: IInspectable = IReference::from(false).into();
+    let metadata = PropertyMetadata::CreateWithDefaultValueAndCallback(&default_value, &callback)?;
+    let dp = DependencyProperty::RegisterAttached(
+        &HSTRING::from("OpenSenseRootTracker"),
+        &TypeName {
+            Name: HSTRING::from("Boolean"),
+            Kind: TypeKind::Primitive,
+        },
+        &TypeName {
+            Name: HSTRING::from("Microsoft.UI.Xaml.Controls.RelativePanel"),
+            Kind: TypeKind::Metadata,
+        },
+        &metadata,
+    )?;
+    ROOT_TRACKER_DP.with(|slot| *slot.borrow_mut() = Some(dp.clone()));
+
+    let true_value: IInspectable = IReference::from(true).into();
+    let setter = Setter::CreateInstance(&dp, &true_value)?;
+    let iter = dictionary.First()?;
+    while iter.HasCurrent()? {
+        let pair = iter.Current()?;
+        if let Ok(style) = pair.Value()?.cast::<Style>()
+            && style
+                .TargetType()
+                .is_ok_and(|t| t.Name == "Microsoft.UI.Xaml.Controls.RelativePanel")
+        {
+            style.Setters()?.Append(&setter)?;
+            break;
+        }
+        _ = iter.MoveNext()?;
+    }
+    Ok(())
+}
+
+/// Finds a live page `UIElement` by `AutomationProperties.AutomationId` inside the cached `host_id` container.
+pub fn find_page_element(host_id: &str, element_id: &str) -> Option<UIElement> {
+    let host = PAGE_HOST_ELEMENT
+        .with(|slot| slot.borrow().clone())
+        .filter(|h| VisualTreeHelper::GetChildrenCount(h).is_ok_and(|n| n > 0))
+        .or_else(|| {
+            let root = ROOT_ELEMENT.with(|slot| slot.borrow().clone())?;
+            let root_obj: DependencyObject = root.cast().ok()?;
+            let found = find_descendant_by_automation_id(&root_obj, host_id, 256)?;
+            PAGE_HOST_ELEMENT.with(|slot| *slot.borrow_mut() = Some(found.clone()));
+            Some(found)
+        })?;
+    find_descendant_by_automation_id(&host, element_id, 32)?
+        .cast::<UIElement>()
+        .ok()
+}
+
+fn find_descendant_by_automation_id(
+    root: &DependencyObject,
+    target_id: &str,
+    max_nodes: usize,
+) -> Option<DependencyObject> {
+    let mut queue = VecDeque::new();
+    queue.push_back(root.clone());
+    let mut visited = 0;
+    while let Some(node) = queue.pop_front() {
+        if AutomationProperties::GetAutomationId(&node).is_ok_and(|id| id == target_id) {
+            return Some(node);
+        }
+        visited += 1;
+        if visited >= max_nodes {
+            break;
+        }
+        let Ok(count) = VisualTreeHelper::GetChildrenCount(&node) else {
+            continue;
+        };
+        for i in 0..count {
+            if let Ok(child) = VisualTreeHelper::GetChild(&node, i) {
+                queue.push_back(child);
+            }
+        }
+    }
+    None
 }
 
 /// The name WinUI gives NavigationView's own Settings item, in the app's language (from WinUI's .pri), for the

@@ -70,6 +70,16 @@ const FILTERS: &[&str] = &[
     "Microsoft.UI.Composition.CompositionStretch",
     // The keyboard preview plays the controller's effect frame by frame, as the C# one did.
     "Microsoft.UI.Xaml.Media.CompositionTarget",
+    // Native GPU Compositor page transitions (ElementCompositionPreview on each page's visual).
+    "Microsoft.UI.Xaml.DependencyProperty",
+    "Microsoft.UI.Xaml.PropertyMetadata",
+    "Microsoft.UI.Xaml.PropertyChangedCallback",
+    "Microsoft.UI.Xaml.DependencyPropertyChangedEventArgs",
+    "Microsoft.UI.Xaml.Setter",
+    "Microsoft.UI.Xaml.SetterBaseCollection",
+    "Microsoft.UI.Xaml.Media.VisualTreeHelper",
+    "Microsoft.UI.Xaml.Hosting.ElementCompositionPreview",
+    "Microsoft.UI.Xaml.Automation.AutomationProperties",
 ];
 
 fn packages() -> PathBuf {

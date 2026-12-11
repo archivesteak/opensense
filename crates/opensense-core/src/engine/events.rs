@@ -1,18 +1,27 @@
-//! The firmware's events, and the diagnostics text.
+//! The firmware's events, Acer's HID hotkey inputs, and the diagnostics text.
 
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
+use std::time::{Duration, Instant};
 
 use opensense_contract::hardware::FanBehavior;
+use opensense_contract::ipc::EngineState;
 use windows::Wdk::System::SystemServices::RtlGetVersion;
 use windows::Win32::System::SystemInformation::OSVERSIONINFOW;
 
-use super::{OpenSenseEngine, cs_bool, local_time, lock};
+use super::{ModeKeySource, OpenSenseEngine, cs_bool, local_time, lock};
 use crate::hardware::firmware_events::{FirmwareEvent, FirmwareEventKind};
 use crate::hardware::firmware_profile::AcerFirmwareProfile;
+use crate::hardware::hid::bus::HidDeviceInfo;
+use crate::hardware::hid::hotkey_input::{self, HidHotkeyWatcher};
+use crate::hardware::wmi::hex;
 use crate::task::Task;
 
 /// How many firmware events the diagnostics keep.
 const RECENT_EVENT_COUNT: usize = 64;
+
+/// Ignore a duplicate Mode key press from the other channel (WMI vs HID) arriving right after the first.
+const MODE_KEY_DEDUP_WINDOW: Duration = Duration::from_millis(250);
 
 /// How many notes on discarded CPU temperature readings the diagnostics keep.
 const RECENT_SENSOR_NOTE_COUNT: usize = 16;
@@ -36,7 +45,7 @@ fn os_description() -> String {
 
 impl OpenSenseEngine {
     pub(super) fn diagnostics(&self) -> String {
-        let (device_name, bios_version, ec_hid, caps, detected, firmware, watched, hid) = {
+        let (device_name, bios_version, ec_hid, caps, detected, firmware, watched, hid_hotkeys, hid) = {
             let parts = self.parts();
             (
                 parts.device_name.clone(),
@@ -46,6 +55,7 @@ impl OpenSenseEngine {
                 parts.detected.clone(),
                 parts.firmware.clone(),
                 parts.firmware_events.is_some(),
+                parts.hid_hotkeys.clone(),
                 parts.hid.clone(),
             )
         };
@@ -109,6 +119,24 @@ impl OpenSenseEngine {
         for (time, event) in lock(&self.recent_events).iter() {
             line(&format!("  {time} {event}"));
         }
+        let watched_hotkeys = hid_hotkeys.map(|w| w.watched()).unwrap_or_default();
+        if watched_hotkeys.is_empty() {
+            line("HID hotkey inputs: none");
+        } else {
+            line("HID hotkey inputs:");
+            for device in watched_hotkeys {
+                line(&format!("  {device}"));
+            }
+        }
+        {
+            let hotkeys = lock(&self.recent_hid_hotkeys);
+            if !hotkeys.is_empty() {
+                line("Recent HID hotkey reports:");
+            }
+            for (time, report) in hotkeys.iter() {
+                line(&format!("  {time} {report}"));
+            }
+        }
         {
             let notes = lock(&self.recent_sensor_notes);
             if !notes.is_empty() {
@@ -145,6 +173,84 @@ impl OpenSenseEngine {
             events.stop();
             log::info!("The firmware's events (APGeEvent) cannot be watched");
         }
+        self.start_hid_hotkeys();
+    }
+
+    fn start_hid_hotkeys(&self) {
+        let Some(hid) = self.parts().hid.clone() else {
+            return;
+        };
+        let me = self.me.clone();
+        let watcher = HidHotkeyWatcher::start(
+            hid,
+            Arc::new(move |device: &HidDeviceInfo, report: &[u8]| {
+                if let Some(engine) = me.upgrade() {
+                    engine.on_hid_hotkey_report(device, report);
+                }
+            }),
+        );
+        self.parts().hid_hotkeys = Some(watcher);
+    }
+
+    pub(super) fn sync_hid_hotkeys(&self) {
+        let _session = lock(&self.session);
+        let (hid, hotkeys) = {
+            let parts = self.parts();
+            if parts.state != EngineState::Ready || self.disposed.load(Ordering::SeqCst) {
+                return;
+            }
+            (parts.hid.clone(), parts.hid_hotkeys.clone())
+        };
+        if let (Some(hid), Some(hotkeys)) = (hid, hotkeys) {
+            let devices = hid.enumerate();
+            hotkeys.sync(&devices);
+        }
+    }
+
+    fn on_hid_hotkey_report(&self, device: &HidDeviceInfo, report: &[u8]) {
+        if self.disposed.load(Ordering::SeqCst) {
+            return;
+        }
+        let mode_key = hotkey_input::is_mode_key_press(report);
+        let summary = format!(
+            "{:04X}:{:04X} {}{}",
+            device.vendor_id,
+            device.product_id,
+            hex(report),
+            if mode_key { " (ModeKey)" } else { "" }
+        );
+        {
+            let mut recent = lock(&self.recent_hid_hotkeys);
+            recent.push_back((local_time(), summary));
+            while recent.len() > RECENT_EVENT_COUNT {
+                recent.pop_front();
+            }
+        }
+        if mode_key {
+            self.dispatch_mode_key(ModeKeySource::Hid);
+        }
+    }
+
+    fn dispatch_mode_key(&self, source: ModeKeySource) {
+        let now = Instant::now();
+        {
+            let mut last = lock(&self.last_mode_key);
+            if let Some((previous, at)) = *last
+                && previous != source
+                && now.duration_since(at) < MODE_KEY_DEDUP_WINDOW
+            {
+                return;
+            }
+            *last = Some((source, now));
+        }
+        let me = self.me.clone();
+        let work = Task::spawn("OpenSense mode key", move || {
+            if let Some(engine) = me.upgrade() {
+                engine.on_mode_key();
+            }
+            Ok(())
+        });
+        Self::observe_work(&work, "mode key");
     }
 
     fn on_firmware_event(&self, event: &FirmwareEvent) {
@@ -168,14 +274,7 @@ impl OpenSenseEngine {
             controller.on_dust_defender_event(running);
         }
         if event.mode_key_pressed() {
-            let me = self.me.clone();
-            let work = Task::spawn("OpenSense mode key", move || {
-                if let Some(engine) = me.upgrade() {
-                    engine.on_mode_key();
-                }
-                Ok(())
-            });
-            Self::observe_work(&work, "mode key");
+            self.dispatch_mode_key(ModeKeySource::Wmi);
         }
         if event.kind == FirmwareEventKind::BATTERY_BOOST
             && let Some(controller) = &controller
@@ -188,9 +287,15 @@ impl OpenSenseEngine {
     }
 
     pub(super) fn stop_firmware_events(&self) {
-        let events = self.parts().firmware_events.take();
+        let (events, hotkeys) = {
+            let mut parts = self.parts();
+            (parts.firmware_events.take(), parts.hid_hotkeys.take())
+        };
         if let Some(events) = events {
             events.stop();
+        }
+        if let Some(hotkeys) = hotkeys {
+            hotkeys.stop();
         }
     }
 

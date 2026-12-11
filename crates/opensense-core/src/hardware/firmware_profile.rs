@@ -30,7 +30,7 @@ pub struct AcerFirmwareProfile {
     /// False where misc 0x0A/0x0B are refused or do nothing (the modes then go through the EC HID interface or function 7).
     pub wmi_operating_modes_supported: Option<bool>,
     /// The firmware moves the mode relative to the one in force (the AN515-57's ACPI steps Intel DTT's profile index), so
-    /// a mode goes out from Balanced. The reviewed Nitro V 16s store the mode itself.
+    /// a mode goes out from Balanced. The reviewed BIOSes store the mode itself.
     pub requires_balanced_mode_reset: bool,
     /// `GetGamingFanSpeed` echoes what was set (the ANV16S-61's answers the CPU fan's value for the GPU and fails for the
     /// CPU).
@@ -63,6 +63,11 @@ pub struct AcerFirmwareProfile {
     /// The longest BIOS password that can be typed at the next start: 16 unless the reviewed BIOS's password check takes
     /// 128 (a longer one set through WMI would be cut short, or refused when asked for).
     pub bios_password_max_length: i32,
+    /// `EcHidStatus::BatteryBoost`, `Adapter` and `ModeLimit` refresh from live EC state on read. False on the ANV15-51
+    /// and ANV15-52's ZYQ board, whose EC answers cached bytes without refreshing them and never clears `ModeLimit`
+    /// (the inverse of the battery-boost bit) when battery boost returns after unplugging and replugging the adapter;
+    /// WMI `GetGamingSysInfo(0x02)` reads that bit live, and `ModeLimit` is ignored there.
+    pub ec_hid_power_status_live: bool,
 }
 
 impl Default for AcerFirmwareProfile {
@@ -84,12 +89,13 @@ impl Default for AcerFirmwareProfile {
             wmi_windows_key_supported: None,
             wmi_backlight_timeout_supported: None,
             bios_password_max_length: 16,
+            ec_hid_power_status_live: true,
         }
     }
 }
 
 /// The reviewed models and the BIOS version reviewed for each.
-const REVIEWED_BIOS: [(&str, &str); 15] = [
+const REVIEWED_BIOS: [(&str, &str); 17] = [
     ("ANV16-41", "1.16"),
     ("ANV16-71", "1.11"),
     ("ANV16-72", "1.50"),
@@ -102,9 +108,11 @@ const REVIEWED_BIOS: [(&str, &str); 15] = [
     ("ANV16S-61", "1.14"),
     ("ANV16S-71", "1.06"),
     ("PHN16-73", "1.28"),
+    ("PHN16-I71", "1.02"),
     ("NL16-71G", "1.19"),
     ("PH717-71", "1.10"),
     ("ANV15-51", "1.53"),
+    ("ANV15-52", "1.53"),
 ];
 
 /// The first `digits.digits` in `version` that isn't part of a longer run of digits and dots (C#'s
@@ -129,20 +137,22 @@ impl AcerFirmwareProfile {
             return AcerFirmwareProfile::default();
         };
         let revision = bios_version.map(bios_revision);
-        let predator = code == "PHN16-73";
+        let predator = matches!(code, "PHN16-73" | "PHN16-I71");
         // The Nitro Lite's whole gaming interface is stubs in SMM but the temperatures; its modes are function 7's, which
         // says so itself, and its battery-boost flag is a constant 0, which never holds anything back.
         let lite = code == "NL16-71G";
         // The Helios 700 has CoolBoost and no modes; its fan speeds are duties, its keyboard is a USB one, and overdrive,
         // the EC's Windows key lock and the auto-off function have nothing behind them.
         let helios700 = code == "PH717-71";
-        // The ANV15-51's package holds two boards. ZYP: misc 0x0B sets the mode itself (Quiet, Balanced, Performance,
-        // Eco), fan speeds are duties, and the keyboard methods are stubs (its EC changes the brightness with the Fn keys
-        // alone). ZYQ: misc 0x0A/0x0B are refused and the EC HID interface sets the modes and the brightness; fan speeds
-        // are boosts. Function 7 is a stub on both. Without an answering HID interface it is taken for ZYP: fans then go
-        // to full speed near the limit instead of slowing there.
-        let zyp = code == "ANV15-51" && !ec_hid;
-        let zyq = code == "ANV15-51" && ec_hid;
+        // The ANV15-51 and ANV15-52 share the same BIOS package, which holds two boards. ZYP: misc 0x0B sets the mode
+        // itself (Quiet, Balanced, Performance, Eco), fan speeds are duties, and the keyboard methods are stubs (its EC
+        // changes the brightness with the Fn keys alone). ZYQ: misc 0x0A/0x0B are refused and the EC HID interface sets
+        // the modes and the brightness; fan speeds are boosts; its EC HID power-status queries return cached bytes and
+        // never clear ModeLimit after an unplug/replug. Function 7 is a stub on both. Without an answering HID
+        // interface it is taken for ZYP: fans then go to full speed near the limit instead of slowing there.
+        let nitro_v15 = matches!(code, "ANV15-51" | "ANV15-52");
+        let zyp = nitro_v15 && !ec_hid;
+        let zyq = nitro_v15 && ec_hid;
         // Misc 0x0A/0x0B and the keyboard methods are stubs in SMM (refused on the PH717-71); the modes, where there are
         // any, go through the EC HID interface or function 7.
         let no_wmi_modes = lite || helios700 || matches!(code, "ANV16-72" | "ANV16-I31");
@@ -156,7 +166,7 @@ impl AcerFirmwareProfile {
                 "ANV16-A31" | "ANV16-A71" | "ANV16S-41" | "ANV16S-61" | "ANV16S-71"
             );
         // The password check takes 128 characters here; the others take 16, or their setup does.
-        let long_password = matches!(code, "ANV16-72" | "ANV16-I31" | "ANV16S-71" | "PHN16-73")
+        let long_password = matches!(code, "ANV16-72" | "ANV16-I31" | "ANV16S-71" | "PHN16-73" | "PHN16-I71")
             && revision.as_deref() == Some(reviewed);
         AcerFirmwareProfile {
             model_code: Some(code.to_owned()),
@@ -169,7 +179,7 @@ impl AcerFirmwareProfile {
             },
             wmi_cool_boost_supported: if predator || helios700 { None } else { Some(false) },
             wmi_operating_modes_supported: if predator { None } else { Some(!no_wmi_modes && !zyq) },
-            requires_balanced_mode_reset: predator,
+            requires_balanced_mode_reset: false,
             fan_boost_readback_reliable: code != "ANV16S-61",
             fixed_fan_speeds: helios700 || zyp,
             minimum_fixed_fan_speed: if zyp { 30 } else { 0 },
@@ -193,6 +203,7 @@ impl AcerFirmwareProfile {
             wmi_windows_key_supported: if helios700 { Some(false) } else { None },
             wmi_backlight_timeout_supported: if helios700 { Some(false) } else { None },
             bios_password_max_length: if long_password { 128 } else { 16 },
+            ec_hid_power_status_live: !zyq,
         }
     }
 }

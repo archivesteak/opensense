@@ -7,9 +7,10 @@ use super::{OpenSenseEngine, lock};
 use crate::error::Result;
 
 impl OpenSenseEngine {
-    /// The Mode key (firmware event 7): the firmware leaves switching to software, so this does what Acer's software
-    /// does (`mode_policy::next_for_key`), keeps the choice in the profile and tells the clients, which show it as a
-    /// toast. The first press also shows that the laptop has the key.
+    /// The Mode key (WMI `APGeEvent` event 7 or Acer's `0x0088/0x0001` HID hotkey collection): the firmware leaves
+    /// switching to software, so this does what Acer's software does (`mode_policy::next_for_key`), keeps the choice in
+    /// the profile and tells the clients, which show it as a toast. The first press also shows that the laptop has the
+    /// key.
     pub(super) fn on_mode_key(&self) {
         if let Err(error) = self.switch_mode_by_key() {
             log::error!("The Mode key could not switch the mode: {error}");

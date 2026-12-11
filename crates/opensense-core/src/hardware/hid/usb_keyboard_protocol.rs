@@ -9,19 +9,20 @@ use opensense_contract::hardware::RgbColor;
 use opensense_contract::lighting::KeyboardLayout;
 
 use super::bus::HidDeviceInfo;
+use super::darfon_keyboard;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UsbKeyboardMaker {
     Chicony,
     Sunrex,
-    /// Darfon keyboards: backlight auto-off and the Windows key only (Acer's software drives no lights on them).
+    /// Darfon keyboards: settings, and legacy lighting on the verified Helios 700 keyboards.
     Darfon,
 }
 
 /// Which of Acer's effect lists a per-key keyboard gets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UsbKeyboardGeneration {
-    /// No lights of its own to drive (Darfon keyboards).
+    /// No verified USB lighting transport (other Darfon keyboards).
     None,
     Chicony,
     /// Sunrex 766x.
@@ -30,6 +31,8 @@ pub enum UsbKeyboardGeneration {
     Sunrex2024,
     /// Sunrex 667x, 867x, 767x, 668x, 868x.
     Sunrex2025,
+    /// Helios 700 9A1A (ANSI) and 9A1B (ISO): RGB through the FF01 settings interface.
+    DarfonLegacy,
 }
 
 /// Effects as the per-key keyboards number them.
@@ -92,7 +95,7 @@ pub struct UsbKeyboardModel {
 }
 
 impl UsbKeyboardModel {
-    /// OpenSense drives its lights (Chicony and Sunrex keyboards).
+    /// OpenSense drives its lights.
     pub fn lighting(&self) -> bool {
         self.generation != UsbKeyboardGeneration::None
     }
@@ -197,6 +200,15 @@ pub fn find(vendor_id: u16, product_id: u16) -> Option<UsbKeyboardModel> {
             };
             Some(model(UsbKeyboardMaker::Sunrex, generation, Some(layout)))
         }
+        DARFON_VENDOR if darfon_keyboard::is_supported_product(product_id) => Some(model(
+            UsbKeyboardMaker::Darfon,
+            UsbKeyboardGeneration::DarfonLegacy,
+            Some(if product_id == darfon_keyboard::ISO_PRODUCT_ID {
+                Iso
+            } else {
+                Ansi
+            }),
+        )),
         DARFON_VENDOR => darfon_keyboard(product_id)
             .map(|layout| model(UsbKeyboardMaker::Darfon, UsbKeyboardGeneration::None, layout)),
         _ => None,
@@ -205,14 +217,23 @@ pub fn find(vendor_id: u16, product_id: u16) -> Option<UsbKeyboardModel> {
 
 /// The interface that takes the keyboard's commands (Acer's software picks the one with 9-byte feature reports).
 pub fn is_command_interface(device: &HidDeviceInfo) -> bool {
-    find(device.vendor_id, device.product_id).is_some() && device.feature_length == COMMAND_LENGTH as i32
+    find(device.vendor_id, device.product_id).is_some_and(|model| {
+        device.feature_length == COMMAND_LENGTH as i32
+            && (model.generation != UsbKeyboardGeneration::DarfonLegacy || darfon_keyboard::matches(device))
+    })
 }
 
-/// The interface that takes the keyboard's lighting (usage page FF02).
+/// The keyboard's lighting interface: FF02, or the legacy Darfon FF01 command interface.
 pub fn is_lighting_interface(device: &HidDeviceInfo) -> bool {
-    find(device.vendor_id, device.product_id).is_some_and(|m| m.lighting())
-        && device.usage_page == LIGHTING_USAGE_PAGE
-        && device.feature_length >= COMMAND_LENGTH as i32
+    find(device.vendor_id, device.product_id)
+        .filter(UsbKeyboardModel::lighting)
+        .is_some_and(|model| {
+            if model.generation == UsbKeyboardGeneration::DarfonLegacy {
+                darfon_keyboard::matches(device)
+            } else {
+                device.usage_page == LIGHTING_USAGE_PAGE && device.feature_length >= COMMAND_LENGTH as i32
+            }
+        })
 }
 
 /// A command report: report id 0, the seven bytes, then 0xFF minus their sum.
@@ -323,6 +344,9 @@ pub fn effect_sequence(
     rgb: RgbColor,
     random: bool,
 ) -> Vec<Vec<u8>> {
+    if model.generation == UsbKeyboardGeneration::DarfonLegacy {
+        return darfon_keyboard::effect_sequence(effect_value, speed, brightness, direction, rgb).unwrap_or_default();
+    }
     if model.maker == UsbKeyboardMaker::Chicony {
         if effect_value == UsbKeyboardEffect::FollowOperatingMode {
             return vec![
@@ -363,7 +387,9 @@ pub fn effect_sequence(
 
 /// Everything dark.
 pub fn off_sequence(model: &UsbKeyboardModel) -> Vec<Vec<u8>> {
-    if model.maker == UsbKeyboardMaker::Chicony {
+    if model.generation == UsbKeyboardGeneration::DarfonLegacy {
+        darfon_keyboard::static_sequence(RgbColor::BLACK, 0)
+    } else if model.maker == UsbKeyboardMaker::Chicony {
         vec![
             prepare(),
             clear(),
@@ -473,6 +499,7 @@ pub fn mag_key_data(keys: &[RgbColor]) -> Vec<u8> {
 pub fn effects(generation: UsbKeyboardGeneration) -> Vec<UsbKeyboardEffect> {
     use UsbKeyboardEffect::*;
     match generation {
+        UsbKeyboardGeneration::DarfonLegacy => vec![Breathing, Wave, Neon, Snake, Ripple, Raindrop],
         UsbKeyboardGeneration::Chicony | UsbKeyboardGeneration::Sunrex2023 => vec![
             Breathing,
             Wave,

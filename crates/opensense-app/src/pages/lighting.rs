@@ -66,7 +66,7 @@ fn device_bar(vm: &LightingViewModel, cx: &mut ViewContext<MainWindow>) -> View 
     SelectorBar::new()
         .margin(Thickness::new(-12.0, -8.0, 0.0, 0.0))
         .items(items)
-        .on_selected_text_changed(cx.callback(move |text: Option<Rc<str>>| {
+        .on_selected_text_changed(crate::app::sync_callback(cx, move |text: Option<Rc<str>>| {
             let index = text
                 .and_then(|text| names.iter().position(|n| **n == *text))
                 .unwrap_or(current);
@@ -239,7 +239,7 @@ fn per_key_card(vm: &LightingViewModel, theme: Theme, cx: &mut ViewContext<MainW
     let mut colors = vec![swatches(SwatchTarget::Keys, theme, cx)];
     colors.push(any_color(
         vm.keys_color,
-        cx.callback(|c: Color| Msg::Lighting(LightingMsg::KeysColor(rgb(c)))),
+        crate::app::sync_callback(cx, |c: Color| Msg::Lighting(LightingMsg::KeysColor(rgb(c)))),
     ));
     colors.push(
         Button::new()
@@ -275,11 +275,9 @@ fn per_key_card(vm: &LightingViewModel, theme: Theme, cx: &mut ViewContext<MainW
                 .selected_index(Some(current))
                 .min_width(220.0)
                 .horizontal_alignment(HorizontalAlignment::Left)
-                .on_selection_changed(
-                    cx.callback(move |index: Option<usize>| {
-                        Msg::Lighting(LightingMsg::Layout(index.unwrap_or(current)))
-                    }),
-                )
+                .on_selection_changed(crate::app::sync_callback(cx, move |index: Option<usize>| {
+                    Msg::Lighting(LightingMsg::Layout(index.unwrap_or(current)))
+                }))
                 .into(),
         );
     }
@@ -299,7 +297,7 @@ fn static_zones(model: &Model, theme: Theme, cx: &mut ViewContext<MainWindow>) -
     let mut colors = vec![swatches(SwatchTarget::AllZones, theme, cx)];
     colors.push(any_color(
         vm.all_zones_color,
-        cx.callback(|c: Color| Msg::Lighting(LightingMsg::AllZonesColor(rgb(c)))),
+        crate::app::sync_callback(cx, |c: Color| Msg::Lighting(LightingMsg::AllZonesColor(rgb(c)))),
     ));
     let mut card: Vec<View> = Vec::new();
     if vm.has_zones {
@@ -363,12 +361,12 @@ fn zone_card(zone: &crate::viewmodels::lighting::Zone, theme: Theme, cx: &mut Vi
     if zone.switchable {
         header.push(theme::bare_toggle(
             zone.on,
-            cx.callback(move |on: bool| Msg::Lighting(LightingMsg::ZoneOn(index, on))),
+            crate::app::sync_callback(cx, move |on: bool| Msg::Lighting(LightingMsg::ZoneOn(index, on))),
         ));
     }
     let picker = color_picker(
         zone.color,
-        cx.callback(move |c: Color| Msg::Lighting(LightingMsg::ZoneColor(index, rgb(c)))),
+        crate::app::sync_callback(cx, move |c: Color| Msg::Lighting(LightingMsg::ZoneColor(index, rgb(c)))),
     );
     let button = color_button(&format!("rim-zone-{index}"), zone.shown_color, zone.on, 8.0, theme)
         .height(44.0)
@@ -395,9 +393,9 @@ fn effects(vm: &LightingViewModel, theme: Theme, cx: &mut ViewContext<MainWindow
         .automation_name(l10n::get(
             "Lighting_EffectList/[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name",
         ))
-        .on_selection_changed(
-            cx.callback(move |index: Option<usize>| Msg::Lighting(LightingMsg::Effect(index.unwrap_or(current)))),
-        );
+        .on_selection_changed(crate::app::sync_callback(cx, move |index: Option<usize>| {
+            Msg::Lighting(LightingMsg::Effect(index.unwrap_or(current)))
+        }));
     let description = theme::caption_muted(vm.effect_description(), theme)
         .vertical_alignment(VerticalAlignment::Center)
         .grid_column(1);
@@ -415,7 +413,9 @@ fn effects(vm: &LightingViewModel, theme: Theme, cx: &mut ViewContext<MainWindow
             .maximum(high)
             .step_frequency(1.0)
             .value(vm.speed)
-            .on_value_changed(cx.callback(|value: f64| Msg::Lighting(LightingMsg::Speed(value))));
+            .on_value_changed(crate::app::sync_callback(cx, |value: f64| {
+                Msg::Lighting(LightingMsg::Speed(value))
+            }));
         let intervals = (high - low).round().max(0.0) as usize;
         settings.push(slider_ticks::with_ticks(slider, intervals, theme));
     }
@@ -460,9 +460,9 @@ fn effects(vm: &LightingViewModel, theme: Theme, cx: &mut ViewContext<MainWindow
                     .is_checked(Some(vm.random_color))
                     .min_width(0.0)
                     .horizontal_alignment(HorizontalAlignment::Right)
-                    .on_is_checked_changed(
-                        cx.callback(|on: Option<bool>| Msg::Lighting(LightingMsg::RandomColor(on.unwrap_or(false)))),
-                    )
+                    .on_is_checked_changed(crate::app::sync_callback(cx, |on: Option<bool>| {
+                        Msg::Lighting(LightingMsg::RandomColor(on.unwrap_or(false)))
+                    }))
                     .into(),
             );
         }
@@ -471,7 +471,7 @@ fn effects(vm: &LightingViewModel, theme: Theme, cx: &mut ViewContext<MainWindow
             let mut colors = vec![swatches(SwatchTarget::Effect, theme, cx)];
             colors.push(any_color(
                 vm.effect_color,
-                cx.callback(|c: Color| Msg::Lighting(LightingMsg::EffectColor(rgb(c)))),
+                crate::app::sync_callback(cx, |c: Color| Msg::Lighting(LightingMsg::EffectColor(rgb(c)))),
             ));
             card.push(
                 StackPanel::new()

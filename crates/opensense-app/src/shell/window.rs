@@ -9,9 +9,10 @@ use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, M
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows_reactor::*;
 
-use crate::app::{Model, Msg, Page};
+use crate::app::{FansMsg, Model, Msg, Page, SettingsMsg};
 use crate::localization as l10n;
 use crate::notices::Severity;
+use crate::pages::transition::PageAnimator;
 use crate::session::SessionState;
 use crate::theme::{self, Theme};
 
@@ -45,6 +46,7 @@ impl PartialEq for WindowInput {
 pub struct MainWindow {
     placement: Option<WindowPlacement>,
     handle_requested: bool,
+    animator: PageAnimator,
 }
 
 impl Component for MainWindow {
@@ -55,20 +57,41 @@ impl Component for MainWindow {
         Self {
             placement: initial_placement(),
             handle_requested: false,
+            animator: PageAnimator::new(),
         }
     }
 
     fn update(&mut self, msg: Msg, context: &ComponentContext<Self>) {
+        if matches!(msg, Msg::SyncRender) {
+            return;
+        }
         // The first report from the window: it exists, and its handle can be had.
         if matches!(msg, Msg::ColorScheme(_)) && !self.handle_requested {
             self.handle_requested = context.run_window(|handle| Msg::WindowCreated(handle.as_raw() as isize));
         }
-        crate::app::send(msg);
+        // Apply synchronously to the shared model so the immediate `view()` pass matches every
+        // controlled WinUI control (`ToggleSwitch`, `ColorPicker`, `NavigationView`, `Slider`, etc.)
+        // instead of rendering stale state and writing the old value back onto the native control.
+        let flush_app = {
+            let may_affect_tray = matches!(
+                msg,
+                Msg::Fans(FansMsg::Mode(_)) | Msg::Settings(SettingsMsg::Fahrenheit(_))
+            );
+            let mut model = context.input().model.borrow_mut();
+            model.apply_message(msg);
+            model.has_commands() || may_affect_tray
+        };
+        if flush_app {
+            crate::app::send(Msg::FlushApp);
+        }
     }
 
     fn view(&self, input: &WindowInput, cx: &mut ViewContext<Self>) -> View {
         let model = input.model.borrow();
         let theme = model.theme();
+        let ready = model.shell.is_ready();
+        let active_page = model.shell.page;
+        let transition = model.shell.page_transition;
         cx.window_title("OpenSense");
         cx.on_color_scheme(cx.callback(Msg::ColorScheme));
         cx.on_window_size(cx.callback(|size: WindowSize| Msg::WindowWidth(size.width)));
@@ -106,7 +129,7 @@ impl Component for MainWindow {
             .on_pane_toggle_requested(cx.message(Msg::TogglePane));
 
         let body: View = match shell.state {
-            SessionState::Ready => navigation(&model, theme, cx),
+            SessionState::Ready => navigation(&model, theme, &self.animator, cx),
             SessionState::Starting => startup_screen(),
             _ => problem_screen(&model, theme, cx),
         };
@@ -117,14 +140,17 @@ impl Component for MainWindow {
             .relative_align_bottom()
             .rows([GridLength::Auto, GridLength::STAR])
             .children((title_bar, Border::new().grid_row(1).content(body))),));
-        match &model.dialogs.open {
+        let view = match &model.dialogs.open {
             Some(dialog) => root.content_dialog(crate::dialogs::view(dialog, cx)),
             None => root.into(),
-        }
+        };
+        drop(model);
+        self.animator.sync(ready, active_page, transition, cx.sender());
+        view
     }
 }
 
-fn navigation(model: &Model, theme: Theme, cx: &mut ViewContext<MainWindow>) -> View {
+fn navigation(model: &Model, theme: Theme, animator: &PageAnimator, cx: &mut ViewContext<MainWindow>) -> View {
     let shell = &model.shell;
     let page = shell.page;
     let item = |key: &str, page_item: Page, icon: Icon| {
@@ -153,7 +179,9 @@ fn navigation(model: &Model, theme: Theme, cx: &mut ViewContext<MainWindow>) -> 
 
     let content = Grid::new().rows([GridLength::Auto, GridLength::STAR]).children((
         banners(model, theme, cx),
-        Border::new().grid_row(1).content(crate::pages::view(model, theme, cx)),
+        Border::new()
+            .grid_row(1)
+            .content(crate::pages::view(model, theme, animator, cx)),
     ));
     NavigationView::new()
         .is_back_button_visible(NavigationViewBackButtonVisible::Collapsed)
@@ -162,7 +190,7 @@ fn navigation(model: &Model, theme: Theme, cx: &mut ViewContext<MainWindow>) -> 
         .open_pane_length(PANE_WIDTH)
         .pane_display_mode(NavigationViewPaneDisplayMode::Left)
         .is_pane_open(shell.pane_open)
-        .on_selected_tag_changed(cx.callback(|tag: Option<Rc<str>>| {
+        .on_selected_tag_changed(crate::app::sync_callback(cx, |tag: Option<Rc<str>>| {
             Msg::Navigate(tag.as_deref().and_then(Page::from_tag).unwrap_or(Page::Settings))
         }))
         .keyed_menu_items(items)

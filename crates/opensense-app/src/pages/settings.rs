@@ -101,7 +101,7 @@ fn startup(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWin
     let vm = &model.settings;
     let ui = &model.user.current().ui;
     column.push(header("Settings_Startup/Text"));
-    let toggled = cx.callback(|on: bool| Msg::Settings(SettingsMsg::StartWithWindows(on)));
+    let toggled = crate::app::sync_callback(cx, |on: bool| Msg::Settings(SettingsMsg::StartWithWindows(on)));
     column.push(switch_card(
         "\u{E7E8}",
         "Settings_StartWithWindows",
@@ -112,7 +112,7 @@ fn startup(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWin
     ));
 
     let icon = PathIcon::new().data(NITROSENSE_KEY_ICON).margin(NITROSENSE_KEY_MARGIN);
-    let toggled = cx.callback(|on: bool| Msg::Settings(SettingsMsg::NitroSenseKey(on)));
+    let toggled = crate::app::sync_callback(cx, |on: bool| Msg::Settings(SettingsMsg::NitroSenseKey(on)));
     column.push(
         SettingsCard::with_icon(icon, l10n::get("Settings_NitroSenseKey/Header"))
             .description(l10n::get("Settings_NitroSenseKey/Description"))
@@ -158,7 +158,7 @@ fn startup(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWin
             .view(theme, width),
     );
 
-    let toggled = cx.callback(|on: bool| Msg::Settings(SettingsMsg::CloseToTray(on)));
+    let toggled = crate::app::sync_callback(cx, |on: bool| Msg::Settings(SettingsMsg::CloseToTray(on)));
     column.push(switch_card(
         "\u{E89F}",
         "Settings_CloseToTray",
@@ -178,7 +178,9 @@ fn appearance(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<Main
         .items_source(SettingsViewModel::languages())
         .selected_index(Some(vm.language_index))
         .min_width(200.0)
-        .on_selection_changed(cx.callback(|index: Option<usize>| Msg::Settings(SettingsMsg::Language(index))));
+        .on_selection_changed(crate::app::sync_callback(cx, |index: Option<usize>| {
+            Msg::Settings(SettingsMsg::Language(index))
+        }));
     column.push(
         card("\u{F2B7}", "Settings_Language")
             .content(languages)
@@ -206,9 +208,11 @@ fn appearance(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<Main
         .items_source(SettingsViewModel::theme_names())
         .selected_index(usize::try_from(ui.theme).ok())
         .min_width(200.0)
-        .on_selection_changed(cx.callback(|index: Option<usize>| Msg::Settings(SettingsMsg::Theme(index))));
+        .on_selection_changed(crate::app::sync_callback(cx, |index: Option<usize>| {
+            Msg::Settings(SettingsMsg::Theme(index))
+        }));
     column.push(card("\u{E790}", "Settings_Theme").content(themes).view(theme, width));
-    let toggled = cx.callback(|on: bool| Msg::Settings(SettingsMsg::Fahrenheit(on)));
+    let toggled = crate::app::sync_callback(cx, |on: bool| Msg::Settings(SettingsMsg::Fahrenheit(on)));
     column.push(switch_card(
         "\u{E9CA}",
         "Settings_Fahrenheit",
@@ -247,7 +251,7 @@ fn laptop(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWind
     column.push(sensors.view(theme, width));
 
     if vm.operating_modes_switch_available {
-        let toggled = cx.callback(|on: bool| Msg::Settings(SettingsMsg::OperatingModes(on)));
+        let toggled = crate::app::sync_callback(cx, |on: bool| Msg::Settings(SettingsMsg::OperatingModes(on)));
         column.push(
             SettingsCard::new("\u{E7BA}", l10n::get("Settings_OperatingModes/Header"))
                 .description(&vm.operating_modes_description)
@@ -256,7 +260,7 @@ fn laptop(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWind
         );
     }
     if vm.mag_key_switch_available {
-        let toggled = cx.callback(|on: bool| Msg::Settings(SettingsMsg::MagKey(on)));
+        let toggled = crate::app::sync_callback(cx, |on: bool| Msg::Settings(SettingsMsg::MagKey(on)));
         column.push(switch_card(
             "\u{E765}",
             "Settings_MagKey",
@@ -268,7 +272,7 @@ fn laptop(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWind
     }
     // For the BIOS of the 2025 Predators on: its settings on the System page, then the dangerous ones.
     if vm.bios_settings_available {
-        let toggled = cx.callback(|on: bool| Msg::Settings(SettingsMsg::BiosSettings(on)));
+        let toggled = crate::app::sync_callback(cx, |on: bool| Msg::Settings(SettingsMsg::BiosSettings(on)));
         column.push(switch_card(
             "\u{E713}",
             "Settings_BiosSettings",
@@ -279,7 +283,7 @@ fn laptop(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWind
         ));
     }
     if vm.dangerous_bios_settings_available() {
-        let toggled = cx.callback(|on: bool| Msg::Settings(SettingsMsg::DangerousBios(on)));
+        let toggled = crate::app::sync_callback(cx, |on: bool| Msg::Settings(SettingsMsg::DangerousBios(on)));
         column.push(switch_card(
             "\u{E7BA}",
             "Settings_DangerousBiosSettings",
@@ -336,7 +340,7 @@ fn updates(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWin
                 .content(ProgressBar::new().maximum(1.0).value(u.download_progress));
             items.push(KeyedView::new("progress", progress.item_view(theme, item_width)));
         }
-        let changed = cx.callback(|open: bool| Msg::Settings(SettingsMsg::UpdateExpanded(open)));
+        let changed = crate::app::sync_callback(cx, |open: bool| Msg::Settings(SettingsMsg::UpdateExpanded(open)));
         column.push(
             SettingsExpander::new(card)
                 .expanded(u.details_open, changed)
@@ -344,7 +348,7 @@ fn updates(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWin
                 .view(theme, width),
         );
     }
-    let toggled = cx.callback(|on: bool| Msg::Settings(SettingsMsg::AutoUpdate(on)));
+    let toggled = crate::app::sync_callback(cx, |on: bool| Msg::Settings(SettingsMsg::AutoUpdate(on)));
     let on = model.user.current().updates.check_automatically;
     column.push(switch_card(
         "\u{E823}",

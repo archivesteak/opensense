@@ -148,7 +148,7 @@ impl OpenSenseEngine {
 
     fn rebuild_hid(&self, changed: &BTreeSet<String>) -> Result<Option<EngineSnapshot>> {
         let _session = lock(&self.session);
-        let (hid, controller, old_paths, drain) = {
+        let (hid, hotkeys, controller, old_paths, drain) = {
             let parts = self.parts();
             if parts.state != EngineState::Ready || self.disposed.load(std::sync::atomic::Ordering::SeqCst) {
                 return Ok(None);
@@ -156,13 +156,17 @@ impl OpenSenseEngine {
             let Some(hid) = parts.hid.clone() else { return Ok(None) };
             (
                 hid,
+                parts.hid_hotkeys.clone(),
                 parts.controller.clone(),
                 parts.hid_lights.paths.clone(),
                 parts.hid_drain.clone(),
             )
         };
-        let present: BTreeSet<String> = hid
-            .enumerate()
+        let devices = hid.enumerate();
+        if let Some(hotkeys) = hotkeys {
+            hotkeys.sync(&devices);
+        }
+        let present: BTreeSet<String> = devices
             .iter()
             .filter(|d| hid::relevant(d))
             .map(|d| d.path.to_lowercase())

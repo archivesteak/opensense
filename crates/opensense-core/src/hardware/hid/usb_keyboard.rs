@@ -1,6 +1,7 @@
 //! A USB keyboard Acer's software knows ([`super::usb_keyboard_protocol`]): its settings (backlight auto-off, the
-//! Windows key) through the interface with 9-byte feature reports, its lights through the FF02 interface. Used from
-//! the firmware's thread (settings) and the lighting thread (lights), so calls take turns.
+//! Windows key) through the interface with 9-byte feature reports, its lights through FF02 or, on legacy Darfon, that
+//! same FF01 command interface. Used from the firmware's thread (settings) and the lighting thread (lights), so calls
+//! take turns.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -9,9 +10,10 @@ use opensense_contract::hardware::RgbColor;
 
 use super::bus::{HidBus, HidDeviceInfo};
 use super::channel::HidChannel;
+use super::darfon_keyboard;
 use super::ec_hid::Sleep;
 use super::usb_keyboard_leds;
-use super::usb_keyboard_protocol::{self as protocol, UsbKeyboardModel};
+use super::usb_keyboard_protocol::{self as protocol, UsbKeyboardGeneration, UsbKeyboardModel};
 
 struct Channels {
     commands: HidChannel,
@@ -56,7 +58,7 @@ impl UsbKeyboardDevice {
             let mut shared = false;
             let mut lighting = None;
             if model.lighting() {
-                if commands.info().usage_page == protocol::LIGHTING_USAGE_PAGE {
+                if protocol::is_lighting_interface(commands.info()) {
                     shared = true;
                 } else {
                     lighting = HidChannel::open(
@@ -133,23 +135,28 @@ impl UsbKeyboardDevice {
             .map(|a| protocol::decode_brightness(&a))
     }
 
-    /// Sends a command sequence to the lighting interface, 15 ms apart.
+    /// Sends lighting commands 15 ms apart, or the verified 50 ms for the legacy Darfon keyboard.
     pub fn send(&self, commands: &[Vec<u8>]) -> bool {
         let mut channels = self.channels();
         let Some(lighting) = channels.lighting() else {
             return false;
         };
+        let delay = if self.model.generation == UsbKeyboardGeneration::DarfonLegacy {
+            darfon_keyboard::COMMAND_DELAY
+        } else {
+            protocol::COMMAND_DELAY
+        };
         let mut ok = true;
         for (i, command) in commands.iter().enumerate() {
             if i > 0 {
-                (self.sleep)(protocol::COMMAND_DELAY);
+                (self.sleep)(delay);
             }
             ok &= lighting.set_feature(command);
         }
         ok
     }
 
-    /// Per-key colours: start, 20 ms, the data 2 ms apart, 20 ms, show them.
+    /// Per-key colours, or legacy Darfon regions: start, wait, upload, wait, show. Each protocol keeps its own pacing.
     pub fn upload(&self, leds: &BTreeMap<i32, RgbColor>, brightness: i32) -> bool {
         self.upload_reports(
             &protocol::upload_start(false),
@@ -172,18 +179,33 @@ impl UsbKeyboardDevice {
         let Some(lighting) = channels.lighting() else {
             return false;
         };
+        let legacy = self.model.generation == UsbKeyboardGeneration::DarfonLegacy;
         if !lighting.set_feature(start) {
             return false;
         }
-        (self.sleep)(protocol::UPLOAD_DELAY);
+        (self.sleep)(if legacy {
+            darfon_keyboard::COMMAND_DELAY + darfon_keyboard::UPLOAD_DELAY
+        } else {
+            protocol::UPLOAD_DELAY
+        });
         let mut ok = true;
         for (i, report) in data.iter().enumerate() {
-            if i > 0 {
+            if !legacy && i > 0 {
                 (self.sleep)(protocol::DATA_DELAY);
             }
             ok &= lighting.write(report);
+            if legacy {
+                if !ok {
+                    return false;
+                }
+                (self.sleep)(darfon_keyboard::DATA_DELAY);
+            }
         }
-        (self.sleep)(protocol::UPLOAD_DELAY);
+        (self.sleep)(if legacy {
+            darfon_keyboard::UPLOAD_DELAY
+        } else {
+            protocol::UPLOAD_DELAY
+        });
         lighting.set_feature(show) && ok
     }
 

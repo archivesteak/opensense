@@ -17,9 +17,9 @@ use opensense_core::hardware::acer_device::AcerDevice;
 use opensense_core::hardware::acer_protocol::{self, ACTION_CLASS, MiscSetting};
 use opensense_core::hardware::capabilities::probe;
 use opensense_core::hardware::firmware_events::FirmwareEvent;
-use opensense_core::hardware::firmware_profile::AcerFirmwareProfile;
+use opensense_core::hardware::firmware_profile::{AcerFirmwareProfile, EcKeyboardControl};
 use opensense_core::hardware::firmware_state;
-use opensense_core::hardware::hid::ec_hid::{self, EcHidDevice};
+use opensense_core::hardware::hid::ec_hid::{self, EcHidDevice, EcHidStatus};
 use opensense_core::hardware::keyboard_protocol;
 use opensense_core::hardware::model_profile::AcerModelProfile;
 use opensense_core::hardware::wmi::{WmiArgument, WmiArrayResult, WmiOutputs, WmiTransport};
@@ -141,112 +141,257 @@ fn modes_go_through_function_7_and_are_not_held_back_on_ac() {
     }
 }
 
-// ---- NitroV15Tests: the ANV15-51's BIOS package holds two boards. ZYP: misc 0x0B modes, fan speeds that are duties,
-// keyboard methods and function 7 that are stubs. ZYQ: the EC HID interface's modes and brightness, fan speeds that are
-// boosts, a misc 9 that can list GPU modes misc 2 can't set. Generic detection gave ZYP a dead CoolBoost and brightness
-// slider instead of its modes, and treated its duties as boosts (a fan slowed down near the limit).
+// ---- NitroV15Tests: the ANV15-51 and ANV15-52 share the same BIOS package, which holds two boards. ZYP: misc 0x0B
+// modes, fan speeds that are duties, keyboard methods and function 7 that are stubs. ZYQ: the EC HID interface's modes
+// and brightness, fan speeds that are boosts, a misc 9 that can list GPU modes misc 2 can't set, and cached EC HID
+// power-status bytes whose ModeLimit stays stuck at 1 after unplugging and replugging the adapter. Generic detection
+// gave ZYP a dead CoolBoost and brightness slider instead of its modes, and treated its duties as boosts (a fan slowed
+// down near the limit).
 
-const NITRO_V15: &str = "Nitro ANV15-51";
+const NITRO_V15_MODELS: [&str; 2] = ["Nitro ANV15-51", "Nitro ANV15-52"];
 
 #[test]
 fn zyp_offers_its_modes_runs_its_fans_as_duties_and_drops_the_dead_switches() {
-    let firmware = FakeFirmware::with(|s| {
-        s.supports_modes = true;
-        s.mode_mask = 0x53;
-        s.supports_cool_boost = true;
-        s.supports_backlight_hotkey = true;
-    });
-    let smbios = AcerSmbios::new(
-        Some(2),
-        Some(0x5D),
-        vec![AcerSmbiosRecord::new(0x08, 1), AcerSmbiosRecord::new(0x0A, 1)],
-        vec![record(0x84, 8, 2)],
-    );
-    let generic = probe(
-        &AcerDevice::new(firmware.transport()),
-        Some(&smbios),
-        Some(NITRO_V15),
-        None,
-    )
-    .unwrap();
-    let device = profiled(&firmware, NITRO_V15, Some("V1.53"));
+    for model in NITRO_V15_MODELS {
+        let firmware = FakeFirmware::with(|s| {
+            s.supports_modes = true;
+            s.mode_mask = 0x53;
+            s.supports_cool_boost = true;
+            s.supports_backlight_hotkey = true;
+        });
+        let smbios = AcerSmbios::new(
+            Some(2),
+            Some(0x5D),
+            vec![AcerSmbiosRecord::new(0x08, 1), AcerSmbiosRecord::new(0x0A, 1)],
+            vec![record(0x84, 8, 2)],
+        );
+        let generic = probe(&AcerDevice::new(firmware.transport()), Some(&smbios), Some(model), None).unwrap();
+        let device = profiled(&firmware, model, Some("V1.53"));
 
-    let caps = probe(&device, Some(&smbios), Some(NITRO_V15), None).unwrap();
+        let caps = probe(&device, Some(&smbios), Some(model), None).unwrap();
 
-    assert!(generic.cool_boost);
-    assert!(!generic.has_operating_modes());
-    assert_eq!(1, generic.lights.len());
-    assert_eq!(
-        vec![
-            OperatingMode::Quiet,
-            OperatingMode::Balanced,
-            OperatingMode::Performance,
-            OperatingMode::Eco
-        ],
-        caps.operating_modes
-    );
-    assert!(!caps.cool_boost);
-    assert!(caps.lights.is_empty());
-    assert!(caps.keyboard.backlight_auto_off());
-    assert!(caps.fixed_fan_speeds);
+        assert!(generic.cool_boost, "{model}");
+        assert!(!generic.has_operating_modes(), "{model}");
+        assert_eq!(1, generic.lights.len(), "{model}");
+        assert_eq!(
+            vec![
+                OperatingMode::Quiet,
+                OperatingMode::Balanced,
+                OperatingMode::Performance,
+                OperatingMode::Eco
+            ],
+            caps.operating_modes,
+            "{model}"
+        );
+        assert!(!caps.cool_boost, "{model}");
+        assert!(caps.lights.is_empty(), "{model}");
+        assert!(caps.keyboard.backlight_auto_off(), "{model}");
+        assert!(caps.fixed_fan_speeds, "{model}");
 
-    // A Custom duty under the floor would leave the fan nearly stopped, with nothing in the EC to speed it up.
-    let profile = ControlProfile {
-        mode: FanControlMode::Custom,
-        manual: BTreeMap::from([
-            (FanId::Cpu, crate::control::fixed(10)),
-            (FanId::Gpu, crate::control::fixed(60)),
-        ]),
-        ..Default::default()
-    };
-    {
-        let mut s = firmware.state();
-        s.cpu_temp = Some(50);
-        s.gpu_temp = 50;
+        // A Custom duty under the floor would leave the fan nearly stopped, with nothing in the EC to speed it up.
+        let profile = ControlProfile {
+            mode: FanControlMode::Custom,
+            manual: BTreeMap::from([
+                (FanId::Cpu, crate::control::fixed(10)),
+                (FanId::Gpu, crate::control::fixed(60)),
+            ]),
+            ..Default::default()
+        };
+        {
+            let mut s = firmware.state();
+            s.cpu_temp = Some(50);
+            s.gpu_temp = 50;
+        }
+        controller(device, caps, profile).tick().unwrap();
+        assert_eq!(Some(&30), firmware.state().speed.get(&1), "{model}");
+        assert_eq!(Some(&60), firmware.state().speed.get(&4), "{model}");
     }
-    controller(device, caps, profile).tick().unwrap();
-    assert_eq!(Some(&30), firmware.state().speed.get(&1));
-    assert_eq!(Some(&60), firmware.state().speed.get(&4));
 }
 
 #[test]
 fn zyq_keeps_its_boosts_and_brightness_and_offers_no_gpu_switch_it_cannot_set() {
-    let firmware = FakeFirmware::with(|s| {
-        s.supports_cool_boost = true;
-        s.supports_backlight_hotkey = true;
-        s.gpu_modes = Some(7);
-        s.gpu_mode = 0xFF;
-    });
-    let smbios = AcerSmbios::new(
-        Some(2),
-        Some(0x5E),
-        vec![AcerSmbiosRecord::new(0x08, 1), AcerSmbiosRecord::new(0x0A, 1)],
-        vec![record(0x84, 8, 2)],
-    );
-    let bus = FakeHidBus::new();
-    let controller = FakeEcHid::with(|s| s.reports_levels = true);
-    bus.put(controller.clone());
-    let hid = EcHidDevice::open(bus, no_sleep(), false).unwrap();
-    let device = AcerDevice {
-        ec_hid: Some(Arc::new(hid)),
-        firmware_profile: AcerFirmwareProfile::for_model(Some(NITRO_V15), Some("V1.53"), true),
-        ..AcerDevice::new(firmware.transport())
-    };
+    for model in NITRO_V15_MODELS {
+        let firmware = FakeFirmware::with(|s| {
+            s.supports_cool_boost = true;
+            s.supports_backlight_hotkey = true;
+            s.gpu_modes = Some(7);
+            s.gpu_mode = 0xFF;
+        });
+        let smbios = AcerSmbios::new(
+            Some(2),
+            Some(0x5E),
+            vec![AcerSmbiosRecord::new(0x08, 1), AcerSmbiosRecord::new(0x0A, 1)],
+            vec![record(0x84, 8, 2)],
+        );
+        let bus = FakeHidBus::new();
+        let controller = FakeEcHid::with(|s| s.reports_levels = true);
+        bus.put(controller.clone());
+        let hid = EcHidDevice::open(bus, no_sleep(), false).unwrap();
+        let device = AcerDevice {
+            ec_hid: Some(Arc::new(hid)),
+            firmware_profile: AcerFirmwareProfile::for_model(Some(model), Some("V1.53"), true),
+            ..AcerDevice::new(firmware.transport())
+        };
 
-    let caps = probe(&device, Some(&smbios), Some(NITRO_V15), None).unwrap();
+        let caps = probe(&device, Some(&smbios), Some(model), None).unwrap();
 
-    assert!(!caps.fixed_fan_speeds);
-    assert!(caps.operating_modes.contains(&OperatingMode::Turbo));
-    assert!(!caps.cool_boost);
-    assert!(!caps.gpu_mode_switch);
-    assert_eq!(1, caps.lights.len());
-    assert_eq!(LightingBackendKind::EcKeyboardBrightness, caps.lights[0].backend);
+        assert!(!caps.fixed_fan_speeds, "{model}");
+        assert!(caps.operating_modes.contains(&OperatingMode::Turbo), "{model}");
+        assert!(!caps.cool_boost, "{model}");
+        assert!(!caps.gpu_mode_switch, "{model}");
+        assert_eq!(1, caps.lights.len(), "{model}");
+        assert_eq!(
+            LightingBackendKind::EcKeyboardBrightness,
+            caps.lights[0].backend,
+            "{model}"
+        );
+        assert!(caps.battery_boost_flag, "{model}");
+        assert!(!caps.ec_hid.as_ref().unwrap().battery_boost, "{model}");
 
-    // The controller reports 25 % as 50 %: switching auto-off must not raise the brightness with it.
-    assert!(device.set_backlight_timeout(&caps.keyboard, 25, 0).unwrap());
-    assert_eq!(Some((25, 0)), device.get_backlight_timeout(&caps.keyboard).unwrap());
-    controller.state().backlight = (100, 0); // the Fn keys
-    assert_eq!(Some((100, 0)), device.get_backlight_timeout(&caps.keyboard).unwrap());
+        // The controller reports 25 % as 50 %: switching auto-off must not raise the brightness with it.
+        assert!(device.set_backlight_timeout(&caps.keyboard, 25, 0).unwrap(), "{model}");
+        assert_eq!(
+            Some((25, 0)),
+            device.get_backlight_timeout(&caps.keyboard).unwrap(),
+            "{model}"
+        );
+        controller.state().backlight = (100, 0); // the Fn keys
+        assert_eq!(
+            Some((100, 0)),
+            device.get_backlight_timeout(&caps.keyboard).unwrap(),
+            "{model}"
+        );
+    }
+}
+
+/// Issue #35: on the ANV15-51 and ANV15-52's ZYQ board, EC HID status queries 2, 3 and 6 return cached bytes without
+/// refreshing them, and unplugging then replugging the barrel adapter leaves ModeLimit latched at 1 (and all three
+/// stale if the I2C-HID device slept on battery) while WMI `GetGamingSysInfo(0x02)` still reads live battery boost.
+#[test]
+fn zyq_recovers_performance_and_turbo_after_unplugging_and_replugging_the_adapter() {
+    for model in NITRO_V15_MODELS {
+        let firmware = FakeFirmware::with(|s| s.battery_boost = true);
+        let bus = FakeHidBus::new();
+        let ec = FakeEcHid::with(|s| {
+            s.version = EcHidVersion::new(0, 6);
+            s.status.insert(EcHidStatus::Adapter, 1);
+            s.status.insert(EcHidStatus::ModeLimit, 0);
+            s.status.insert(EcHidStatus::BatteryBoost, 1);
+            s.status.insert(EcHidStatus::UsbCAdapter, 0);
+        });
+        bus.put(ec.clone());
+        let hid = EcHidDevice::open(bus, no_sleep(), false).unwrap();
+        let device = AcerDevice {
+            ec_hid: Some(Arc::new(hid)),
+            firmware_profile: AcerFirmwareProfile::for_model(Some(model), Some("V1.53"), true),
+            ..AcerDevice::new(firmware.transport())
+        };
+        let caps = probe(&device, None, Some(model), None).unwrap();
+        let power = FakePower::new();
+        let service = FanControlService::new(
+            device,
+            caps,
+            Arc::new(FakeLoad),
+            power.clone(),
+            ControlProfile {
+                operating_mode: Some(OperatingMode::Turbo),
+                ..Default::default()
+            },
+            FanControlOptions::default(),
+        );
+
+        // Boot on barrel AC: Turbo runs.
+        service.tick().unwrap();
+        let latest = service.latest().unwrap();
+        assert_eq!(PowerLimit::None, latest.power_limit, "{model}");
+        assert_eq!(Some(OperatingMode::Turbo), latest.operating_mode, "{model}");
+
+        // Unplug: EC clears battery boost, sets Adapter=0 and latches ModeLimit=1.
+        power.set_on_ac(false);
+        firmware.state().battery_boost = false;
+        {
+            let mut s = ec.state();
+            s.status.insert(EcHidStatus::Adapter, 0);
+            s.status.insert(EcHidStatus::BatteryBoost, 0);
+            s.status.insert(EcHidStatus::ModeLimit, 1);
+        }
+        service.on_power_source_changed();
+        service.tick().unwrap();
+        let latest = service.latest().unwrap();
+        assert_eq!(PowerLimit::Battery, latest.power_limit, "{model}");
+        assert_eq!(Some(OperatingMode::Balanced), latest.operating_mode, "{model}");
+
+        // Replug barrel adapter (I2C-HID awake): Adapter and BatteryBoost return, but ModeLimit stays stuck at 1.
+        power.set_on_ac(true);
+        firmware.state().battery_boost = true;
+        {
+            let mut s = ec.state();
+            s.status.insert(EcHidStatus::Adapter, 1);
+            s.status.insert(EcHidStatus::BatteryBoost, 1);
+            s.status.insert(EcHidStatus::ModeLimit, 1);
+        }
+        service.on_power_source_changed();
+        service.tick().unwrap();
+        let latest = service.latest().unwrap();
+        assert_eq!(PowerLimit::None, latest.power_limit, "{model}");
+        assert_eq!(Some(OperatingMode::Turbo), latest.operating_mode, "{model}");
+
+        // Unplug and replug while I2C-HID slept on battery: Adapter=0, BatteryBoost=0, ModeLimit=1 stay stale, while
+        // live WMI battery boost returns true.
+        power.set_on_ac(false);
+        firmware.state().battery_boost = false;
+        {
+            let mut s = ec.state();
+            s.status.insert(EcHidStatus::Adapter, 0);
+            s.status.insert(EcHidStatus::BatteryBoost, 0);
+            s.status.insert(EcHidStatus::ModeLimit, 1);
+        }
+        service.on_power_source_changed();
+        service.tick().unwrap();
+        assert_eq!(PowerLimit::Battery, service.latest().unwrap().power_limit, "{model}");
+
+        power.set_on_ac(true);
+        firmware.state().battery_boost = true;
+        service.on_power_source_changed();
+        service.tick().unwrap();
+        let latest = service.latest().unwrap();
+        assert_eq!(PowerLimit::None, latest.power_limit, "{model}");
+        assert_eq!(Some(OperatingMode::Turbo), latest.operating_mode, "{model}");
+
+        // Real low battery on barrel AC still holds the modes back through live WMI, and recovers on event 9.
+        firmware.state().battery_boost = false;
+        service.on_battery_boost_event();
+        service.tick().unwrap();
+        let latest = service.latest().unwrap();
+        assert_eq!(PowerLimit::LowBattery, latest.power_limit, "{model}");
+        assert_eq!(Some(OperatingMode::Balanced), latest.operating_mode, "{model}");
+
+        firmware.state().battery_boost = true;
+        service.on_battery_boost_event();
+        service.tick().unwrap();
+        let latest = service.latest().unwrap();
+        assert_eq!(PowerLimit::None, latest.power_limit, "{model}");
+        assert_eq!(Some(OperatingMode::Turbo), latest.operating_mode, "{model}");
+
+        // A genuinely weak USB-C adapter still limits modes until a strong USB-C or barrel adapter is connected.
+        {
+            let mut s = ec.state();
+            s.status.insert(EcHidStatus::Adapter, 4);
+            s.status.insert(EcHidStatus::UsbCAdapter, 0);
+        }
+        service.on_power_source_changed();
+        service.tick().unwrap();
+        let latest = service.latest().unwrap();
+        assert_eq!(PowerLimit::Adapter, latest.power_limit, "{model}");
+        assert_eq!(Some(OperatingMode::Balanced), latest.operating_mode, "{model}");
+
+        ec.state().status.insert(EcHidStatus::UsbCAdapter, 1);
+        service.on_power_source_changed();
+        service.tick().unwrap();
+        let latest = service.latest().unwrap();
+        assert_eq!(PowerLimit::None, latest.power_limit, "{model}");
+        assert_eq!(Some(OperatingMode::Turbo), latest.operating_mode, "{model}");
+    }
 }
 
 // ---- V16ProtocolTests
@@ -769,4 +914,76 @@ fn an_an515_45_offers_only_the_effects_its_controller_has() {
     );
     let an515_57 = probe(&device, Some(&rgb), Some("Nitro AN515-57"), None).unwrap();
     assert_eq!(keyboard_protocol::ZONED_EFFECTS.to_vec(), an515_57.keyboard.effects);
+}
+
+// ---- PredatorPhn16Tests: reviewed 2025/2026 Predators (PHN16-73 V1.28, PHN16-I71 V1.02).
+
+#[test]
+fn phn16_i71_and_phn16_73_profiles_match_their_reviewed_bios() {
+    for (model, bios) in [("Predator PHN16-I71", "V1.02"), ("Predator PHN16-73", "V1.28")] {
+        let profile = AcerFirmwareProfile::for_model(Some(model), Some(bios), true);
+        assert!(!profile.requires_balanced_mode_reset, "{model}");
+        assert!(profile.ec_hid_power_status_live, "{model}");
+        assert_eq!(EcKeyboardControl::BrightnessOnly, profile.keyboard_control, "{model}");
+        assert_eq!(Some(false), profile.keyboard_zone_switches, "{model}");
+        assert_eq!(128, profile.bios_password_max_length, "{model}");
+        assert_eq!(
+            16,
+            AcerFirmwareProfile::for_model(Some(model), Some("V1.99"), true).bios_password_max_length,
+            "{model}"
+        );
+
+        let firmware = FakeFirmware::with(|s| {
+            s.supports_modes = true;
+            s.mode_mask = 0x73;
+            s.supports_action_modes = true;
+            s.battery_boost = true;
+        });
+        let bus = FakeHidBus::new();
+        let ec = FakeEcHid::with(|s| {
+            s.version = EcHidVersion::new(0, 6);
+            s.status.insert(EcHidStatus::OverclockProfiles, 5);
+        });
+        bus.put(ec.clone());
+        let hid = EcHidDevice::open(bus, no_sleep(), false).unwrap();
+        let device = AcerDevice {
+            ec_hid: Some(Arc::new(hid)),
+            firmware_profile: profile,
+            ..AcerDevice::new(firmware.transport())
+        };
+        let smbios = smbios(vec![AcerSmbiosRecord::new(0x0A, 2)], Vec::new());
+        let caps = probe(&device, Some(&smbios), Some(model), None).unwrap();
+
+        assert_eq!(
+            vec![
+                OperatingMode::Eco,
+                OperatingMode::Quiet,
+                OperatingMode::Balanced,
+                OperatingMode::Performance,
+                OperatingMode::Turbo,
+            ],
+            caps.operating_modes,
+            "{model}"
+        );
+        assert!(!caps.cool_boost, "{model}");
+        assert_eq!(1, caps.lights.len(), "{model}");
+        assert_eq!(
+            LightingBackendKind::EcKeyboardBrightness,
+            caps.lights[0].backend,
+            "{model}"
+        );
+
+        // Both SMM handlers store the mode directly (and update the Mode LED) without relative stepping, so syncing
+        // after EC HID SetMode writes misc 0x0B once without resetting through Balanced first.
+        firmware.state().calls.clear();
+        device.synchronize_hid_operating_mode(OperatingMode::Turbo).unwrap();
+        assert_eq!(
+            vec![(
+                "SetGamingMiscSetting".to_owned(),
+                acer_protocol::misc_set_input(MiscSetting::OperatingMode, OperatingMode::Turbo as u8)
+            )],
+            firmware.state().writes(),
+            "{model}"
+        );
+    }
 }

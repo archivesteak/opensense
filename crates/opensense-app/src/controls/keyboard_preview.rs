@@ -149,12 +149,14 @@ impl Drop for KeyboardPreview {
 
 impl Preview {
     /// A setting changed: shown after [`HARDWARE_DELAY`], as the keyboard shows it, timed on the preview's own clock.
+    /// Continuous drags keep the existing deadline rather than resetting it so the preview updates smoothly instead of
+    /// freezing until the pointer stops.
     fn update_later(&mut self) {
         if !self.input.shown {
             self.update();
             return;
         }
-        self.pending_at = Some(Instant::now() + HARDWARE_DELAY);
+        schedule_pending(&mut self.pending_at, Instant::now());
         self.update_ticking();
     }
 
@@ -408,4 +410,37 @@ fn likeness_colors(look: &LightLook, zones: usize) -> Vec<Color> {
 /// A likeness is never shown dimmer than a third, so its colour stays clear.
 fn intensity(look: &LightLook) -> u8 {
     (255.0 * (0.35 + 0.65 * look.brightness)) as u8
+}
+
+/// Schedules a pending preview refresh after [`HARDWARE_DELAY`] if none is already armed, so continuous drags
+/// throttle instead of postponing redraws indefinitely.
+fn schedule_pending(pending_at: &mut Option<Instant>, now: Instant) {
+    if pending_at.is_none() {
+        *pending_at = Some(now + HARDWARE_DELAY);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn continuous_changes_keep_existing_deadline_instead_of_starving_preview() {
+        let t0 = Instant::now();
+        let mut pending_at = None;
+        schedule_pending(&mut pending_at, t0);
+        let first_deadline = pending_at.expect("initial deadline armed");
+        assert_eq!(first_deadline, t0 + HARDWARE_DELAY);
+
+        // Rapid drag updates before the deadline must not push it forward.
+        schedule_pending(&mut pending_at, t0 + Duration::from_millis(10));
+        schedule_pending(&mut pending_at, t0 + Duration::from_millis(20));
+        assert_eq!(pending_at, Some(first_deadline));
+
+        // Once the preview flushes (`None`), the next change arms a fresh deadline.
+        pending_at = None;
+        let t1 = t0 + Duration::from_millis(35);
+        schedule_pending(&mut pending_at, t1);
+        assert_eq!(pending_at, Some(t1 + HARDWARE_DELAY));
+    }
 }

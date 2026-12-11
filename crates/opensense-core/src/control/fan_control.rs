@@ -708,7 +708,8 @@ impl FanControlService {
     /// the modes back only once the flag has been seen on, here or before (it may be a constant).
     fn read_power_limit(&self, c: &mut Control, now: DateTime, on_ac: bool) -> Result<PowerLimit> {
         let caps = &self.capabilities;
-        let boost_hid = if caps.ec_hid.as_ref().is_some_and(|h| h.battery_boost) {
+        let live_hid_power = c.device.firmware_profile.ec_hid_power_status_live;
+        let boost_hid = if live_hid_power && caps.ec_hid.as_ref().is_some_and(|h| h.battery_boost) {
             c.device.ec_hid.clone()
         } else {
             None
@@ -730,10 +731,15 @@ impl FanControlService {
                 if let Some(boost) = hid.read_status(EcHidStatus::BatteryBoost) {
                     c.battery_boost = Some(boost == 1);
                 }
-            } else if caps.battery_boost_flag
-                && let Some(boost) = c.device.get_battery_boost()?
-            {
-                c.battery_boost = Some(boost);
+            } else if caps.battery_boost_flag {
+                if let Some(boost) = c.device.get_battery_boost()? {
+                    c.battery_boost = Some(boost);
+                } else if let Some(hid) = &c.device.ec_hid
+                    && caps.ec_hid.as_ref().is_some_and(|h| h.battery_boost)
+                    && let Some(boost) = hid.read_status(EcHidStatus::BatteryBoost)
+                {
+                    c.battery_boost = Some(boost == 1);
+                }
             }
             if c.battery_boost == Some(true) && !c.battery_boost_seen {
                 c.battery_boost_seen = true;
@@ -742,9 +748,14 @@ impl FanControlService {
                 }
             }
             if let Some(hid) = &adapter_hid {
+                let mode_limit = if live_hid_power {
+                    hid.read_status(EcHidStatus::ModeLimit)
+                } else {
+                    None
+                };
                 c.weak_adapter = Some(mode_policy::weak_adapter(
                     hid.read_status(EcHidStatus::Adapter),
-                    hid.read_status(EcHidStatus::ModeLimit),
+                    mode_limit,
                     hid.read_status(EcHidStatus::UsbCAdapter),
                 ));
             }

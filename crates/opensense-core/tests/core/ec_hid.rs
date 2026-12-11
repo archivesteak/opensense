@@ -160,6 +160,7 @@ fn profiles_and_the_backlight_timeout_decode_from_their_offsets() {
 #[test]
 fn the_controller_holds_the_modes_back_for_a_weak_adapter_or_its_own_limit() {
     for (adapter, limit, usb_c, weak) in [
+        (0, 0, 0, false), // no adapter bit set (e.g. stale battery reading), not a weak USB-C adapter
         (1, 0, 0, false), // the barrel adapter
         (4, 0, 1, false), // a USB-C adapter strong enough
         (4, 0, 0, true),  // a weak USB-C adapter

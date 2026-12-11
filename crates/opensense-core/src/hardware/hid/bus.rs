@@ -2,6 +2,7 @@
 
 use std::ffi::c_void;
 use std::fmt;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use windows::Win32::Devices::DeviceAndDriverInstallation::{
@@ -15,11 +16,16 @@ use windows::Win32::Devices::HumanInterfaceDevice::{
     HidD_GetFeature, HidD_GetHidGuid, HidD_GetPreparsedData, HidD_SetFeature, HidP_Feature, HidP_GetCaps,
     HidP_GetValueCaps, PHIDP_PREPARSED_DATA,
 };
-use windows::Win32::Foundation::{CloseHandle, GENERIC_READ, GENERIC_WRITE, HANDLE};
-use windows::Win32::Storage::FileSystem::{
-    CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING, WriteFile,
+use windows::Win32::Foundation::{
+    CloseHandle, ERROR_IO_PENDING, GENERIC_READ, GENERIC_WRITE, HANDLE, WAIT_OBJECT_0, WIN32_ERROR,
 };
-use windows::core::{HSTRING, PCWSTR};
+use windows::Win32::Storage::FileSystem::{
+    CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_FLAG_OVERLAPPED, FILE_FLAGS_AND_ATTRIBUTES, FILE_SHARE_READ,
+    FILE_SHARE_WRITE, OPEN_EXISTING, ReadFile, WriteFile,
+};
+use windows::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
+use windows::Win32::System::Threading::{CreateEventW, INFINITE, ResetEvent, SetEvent, WaitForMultipleObjects};
+use windows::core::{HRESULT, HSTRING, PCWSTR};
 
 /// A value in a report, as the report descriptor declares it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -113,11 +119,29 @@ pub trait HidBus: Send + Sync {
     /// Opens an interface for reports; None when it is gone or held exclusively.
     fn open(&self, device: &HidDeviceInfo) -> Option<Box<dyn HidDevice>>;
 
+    /// Opens an interface for read-only input reports (`FILE_FLAG_OVERLAPPED` on Windows, so a pending read can be
+    /// cancelled on shutdown or disconnect); None when it is gone or cannot be opened.
+    fn open_input(&self, _device: &HidDeviceInfo) -> Option<Arc<dyn HidInput>> {
+        None
+    }
+
     /// Calls `handler` (on a worker thread) when a HID interface arrives or leaves, with its path; None stops it. Buses
     /// that can't tell ignore it.
     fn watch(&self, handler: Option<HidChanged>) {
         let _ = handler;
     }
+}
+
+/// An open read-only HID input stream; [`HidInput::cancel`] wakes any blocked [`HidInput::read`].
+pub trait HidInput: Send + Sync {
+    fn info(&self) -> &HidDeviceInfo;
+
+    /// Blocks until the next input report arrives (`report` must be at least `info().input_length` bytes), returning
+    /// the number of bytes read, or None once cancelled or disconnected.
+    fn read(&self, report: &mut [u8]) -> Option<usize>;
+
+    /// Cancels any read in progress and any future read on this handle.
+    fn cancel(&self);
 }
 
 /// An open HID interface. Calls are synchronous; dropping it closes it.
@@ -149,8 +173,11 @@ impl HidBus for UnavailableHidBus {
 
 struct Handle(HANDLE);
 
-// SAFETY: a file handle may be used from any thread.
+// SAFETY: a kernel handle may be used from any thread.
 unsafe impl Send for Handle {}
+// SAFETY: handle operations are serialized by callers (`WindowsHidInput::read_lock`) or thread-safe (`SetEvent`,
+// `CancelIoEx`).
+unsafe impl Sync for Handle {}
 
 impl Drop for Handle {
     fn drop(&mut self) {
@@ -161,7 +188,7 @@ impl Drop for Handle {
     }
 }
 
-fn open_path(path: &str, access: u32) -> Option<Handle> {
+fn open_path(path: &str, access: u32, flags: FILE_FLAGS_AND_ATTRIBUTES) -> Option<Handle> {
     let path = HSTRING::from(path);
     // SAFETY: plain call; the handle is owned by the result.
     unsafe {
@@ -171,13 +198,22 @@ fn open_path(path: &str, access: u32) -> Option<Handle> {
             FILE_SHARE_READ | FILE_SHARE_WRITE,
             None,
             OPEN_EXISTING,
-            FILE_ATTRIBUTE_NORMAL,
+            flags,
             None,
         )
         .ok()
         .filter(|h| !h.is_invalid())
         .map(Handle)
     }
+}
+
+fn create_event() -> Option<Handle> {
+    // SAFETY: unnamed manual-reset event, owned by the result.
+    unsafe { CreateEventW(None, true, false, PCWSTR::null()).ok().map(Handle) }
+}
+
+fn is_win32_error(error: &windows::core::Error, code: WIN32_ERROR) -> bool {
+    error.code() == HRESULT::from_components(1, 7, code.0 & 0xFFFF)
 }
 
 /// What the configuration manager calls back into.
@@ -304,15 +340,31 @@ impl HidBus for WindowsHidBus {
             .split('\0')
             .filter(|p| !p.is_empty())
             // No access rights needed to read the attributes, so this works for keyboards Windows holds too.
-            .filter_map(|path| open_path(path, 0).and_then(|handle| describe(path, &handle)))
+            .filter_map(|path| open_path(path, 0, FILE_ATTRIBUTE_NORMAL).and_then(|handle| describe(path, &handle)))
             .collect()
     }
 
     fn open(&self, device: &HidDeviceInfo) -> Option<Box<dyn HidDevice>> {
-        let handle = open_path(&device.path, GENERIC_READ.0 | GENERIC_WRITE.0)?;
+        let handle = open_path(&device.path, GENERIC_READ.0 | GENERIC_WRITE.0, FILE_ATTRIBUTE_NORMAL)?;
         Some(Box::new(WindowsHidDevice {
             info: device.clone(),
             handle,
+        }))
+    }
+
+    fn open_input(&self, device: &HidDeviceInfo) -> Option<Arc<dyn HidInput>> {
+        // Input-only collections (such as Acer's 0x0088/0x0001 OEM hotkey TLC) have no output or feature reports, so
+        // open with GENERIC_READ only and FILE_FLAG_OVERLAPPED so shutdown can cancel a blocked read immediately.
+        let handle = open_path(&device.path, GENERIC_READ.0, FILE_FLAG_OVERLAPPED)?;
+        let io_event = create_event()?;
+        let stop_event = create_event()?;
+        Some(Arc::new(WindowsHidInput {
+            info: device.clone(),
+            handle,
+            io_event,
+            stop_event,
+            cancelled: AtomicBool::new(false),
+            read_lock: Mutex::new(()),
         }))
     }
 
@@ -422,6 +474,69 @@ impl HidDevice for WindowsHidDevice {
         // SAFETY: a synchronous write of the whole buffer.
         unsafe {
             WriteFile(self.handle.0, Some(report), Some(&mut written), None).is_ok() && written as usize == report.len()
+        }
+    }
+}
+
+struct WindowsHidInput {
+    info: HidDeviceInfo,
+    handle: Handle,
+    io_event: Handle,
+    stop_event: Handle,
+    cancelled: AtomicBool,
+    read_lock: Mutex<()>,
+}
+
+impl HidInput for WindowsHidInput {
+    fn info(&self) -> &HidDeviceInfo {
+        &self.info
+    }
+
+    fn read(&self, report: &mut [u8]) -> Option<usize> {
+        let _guard = self.read_lock.lock().unwrap_or_else(|p| p.into_inner());
+        if self.cancelled.load(Ordering::SeqCst) || report.is_empty() {
+            return None;
+        }
+        // SAFETY: manual-reset event owned by `self`, serialized by `read_lock`.
+        unsafe {
+            let _ = ResetEvent(self.io_event.0);
+        }
+        let mut overlapped = OVERLAPPED {
+            hEvent: self.io_event.0,
+            ..Default::default()
+        };
+        // SAFETY: `report` and `overlapped` stay valid until `GetOverlappedResult(..., true)` returns below.
+        let started = unsafe { ReadFile(self.handle.0, Some(report), None, Some(&mut overlapped)) };
+        if let Err(error) = &started
+            && !is_win32_error(error, ERROR_IO_PENDING)
+        {
+            return None;
+        }
+        if started.is_err() {
+            let handles = [self.io_event.0, self.stop_event.0];
+            // SAFETY: both event handles live as long as `self`.
+            let woke = unsafe { WaitForMultipleObjects(&handles, false, INFINITE) };
+            if woke.0 != WAIT_OBJECT_0.0 {
+                // SAFETY: cancels only this read; its completion is still waited for below before returning.
+                unsafe {
+                    let _ = CancelIoEx(self.handle.0, Some(&overlapped));
+                }
+            }
+        }
+        let mut transferred = 0u32;
+        // SAFETY: waits for the overlapped operation started above to finish before `report` and `overlapped` drop.
+        match unsafe { GetOverlappedResult(self.handle.0, &overlapped, &mut transferred, true) } {
+            Ok(()) if !self.cancelled.load(Ordering::SeqCst) => Some(transferred as usize),
+            _ => None,
+        }
+    }
+
+    fn cancel(&self) {
+        self.cancelled.store(true, Ordering::SeqCst);
+        // SAFETY: handles live as long as `self`.
+        unsafe {
+            let _ = SetEvent(self.stop_event.0);
+            let _ = CancelIoEx(self.handle.0, None);
         }
     }
 }

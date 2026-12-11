@@ -1,13 +1,14 @@
 //! HID devices the tests put on the machine (C#'s FakeHid.cs). Each fake is shared between the test and the handles the
 //! engine opens on it, so its state sits behind a lock.
 
-use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::collections::{BTreeMap, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 
 use opensense_contract::hardware::{ClockOffsets, EcHidVersion};
-use opensense_core::hardware::hid::bus::{HidBus, HidChanged, HidDevice, HidDeviceInfo, HidValueField};
+use opensense_core::hardware::hid::bus::{HidBus, HidChanged, HidDevice, HidDeviceInfo, HidInput, HidValueField};
 use opensense_core::hardware::hid::ec_hid::{self, EcHidCommand, EcHidStatus};
-use opensense_core::hardware::hid::{kyd100, usb_keyboard_protocol};
+use opensense_core::hardware::hid::{hotkey_input, kyd100, usb_keyboard_protocol};
 
 use crate::fakes::lock;
 
@@ -17,6 +18,9 @@ pub trait SharedHid: Send + Sync {
     fn get_feature(&self, report: &mut [u8]) -> bool;
     fn set_feature(&self, report: &[u8]) -> bool;
     fn write(&self, report: &[u8]) -> bool;
+    fn open_input(&self) -> Option<Arc<dyn HidInput>> {
+        None
+    }
 }
 
 /// A handle the engine opened on a fake.
@@ -107,6 +111,13 @@ impl FakeHidBus {
         lock(&self.devices).push(device);
     }
 
+    /// Puts a device on the bus and says so, as Windows does on arrival.
+    pub fn arrive(&self, device: Arc<dyn SharedHid>) {
+        let path = device.info().path;
+        lock(&self.devices).push(device);
+        self.changed(&path);
+    }
+
     /// Takes a device away and says so, as Windows does.
     pub fn remove(&self, path: &str) {
         lock(&self.devices).retain(|d| d.info().path != path);
@@ -132,6 +143,11 @@ impl HidBus for FakeHidBus {
             info: found.info(),
             device: found,
         }))
+    }
+
+    fn open_input(&self, device: &HidDeviceInfo) -> Option<Arc<dyn HidInput>> {
+        let found = lock(&self.devices).iter().find(|d| d.info() == *device).cloned()?;
+        found.open_input()
     }
 
     fn watch(&self, handler: Option<HidChanged>) {
@@ -604,5 +620,148 @@ impl SharedHid for FakeHidDevice {
     fn write(&self, report: &[u8]) -> bool {
         self.state().writes.push(report.to_vec());
         true
+    }
+}
+
+struct FakeHidInputState {
+    reports: VecDeque<Vec<u8>>,
+    generation: u64,
+    opens: usize,
+}
+
+/// An input-only HID interface (such as Acer's `0x0088/0x0001` OEM hotkey TLC) that delivers pushed input reports to
+/// its open [`HidInput`] handles.
+pub struct FakeHidInput {
+    info: HidDeviceInfo,
+    shared: Arc<(Mutex<FakeHidInputState>, Condvar)>,
+}
+
+impl FakeHidInput {
+    pub fn new(info: HidDeviceInfo) -> Arc<FakeHidInput> {
+        Arc::new(FakeHidInput {
+            info,
+            shared: Arc::new((
+                Mutex::new(FakeHidInputState {
+                    reports: VecDeque::new(),
+                    generation: 0,
+                    opens: 0,
+                }),
+                Condvar::new(),
+            )),
+        })
+    }
+
+    /// The Predator PHN16-I71's I2C-HID keyboard hotkey collection (`HKB0`, `1025:1825`, `0x0088/0x0001`).
+    pub fn for_phn16_i71() -> Arc<FakeHidInput> {
+        Self::new(HidDeviceInfo::new(
+            r"\\?\hid#vid_1025&pid_1825&col02#simulated",
+            0x1025,
+            0x1825,
+            0x0100,
+            hotkey_input::USAGE_PAGE,
+            hotkey_input::USAGE,
+            3,
+            0,
+            0,
+        ))
+    }
+
+    /// The Predator PHN16-73's EC I2C-HID hotkey collection (`EHD0`, `1025:174B`, `0x0088/0x0001`).
+    pub fn for_phn16_73() -> Arc<FakeHidInput> {
+        Self::new(HidDeviceInfo::new(
+            r"\\?\hid#vid_1025&pid_174b&col04#simulated",
+            0x1025,
+            0x174B,
+            0x0100,
+            hotkey_input::USAGE_PAGE,
+            hotkey_input::USAGE,
+            3,
+            0,
+            0,
+        ))
+    }
+
+    pub fn push(&self, report: &[u8]) {
+        let (mutex, condvar) = &*self.shared;
+        lock(mutex).reports.push_back(report.to_vec());
+        condvar.notify_all();
+    }
+
+    /// Simulates a device reset/disconnect: every currently open handle sees EOF, while a newly opened handle reads
+    /// subsequent reports.
+    pub fn disconnect(&self) {
+        let (mutex, condvar) = &*self.shared;
+        lock(mutex).generation += 1;
+        condvar.notify_all();
+    }
+
+    pub fn open_count(&self) -> usize {
+        lock(&self.shared.0).opens
+    }
+}
+
+struct FakeHidInputHandle {
+    info: HidDeviceInfo,
+    generation: u64,
+    cancelled: AtomicBool,
+    shared: Arc<(Mutex<FakeHidInputState>, Condvar)>,
+}
+
+impl HidInput for FakeHidInputHandle {
+    fn info(&self) -> &HidDeviceInfo {
+        &self.info
+    }
+
+    fn read(&self, report: &mut [u8]) -> Option<usize> {
+        let (mutex, condvar) = &*self.shared;
+        let mut state = lock(mutex);
+        while !self.cancelled.load(Ordering::SeqCst) && state.generation == self.generation && state.reports.is_empty()
+        {
+            state = condvar.wait(state).unwrap_or_else(|p| p.into_inner());
+        }
+        if self.cancelled.load(Ordering::SeqCst) || state.generation != self.generation {
+            return None;
+        }
+        let next = state.reports.pop_front()?;
+        let length = next.len().min(report.len());
+        report[..length].copy_from_slice(&next[..length]);
+        Some(length)
+    }
+
+    fn cancel(&self) {
+        self.cancelled.store(true, Ordering::SeqCst);
+        let (mutex, condvar) = &*self.shared;
+        let _guard = lock(mutex);
+        condvar.notify_all();
+    }
+}
+
+impl SharedHid for FakeHidInput {
+    fn info(&self) -> HidDeviceInfo {
+        self.info.clone()
+    }
+
+    fn get_feature(&self, _report: &mut [u8]) -> bool {
+        false
+    }
+
+    fn set_feature(&self, _report: &[u8]) -> bool {
+        false
+    }
+
+    fn write(&self, _report: &[u8]) -> bool {
+        false
+    }
+
+    fn open_input(&self) -> Option<Arc<dyn HidInput>> {
+        let mut state = lock(&self.shared.0);
+        state.opens += 1;
+        let generation = state.generation;
+        Some(Arc::new(FakeHidInputHandle {
+            info: self.info.clone(),
+            generation,
+            cancelled: AtomicBool::new(false),
+            shared: self.shared.clone(),
+        }))
     }
 }

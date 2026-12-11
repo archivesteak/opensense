@@ -47,7 +47,7 @@ fn keyboard(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWi
     let vm = &model.system;
     column.push(header("System_Keyboard/Text"));
     if vm.backlight_auto_off_available {
-        let toggled = cx.callback(|on: bool| Msg::System(SystemMsg::BacklightAutoOff(on)));
+        let toggled = crate::app::sync_callback(cx, |on: bool| Msg::System(SystemMsg::BacklightAutoOff(on)));
         column.push(switch_card(
             "\u{E706}",
             "System_BacklightAutoOff",
@@ -58,7 +58,7 @@ fn keyboard(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWi
         ));
     }
     if vm.windows_key_available {
-        let toggled = cx.callback(|on: bool| Msg::System(SystemMsg::WindowsKey(on)));
+        let toggled = crate::app::sync_callback(cx, |on: bool| Msg::System(SystemMsg::WindowsKey(on)));
         column.push(switch_card(
             "\u{E7FC}",
             "System_WindowsKey",
@@ -69,7 +69,7 @@ fn keyboard(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWi
         ));
     }
     if vm.fn_lock_available {
-        let toggled = cx.callback(|on: bool| Msg::System(SystemMsg::FnLock(on)));
+        let toggled = crate::app::sync_callback(cx, |on: bool| Msg::System(SystemMsg::FnLock(on)));
         column.push(switch_card(
             "\u{E72E}",
             "System_FnLock",
@@ -89,12 +89,12 @@ fn keyboard(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWi
             ])
             .selected_index(Some(current))
             .min_width(200.0)
-            .on_selection_changed(
-                cx.callback(move |index: Option<usize>| Msg::Fans(FansMsg::ModeKey(index.unwrap_or(current)))),
-            );
+            .on_selection_changed(crate::app::sync_callback(cx, move |index: Option<usize>| {
+                Msg::Fans(FansMsg::ModeKey(index.unwrap_or(current)))
+            }));
         column.push(card("\u{E945}", "System_ModeKey").content(combo).view(theme, width));
     }
-    let toggled = cx.callback(|on: bool| Msg::System(SystemMsg::StickyKeys(on)));
+    let toggled = crate::app::sync_callback(cx, |on: bool| Msg::System(SystemMsg::StickyKeys(on)));
     column.push(switch_card(
         "\u{E765}",
         "System_StickyKeys",
@@ -111,7 +111,7 @@ fn display(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWin
         return;
     }
     column.push(header("System_Display/Text"));
-    let toggled = cx.callback(|on: bool| Msg::System(SystemMsg::LcdOverdrive(on)));
+    let toggled = crate::app::sync_callback(cx, |on: bool| Msg::System(SystemMsg::LcdOverdrive(on)));
     column.push(switch_card(
         "\u{E7F4}",
         "System_LcdOverdrive",
@@ -195,8 +195,9 @@ fn gpu_clocks(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<Main
         ));
     }
     // The warning is asked here, never from an offset's spin button (issue #17).
-    let enabled =
-        theme::toggle(vm.enabled).on_toggled(cx.callback(|on: bool| Msg::System(SystemMsg::Overclocking(on))));
+    let enabled = theme::toggle(vm.enabled).on_toggled(crate::app::sync_callback(cx, |on: bool| {
+        Msg::System(SystemMsg::Overclocking(on))
+    }));
     items_header.push(
         SettingsCard::plain(l10n::get("GpuClocks_Enabled/Header"))
             .description(l10n::get("GpuClocks_Enabled/Description"))
@@ -205,8 +206,9 @@ fn gpu_clocks(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<Main
     );
     // The firmware's own overclock per mode (2024+ Predators), added to the offsets below.
     if vm.firmware_overclock {
-        let follow = theme::toggle(vm.follow_firmware)
-            .on_toggled(cx.callback(|on: bool| Msg::System(SystemMsg::FollowFirmware(on))));
+        let follow = theme::toggle(vm.follow_firmware).on_toggled(crate::app::sync_callback(cx, |on: bool| {
+            Msg::System(SystemMsg::FollowFirmware(on))
+        }));
         items_header.push(
             SettingsCard::plain(l10n::get("GpuClocks_FollowFirmware/Header"))
                 .description(l10n::get("GpuClocks_FollowFirmware/Description"))
@@ -240,9 +242,9 @@ fn gpu_clocks(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<Main
                 .spin_button_placement_mode(NumberBoxSpinButtonPlacementMode::Compact)
                 .value(Some(row.core))
                 .is_enabled(editable)
-                .on_value_changed(
-                    cx.callback(move |value: Option<f64>| Msg::System(SystemMsg::GpuOffset(index, false, value))),
-                );
+                .on_value_changed(crate::app::sync_callback(cx, move |value: Option<f64>| {
+                    Msg::System(SystemMsg::GpuOffset(index, false, value))
+                }));
             let memory = NumberBox::new()
                 .header(TextBlock::new().text(l10n::get("GpuClocks_Memory/Header")))
                 .min_width(140.0)
@@ -252,9 +254,9 @@ fn gpu_clocks(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<Main
                 .spin_button_placement_mode(NumberBoxSpinButtonPlacementMode::Compact)
                 .value(Some(row.memory))
                 .is_enabled(editable)
-                .on_value_changed(
-                    cx.callback(move |value: Option<f64>| Msg::System(SystemMsg::GpuOffset(index, true, value))),
-                );
+                .on_value_changed(crate::app::sync_callback(cx, move |value: Option<f64>| {
+                    Msg::System(SystemMsg::GpuOffset(index, true, value))
+                }));
             let boxes = StackPanel::new()
                 .orientation(Orientation::Horizontal)
                 .spacing(12.0)
@@ -302,7 +304,9 @@ fn battery(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWin
     if vm.charge_limit_available {
         let switch = theme::toggle(vm.charge_limit)
             .is_enabled(!vm.calibrating)
-            .on_toggled(cx.callback(|on: bool| Msg::System(SystemMsg::ChargeLimit(on))));
+            .on_toggled(crate::app::sync_callback(cx, |on: bool| {
+                Msg::System(SystemMsg::ChargeLimit(on))
+            }));
         column.push(
             card("\u{E83F}", "System_ChargeLimit")
                 .enabled(!vm.calibrating)
@@ -348,9 +352,12 @@ fn battery(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWin
             .selected_index(Some(vm.usb_floor_index))
             .min_width(200.0)
             .is_enabled(vm.usb_charging)
-            .on_selection_changed(cx.callback(|index: Option<usize>| Msg::System(SystemMsg::UsbFloor(index))));
-        let switch =
-            theme::toggle(vm.usb_charging).on_toggled(cx.callback(|on: bool| Msg::System(SystemMsg::UsbCharging(on))));
+            .on_selection_changed(crate::app::sync_callback(cx, |index: Option<usize>| {
+                Msg::System(SystemMsg::UsbFloor(index))
+            }));
+        let switch = theme::toggle(vm.usb_charging).on_toggled(crate::app::sync_callback(cx, |on: bool| {
+            Msg::System(SystemMsg::UsbCharging(on))
+        }));
         let content = StackPanel::new()
             .orientation(Orientation::Horizontal)
             .spacing(12.0)
@@ -370,7 +377,7 @@ fn startup(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWin
     }
     column.push(header("System_Startup/Text"));
     if vm.boot_animation_available {
-        let toggled = cx.callback(|on: bool| Msg::System(SystemMsg::BootAnimation(on)));
+        let toggled = crate::app::sync_callback(cx, |on: bool| Msg::System(SystemMsg::BootAnimation(on)));
         column.push(switch_card(
             "\u{E7E8}",
             "System_BootAnimation",
@@ -434,7 +441,9 @@ fn power(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWindo
         .items_source(vm.power_plans.iter().map(|plan| plan.name.clone()).collect::<Vec<_>>())
         .selected_index(vm.selected_power_plan)
         .min_width(220.0)
-        .on_selection_changed(cx.callback(|index: Option<usize>| Msg::System(SystemMsg::PowerPlan(index))));
+        .on_selection_changed(crate::app::sync_callback(cx, |index: Option<usize>| {
+            Msg::System(SystemMsg::PowerPlan(index))
+        }));
     column.push(card("\u{E945}", "System_PowerPlan").content(combo).view(theme, width));
 }
 
@@ -456,7 +465,9 @@ fn bios(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWindow
             let content: View = if row.is_switch {
                 theme::toggle(row.is_on())
                     .is_enabled(can_change)
-                    .on_toggled(cx.callback(move |on: bool| Msg::System(SystemMsg::BiosSwitch(index, on))))
+                    .on_toggled(crate::app::sync_callback(cx, move |on: bool| {
+                        Msg::System(SystemMsg::BiosSwitch(index, on))
+                    }))
                     .into()
             } else if row.is_choice() {
                 ComboBox::new()
@@ -464,9 +475,9 @@ fn bios(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWindow
                     .selected_index(row.selected())
                     .min_width(200.0)
                     .is_enabled(can_change)
-                    .on_selection_changed(
-                        cx.callback(move |option: Option<usize>| Msg::System(SystemMsg::BiosChoice(index, option))),
-                    )
+                    .on_selection_changed(crate::app::sync_callback(cx, move |option: Option<usize>| {
+                        Msg::System(SystemMsg::BiosChoice(index, option))
+                    }))
                     .into()
             } else {
                 let button = |key: &str, msg: SystemMsg| {
@@ -514,7 +525,7 @@ fn bios(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWindow
     let expander = SettingsExpander::new(header)
         .expanded(
             vm.expanded,
-            cx.callback(|expanded: bool| Msg::System(SystemMsg::BiosExpanded(expanded))),
+            crate::app::sync_callback(cx, |expanded: bool| Msg::System(SystemMsg::BiosExpanded(expanded))),
         )
         .items(items)
         .items_footer(footer);

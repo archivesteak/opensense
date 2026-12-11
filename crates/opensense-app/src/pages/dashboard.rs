@@ -241,7 +241,7 @@ fn cooling_card(model: &Model, theme: Theme, cx: &mut ViewContext<MainWindow>) -
         ));
         let switch = theme::bare_toggle(
             fans.cool_boost,
-            cx.callback(|on: bool| Msg::Fans(FansMsg::CoolBoost(on))),
+            crate::app::sync_callback(cx, |on: bool| Msg::Fans(FansMsg::CoolBoost(on))),
         );
         children.push(Grid::new().children((text, switch)).into());
     }
@@ -284,7 +284,9 @@ fn performance_card(model: &Model, theme: Theme, cx: &mut ViewContext<MainWindow
             .items_source(names)
             .selected_index(system.selected_power_plan)
             .horizontal_alignment(HorizontalAlignment::Stretch)
-            .on_selection_changed(cx.callback(|index: Option<usize>| Msg::System(SystemMsg::PowerPlan(index))));
+            .on_selection_changed(crate::app::sync_callback(cx, |index: Option<usize>| {
+                Msg::System(SystemMsg::PowerPlan(index))
+            }));
         children.push(StackPanel::new().spacing(8.0).children((combo,)).into());
     }
     let power_source = l10n::get(if model.monitor.on_ac_power() {

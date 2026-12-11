@@ -50,8 +50,9 @@ pub fn view(model: &Model, theme: Theme, cx: &mut ViewContext<MainWindow>) -> Ve
 
     // Auto: the firmware, boosted along a fixed curve when it gets hot (full speed where Custom speeds are the fans' own).
     if fans.is_auto() {
-        let switch = theme::toggle(fans.auto_boost_enabled)
-            .on_toggled(cx.callback(|on: bool| Msg::Fans(FansMsg::AutoBoost(on))));
+        let switch = theme::toggle(fans.auto_boost_enabled).on_toggled(crate::app::sync_callback(cx, |on: bool| {
+            Msg::Fans(FansMsg::AutoBoost(on))
+        }));
         children.push(
             SettingsCard::new("\u{EA18}", l10n::get("Fans_AutoBoost/Header"))
                 .description(fans.auto_boost_description())
@@ -61,8 +62,9 @@ pub fn view(model: &Model, theme: Theme, cx: &mut ViewContext<MainWindow>) -> Ve
     }
     // CoolBoost raises the firmware's own speed: Auto uses it, Custom adds to it (unless Custom speeds are the fans' own).
     if fans.show_cool_boost() {
-        let switch =
-            theme::toggle(fans.cool_boost).on_toggled(cx.callback(|on: bool| Msg::Fans(FansMsg::CoolBoost(on))));
+        let switch = theme::toggle(fans.cool_boost).on_toggled(crate::app::sync_callback(cx, |on: bool| {
+            Msg::Fans(FansMsg::CoolBoost(on))
+        }));
         children.push(
             SettingsCard::new("\u{E9CA}", "CoolBoost")
                 .description(fans.cool_boost_description())
@@ -85,9 +87,9 @@ pub fn view(model: &Model, theme: Theme, cx: &mut ViewContext<MainWindow>) -> Ve
             .items_source(names)
             .selected_index(Some(current))
             .min_width(160.0)
-            .on_selection_changed(
-                cx.callback(move |index: Option<usize>| Msg::Fans(FansMsg::FanTable(index.unwrap_or(current)))),
-            );
+            .on_selection_changed(crate::app::sync_callback(cx, move |index: Option<usize>| {
+                Msg::Fans(FansMsg::FanTable(index.unwrap_or(current)))
+            }));
         children.push(
             SettingsCard::new("\u{E9D9}", l10n::get("Fans_FanTable/Header"))
                 .description(l10n::get("Fans_FanTable/Description"))
@@ -133,8 +135,9 @@ pub fn view(model: &Model, theme: Theme, cx: &mut ViewContext<MainWindow>) -> Ve
     }
 
     children.push(theme::section_header(l10n::get("Fans_Safety/Text")).into());
-    let switch = theme::toggle(fans.restore_auto_on_exit)
-        .on_toggled(cx.callback(|on: bool| Msg::Fans(FansMsg::RestoreAutoOnExit(on))));
+    let switch = theme::toggle(fans.restore_auto_on_exit).on_toggled(crate::app::sync_callback(cx, |on: bool| {
+        Msg::Fans(FansMsg::RestoreAutoOnExit(on))
+    }));
     children.push(
         SettingsCard::new("\u{E7E8}", l10n::get("Fans_HandBack/Header"))
             .description(l10n::get("Fans_HandBack/Description"))
@@ -272,7 +275,9 @@ fn manual_card(
             .maximum(100.0)
             .step_frequency(10.0)
             .value(fan.percent)
-            .on_value_changed(cx.callback(move |value: f64| Msg::Fans(FansMsg::Percent(index, value))));
+            .on_value_changed(crate::app::sync_callback(cx, move |value: f64| {
+                Msg::Fans(FansMsg::Percent(index, value))
+            }));
         let slider = slider_ticks::with_ticks(boost_keys(index, fan.percent, slider, cx), 10, theme);
         StackPanel::new()
             .spacing(12.0)

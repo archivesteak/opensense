@@ -1,24 +1,26 @@
 //! A blower fan whose impeller spins at a speed derived from the RPM and smears as it speeds up, inside a ring that shows
 //! the boost OpenSense adds on top of the firmware's speed (C#'s `FanRotor`). The spin runs on the compositor thread (a
-//! composition visual showing the impeller's swap chain, turned by key-frame animations); the pictures only redraw when
-//! the speed or boost changes. Nothing moves while the window is hidden or Windows' animation effects are off.
+//! composition visual showing the impeller's swap chain, turned by key-frame animations); the ring eases smoothly to
+//! new boosts on WinUI's `CompositionTarget::Rendering` frames and stops listening once it settles. Nothing moves while
+//! the window is hidden or Windows' animation effects are off.
 
 use std::cell::RefCell;
 use std::f32::consts::{PI, TAU};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use windows_core::{HSTRING, IUnknown, Interface};
+use windows_core::{EventRevoker, HSTRING, IUnknown, Interface};
 use windows_numerics::{Vector2, Vector3};
 use windows_reactor::{
-    Component, ComponentContext, ComponentTimer, CompositionHostEvent, ElementObservation, ElementRef, Grid, View,
-    ViewContext, component,
+    Component, ComponentContext, CompositionHostEvent, ElementObservation, ElementRef, Grid, View, ViewContext,
 };
 
-use crate::controls::canvas::{Canvas, CanvasInput, Color, Drawing, Painter, Palette, Stroke, SurfaceCanvas};
-use crate::winui::bindings::{AnimationIterationBehavior, CompositionBatchTypes, Compositor, SpriteVisual};
+use crate::controls::canvas::{Color, HostedSurface, Painter, Palette, Stroke, SurfaceCanvas};
+use crate::winui::bindings::{
+    AnimationIterationBehavior, CompositionBatchTypes, CompositionTarget, Compositor, SpriteVisual,
+};
 
 /// On-screen turns per real turn: a fan at 3,000 rpm really turns 50 times a second.
 const VISUAL_SCALE: f64 = 0.022;
@@ -28,7 +30,6 @@ const IMPELLER_SCALE: f64 = 0.76;
 const SPIN_PROPERTY: &str = "RotationAngleInDegrees";
 const RAMP_LENGTH: Duration = Duration::from_millis(800);
 const BOOST_ANIMATION_LENGTH: Duration = Duration::from_millis(450);
-const BOOST_FRAME: Duration = Duration::from_millis(16);
 
 #[derive(Clone, PartialEq)]
 pub struct FanRotorInput {
@@ -40,32 +41,34 @@ pub struct FanRotorInput {
     pub animate: bool,
 }
 
-pub enum RotorMsg {
-    BoostFrame,
-}
-
 pub struct FanRotor {
     rotor: Rc<RefCell<Rotor>>,
+    ring_host: ElementRef<Grid>,
+    _ring_host: ElementObservation,
     host: ElementRef<Grid>,
     _host: ElementObservation,
-    shown_boost: Option<f64>,
-    boost_from: f64,
-    boost_to: f64,
-    boost_start: Instant,
-    boost_timer: Option<ComponentTimer>,
+}
+
+thread_local! {
+    static ROTORS: RefCell<Vec<Weak<RefCell<Rotor>>>> = const { RefCell::new(Vec::new()) };
+    /// WinUI's per-frame event, while any fan's boost ring is easing to a new value.
+    static RENDERING: RefCell<Option<EventRevoker>> = const { RefCell::new(None) };
 }
 
 impl Component for FanRotor {
     type Input = FanRotorInput;
-    type Message = RotorMsg;
+    type Message = ();
 
     fn create(input: &FanRotorInput, _: &ComponentContext<Self>) -> Self {
+        let ring_host = ElementRef::<Grid>::new();
         let host = ElementRef::<Grid>::new();
         let rotor = Rc::new(RefCell::new(Rotor {
             host: host.clone(),
             compositor: None,
             visual: None,
             canvas: SurfaceCanvas::default(),
+            ring: HostedSurface::default(),
+            boost: BoostAnimation::new(input.boost),
             size: (0.0, 0.0),
             scale: 1.0,
             impeller: Impeller::default(),
@@ -78,36 +81,42 @@ impl Component for FanRotor {
             generation: Arc::new(AtomicU64::new(0)),
             batch: None,
         }));
+        ROTORS.with(|rotors| rotors.borrow_mut().push(Rc::downgrade(&rotor)));
         rotor.borrow_mut().set_rpm(input.rpm);
+
+        let weak = Rc::downgrade(&rotor);
+        let ring_ref = ring_host.clone();
+        let ring_observation = ring_host.observe_composition_host(move |event| {
+            if let Some(rotor) = weak.upgrade() {
+                let mut rotor = rotor.borrow_mut();
+                if rotor.ring.on_event(event, &ring_ref) {
+                    rotor.redraw_ring();
+                }
+            }
+        });
+
         let weak = Rc::downgrade(&rotor);
         let observation = host.observe_composition_host(move |event| {
             if let Some(rotor) = weak.upgrade() {
                 rotor.borrow_mut().on_host(event);
             }
         });
+
         Self {
             rotor,
+            ring_host,
+            _ring_host: ring_observation,
             host,
             _host: observation,
-            shown_boost: input.boost,
-            boost_from: 0.0,
-            boost_to: 0.0,
-            boost_start: Instant::now(),
-            boost_timer: None,
         }
     }
 
-    fn input_changed(&mut self, input: &FanRotorInput, context: &ComponentContext<Self>) {
-        let (animate_changed, rpm_changed, palette_changed) = {
-            let rotor = self.rotor.borrow();
-            (
-                rotor.animate != input.animate,
-                rotor.rpm != input.rpm,
-                rotor.palette != input.palette,
-            )
-        };
-        {
+    fn input_changed(&mut self, input: &FanRotorInput, _: &ComponentContext<Self>) {
+        let boost_active = {
             let mut rotor = self.rotor.borrow_mut();
+            let animate_changed = rotor.animate != input.animate;
+            let rpm_changed = rotor.rpm != input.rpm;
+            let palette_changed = rotor.palette != input.palette;
             if palette_changed {
                 rotor.palette = input.palette;
                 rotor.redraw();
@@ -120,62 +129,146 @@ impl Component for FanRotor {
                 let speed = turns_per_second(input.rpm);
                 rotor.spin_to(speed, true);
             }
-        }
-        if animate_changed && !input.animate {
-            self.boost_timer = None;
-            self.shown_boost = input.boost;
-        } else if self.boost_target() != input.boost {
-            self.animate_boost(input, context);
-        }
+            let ring_changed = rotor.boost.set_target(input.boost, input.animate, Instant::now());
+            if palette_changed || ring_changed {
+                rotor.redraw_ring();
+            }
+            rotor.boost.active
+        };
+        update_rendering(boost_active);
     }
 
-    fn update(&mut self, _: RotorMsg, context: &ComponentContext<Self>) {
-        let t = (self.boost_start.elapsed().as_secs_f64() / BOOST_ANIMATION_LENGTH.as_secs_f64()).min(1.0);
-        self.shown_boost = Some(self.boost_from + (self.boost_to - self.boost_from) * (1.0 - (1.0 - t).powi(3)));
-        self.boost_timer = (t < 1.0).then(|| context.set_timeout(BOOST_FRAME, RotorMsg::BoostFrame));
-    }
+    fn update(&mut self, _: (), _: &ComponentContext<Self>) {}
 
-    fn view(&self, input: &FanRotorInput, _: &mut ViewContext<Self>) -> View {
-        let ring = CanvasInput::new(
-            Ring {
-                boost: self.shown_boost,
-            },
-            input.palette,
-        );
+    fn view(&self, _: &FanRotorInput, _: &mut ViewContext<Self>) -> View {
         Grid::new()
             .children((
-                component::<Canvas<Ring>>("ring", ring),
+                Grid::new().element_ref(&self.ring_host),
                 Grid::new().element_ref(&self.host),
             ))
             .into()
     }
 }
 
-impl FanRotor {
-    /// The boost the ring is showing or heading to.
-    fn boost_target(&self) -> Option<f64> {
-        if self.boost_timer.is_some() {
-            Some(self.boost_to)
-        } else {
-            self.shown_boost
+impl Drop for FanRotor {
+    fn drop(&mut self) {
+        if let Ok(mut rotor) = self.rotor.try_borrow_mut() {
+            rotor.boost.active = false;
+        }
+        update_rendering(false);
+    }
+}
+
+/// Smoothly eases the boost arc (0–100 %, where `None` is 0 %) with a cubic ease-out curve.
+struct BoostAnimation {
+    shown: f64,
+    from: f64,
+    to: f64,
+    start: Instant,
+    active: bool,
+}
+
+impl BoostAnimation {
+    fn new(boost: Option<f64>) -> Self {
+        let initial = boost_percent(boost);
+        Self {
+            shown: initial,
+            from: initial,
+            to: initial,
+            start: Instant::now(),
+            active: false,
         }
     }
 
-    fn animate_boost(&mut self, input: &FanRotorInput, context: &ComponentContext<Self>) {
-        let (Some(to), Some(from)) = (input.boost, self.shown_boost) else {
-            self.boost_timer = None;
-            self.shown_boost = input.boost;
-            return;
-        };
-        if !input.animate {
-            self.boost_timer = None;
-            self.shown_boost = input.boost;
-            return;
+    /// Sets a new target boost. Returns true when `shown` snapped immediately and needs a redraw.
+    fn set_target(&mut self, boost: Option<f64>, animate: bool, now: Instant) -> bool {
+        let target = boost_percent(boost);
+        if !animate {
+            self.active = false;
+            self.from = target;
+            self.to = target;
+            let changed = (self.shown - target).abs() > f64::EPSILON;
+            self.shown = target;
+            return changed;
         }
-        self.boost_from = from;
-        self.boost_to = to;
-        self.boost_start = Instant::now();
-        self.boost_timer = Some(context.set_timeout(BOOST_FRAME, RotorMsg::BoostFrame));
+        if (self.to - target).abs() <= f64::EPSILON {
+            return false;
+        }
+        if (self.shown - target).abs() <= f64::EPSILON {
+            self.active = false;
+            self.from = target;
+            self.to = target;
+            self.shown = target;
+            return false;
+        }
+        self.from = self.shown;
+        self.to = target;
+        self.start = now;
+        self.active = true;
+        false
+    }
+
+    /// Advances the ease to `now`. Returns true when `shown` changed.
+    fn step(&mut self, now: Instant) -> bool {
+        if !self.active {
+            return false;
+        }
+        let t = (now.saturating_duration_since(self.start).as_secs_f64() / BOOST_ANIMATION_LENGTH.as_secs_f64())
+            .clamp(0.0, 1.0);
+        let next = if t >= 1.0 {
+            self.active = false;
+            self.to
+        } else {
+            self.from + (self.to - self.from) * (1.0 - (1.0 - t).powi(3))
+        };
+        let changed = (self.shown - next).abs() > f64::EPSILON;
+        self.shown = next;
+        changed
+    }
+}
+
+fn boost_percent(boost: Option<f64>) -> f64 {
+    boost.filter(|b| b.is_finite()).unwrap_or(0.0).clamp(0.0, 100.0)
+}
+
+/// Subscribes to WinUI's frames while any fan's boost ring is animating, and leaves them otherwise.
+fn update_rendering(busy: bool) {
+    let active = ROTORS.with(|rotors| {
+        let mut rotors = rotors.borrow_mut();
+        rotors.retain(|r| r.strong_count() > 0);
+        rotors
+            .iter()
+            .filter_map(Weak::upgrade)
+            .any(|r| r.try_borrow().map_or(busy, |r| r.boost.active))
+    });
+    RENDERING.with(|rendering| {
+        let mut rendering = rendering.borrow_mut();
+        if active && rendering.is_none() {
+            match CompositionTarget::Rendering(|_, _| on_rendering()) {
+                Ok(revoker) => *rendering = Some(revoker),
+                Err(error) => log::warn!("The fan ring can't follow the frames: {error}"),
+            }
+        } else if !active {
+            rendering.take();
+        }
+    });
+}
+
+fn on_rendering() {
+    let now = Instant::now();
+    let rotors: Vec<Rc<RefCell<Rotor>>> =
+        ROTORS.with(|rotors| rotors.borrow().iter().filter_map(Weak::upgrade).collect());
+    let mut still_active = false;
+    for rotor in rotors {
+        if let Ok(mut rotor) = rotor.try_borrow_mut() {
+            if rotor.boost.step(now) {
+                rotor.redraw_ring();
+            }
+            still_active |= rotor.boost.active;
+        }
+    }
+    if !still_active {
+        update_rendering(false);
     }
 }
 
@@ -187,12 +280,14 @@ fn turns_per_second(rpm: i32) -> f64 {
     }
 }
 
-/// The impeller's visual and its spin.
+/// The impeller's visual, its spin, and the surrounding boost ring.
 struct Rotor {
     host: ElementRef<Grid>,
     compositor: Option<Compositor>,
     visual: Option<SpriteVisual>,
     canvas: SurfaceCanvas,
+    ring: HostedSurface,
+    boost: BoostAnimation,
     /// The host's size (DIPs) and scale.
     size: (f64, f64),
     scale: f64,
@@ -205,10 +300,15 @@ struct Rotor {
     to_speed: f64,
     ramp_start: Option<Instant>,
     generation: Arc<AtomicU64>,
-    batch: Option<windows_core::EventRevoker>,
+    batch: Option<EventRevoker>,
 }
 
 impl Rotor {
+    fn redraw_ring(&mut self) {
+        let (boost, palette) = (self.boost.shown, self.palette);
+        self.ring
+            .draw(&|painter, width, height| draw_ring(boost, painter, width, height, &palette));
+    }
     fn on_host(&mut self, event: CompositionHostEvent) {
         match event {
             CompositionHostEvent::Ready {
@@ -426,45 +526,44 @@ fn time_span(duration: Duration) -> windows_time::TimeSpan {
 }
 
 /// The ring around the impeller: a track, a fine inner circle, and the boost as an arc from the top, clockwise.
-#[derive(Clone, PartialEq)]
-struct Ring {
-    boost: Option<f64>,
-}
+fn draw_ring(boost: f64, painter: &mut Painter, width: f32, height: f32, palette: &Palette) {
+    let diameter = width.min(height);
+    let stroke = (diameter * 0.025).max(3.0);
+    let radius = diameter / 2.0 - stroke;
+    let (cx, cy) = (width / 2.0, height / 2.0);
 
-impl Drawing for Ring {
-    fn draw(&self, painter: &mut Painter, width: f32, height: f32, palette: &Palette) {
-        let diameter = width.min(height);
-        let stroke = (diameter * 0.025).max(3.0);
-        let radius = diameter / 2.0 - stroke;
-        let (cx, cy) = (width / 2.0, height / 2.0);
+    painter.stroke_circle(cx, cy, radius, palette.track(), stroke);
+    painter.stroke_circle(cx, cy, radius - stroke * 2.5, palette.grid_line(), 1.0);
 
-        painter.stroke_circle(cx, cy, radius, palette.track(), stroke);
-        painter.stroke_circle(cx, cy, radius - stroke * 2.5, palette.grid_line(), 1.0);
-
-        let Some(boost) = self.boost.filter(|b| *b > 0.0) else {
-            return;
-        };
-        let fraction = (boost / 100.0).clamp(0.0, 1.0) as f32;
-        if fraction >= 0.999 {
-            painter.stroke_circle(cx, cy, radius, palette.accent, stroke);
-            return;
-        }
-        let sweep = TAU * fraction;
-        let end = -PI / 2.0 + sweep;
-        let arc = painter
-            .path()
-            .begin(cx, cy - radius, false)
-            .arc_to(
-                cx + radius * end.cos(),
-                cy + radius * end.sin(),
-                radius,
-                true,
-                sweep > PI,
-            )
-            .end(false)
-            .build();
-        painter.stroke_path(&arc, palette.accent, stroke, Stroke::RoundCaps);
+    if boost <= 0.01 {
+        return;
     }
+    let fraction = (boost / 100.0).clamp(0.0, 1.0) as f32;
+    if fraction >= 0.999 {
+        painter.stroke_circle(cx, cy, radius, palette.accent, stroke);
+        return;
+    }
+    // Fade the round-capped stub smoothly into/out of 0 % so it doesn't pop in as a dot.
+    let color = if boost < 2.0 {
+        with_opacity(palette.accent, (boost / 2.0) as f32)
+    } else {
+        palette.accent
+    };
+    let sweep = TAU * fraction;
+    let end = -PI / 2.0 + sweep;
+    let arc = painter
+        .path()
+        .begin(cx, cy - radius, false)
+        .arc_to(
+            cx + radius * end.cos(),
+            cy + radius * end.sin(),
+            radius,
+            true,
+            sweep > PI,
+        )
+        .end(false)
+        .build();
+    painter.stroke_path(&arc, color, stroke, Stroke::RoundCaps);
 }
 
 /// The spinning part: curved blades around an accent hub, drawn once per speed.
@@ -550,4 +649,60 @@ fn blades(painter: &Painter, center: (f32, f32), inner: f32, outer: f32, offset:
 
 fn with_opacity(color: Color, opacity: f32) -> Color {
     color.with_alpha((f32::from(color.a) * opacity) as u8)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn boost_animates_smoothly_across_none_and_retargets() {
+        let t0 = Instant::now();
+        let mut anim = BoostAnimation::new(None);
+        assert_eq!(anim.shown, 0.0);
+        assert!(!anim.active);
+
+        // Auto (None) -> Max (100 %): eases instead of jumping.
+        assert!(!anim.set_target(Some(100.0), true, t0));
+        assert!(anim.active);
+        assert_eq!(anim.shown, 0.0);
+
+        // Halfway through: cubic ease-out is at 1 - 0.5^3 = 87.5 %.
+        let mid = t0 + BOOST_ANIMATION_LENGTH / 2;
+        assert!(anim.step(mid));
+        assert!(anim.active);
+        assert!((anim.shown - 87.5).abs() < 0.01, "got {}", anim.shown);
+
+        // Same target while animating is a no-op.
+        assert!(!anim.set_target(Some(100.0), true, mid));
+        assert!(anim.active);
+
+        // Switching back to Auto (None) mid-flight starts from the current shown value (87.5 %).
+        assert!(!anim.set_target(None, true, mid));
+        assert!(anim.active);
+        assert!((anim.from - 87.5).abs() < 0.01);
+        assert_eq!(anim.to, 0.0);
+
+        let mid2 = mid + BOOST_ANIMATION_LENGTH / 2;
+        assert!(anim.step(mid2));
+        assert!(anim.active);
+        assert!(anim.shown > 0.0 && anim.shown < 87.5);
+
+        let end = mid + BOOST_ANIMATION_LENGTH;
+        assert!(anim.step(end));
+        assert!(!anim.active);
+        assert_eq!(anim.shown, 0.0);
+    }
+
+    #[test]
+    fn boost_snaps_when_animations_are_off() {
+        let t0 = Instant::now();
+        let mut anim = BoostAnimation::new(Some(20.0));
+        assert!(!anim.set_target(Some(80.0), true, t0));
+        assert!(anim.active);
+
+        assert!(anim.set_target(Some(80.0), false, t0));
+        assert!(!anim.active);
+        assert_eq!(anim.shown, 80.0);
+    }
 }

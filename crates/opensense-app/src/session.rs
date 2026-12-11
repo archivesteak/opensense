@@ -223,6 +223,11 @@ impl Session {
         self.connection.is_some()
     }
 
+    #[cfg(test)]
+    pub(crate) fn set_snapshot_for_test(&mut self, snapshot: EngineSnapshot) {
+        self.snapshot = snapshot;
+    }
+
     // ----- Starting -----
 
     /// Connects to the service (waiting for it while it starts) or, in a portable copy, hosts the engine. Ends with

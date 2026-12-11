@@ -4,13 +4,14 @@
 //! it hosts.
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicIsize, Ordering};
 use std::time::Duration;
 
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
-    PBT_APMPOWERSTATUSCHANGE, PBT_APMRESUMECRITICAL, PBT_APMRESUMESUSPEND, PBT_APMSUSPEND, PostMessageW, WM_APP,
-    WM_ENDSESSION, WM_POWERBROADCAST, WS_EX_TOOLWINDOW, WS_POPUP,
+    KillTimer, PBT_APMPOWERSTATUSCHANGE, PBT_APMRESUMECRITICAL, PBT_APMRESUMESUSPEND, PBT_APMSUSPEND, PostMessageW,
+    SetTimer, WM_APP, WM_ENDSESSION, WM_POWERBROADCAST, WM_TIMER, WS_EX_TOOLWINDOW, WS_POPUP,
 };
 
 use crate::services::message_window::{MessageWindow, WindowOptions};
@@ -18,6 +19,7 @@ use crate::services::message_window::{MessageWindow, WindowOptions};
 const WM_RUN: u32 = WM_APP + 1;
 
 type Job = Box<dyn FnOnce() + Send>;
+type LocalJob = Box<dyn FnOnce()>;
 type SystemHandler = Box<dyn Fn(SystemEvent)>;
 
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
@@ -25,6 +27,7 @@ static WINDOW: AtomicIsize = AtomicIsize::new(0);
 thread_local! {
     static MAILBOX: RefCell<Option<MessageWindow>> = const { RefCell::new(None) };
     static SYSTEM: RefCell<Vec<SystemHandler>> = const { RefCell::new(Vec::new()) };
+    static TIMERS: RefCell<HashMap<usize, LocalJob>> = RefCell::new(HashMap::new());
 }
 
 /// What Windows broadcast, as .NET's SystemEvents reported it to the C# app.
@@ -56,7 +59,16 @@ pub fn init() -> windows_core::Result<()> {
 
 /// Closes the mailbox (at exit); what is posted afterwards is dropped.
 pub fn shutdown() {
-    WINDOW.store(0, Ordering::Release);
+    let hwnd = WINDOW.swap(0, Ordering::AcqRel);
+    let ids: Vec<usize> = TIMERS.with(|timers| timers.borrow_mut().drain().map(|(id, _)| id).collect());
+    if hwnd != 0 {
+        let hwnd = HWND(hwnd as *mut _);
+        for id in ids {
+            unsafe {
+                _ = KillTimer(Some(hwnd), id);
+            }
+        }
+    }
     MAILBOX.with(|mailbox| mailbox.borrow_mut().take());
     SYSTEM.with(|handlers| handlers.borrow_mut().clear());
 }
@@ -86,8 +98,27 @@ pub fn post_after(delay: Duration, job: impl FnOnce() + Send + 'static) {
     });
 }
 
+/// Runs `job` on the UI thread after `delay`, replacing any pending timer with the same `id`.
+/// Uses a Win32 timer on the UI thread's mailbox window so high-frequency drags (colour picker,
+/// sliders) coalesce in place without spawning OS threads.
+pub fn set_timer(id: usize, delay: Duration, job: impl FnOnce() + 'static) {
+    let hwnd = WINDOW.load(Ordering::Acquire);
+    if hwnd == 0 {
+        return;
+    }
+    TIMERS.with(|timers| {
+        timers.borrow_mut().insert(id, Box::new(job));
+    });
+    let ms = delay.as_millis().clamp(1, u128::from(u32::MAX)) as u32;
+    if unsafe { SetTimer(Some(HWND(hwnd as *mut _)), id, ms, None) } == 0 {
+        TIMERS.with(|timers| {
+            timers.borrow_mut().remove(&id);
+        });
+    }
+}
+
 thread_local! {
-    static PARKED: RefCell<std::collections::HashMap<u64, Box<dyn std::any::Any>>> = RefCell::new(Default::default());
+    static PARKED: RefCell<HashMap<u64, Box<dyn std::any::Any>>> = RefCell::new(Default::default());
     static NEXT_PARKED: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
@@ -141,12 +172,24 @@ fn raise(event: SystemEvent) {
     });
 }
 
-fn handle(_: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> Option<LRESULT> {
+fn handle(hwnd: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> Option<LRESULT> {
     match message {
         WM_RUN => {
             let job = unsafe { Box::from_raw(lparam.0 as *mut Job) };
             job();
             Some(LRESULT(0))
+        }
+        WM_TIMER => {
+            let id = wparam.0;
+            let job = TIMERS.with(|timers| timers.borrow_mut().remove(&id));
+            if let Some(job) = job {
+                unsafe {
+                    _ = KillTimer(Some(hwnd), id);
+                }
+                job();
+                return Some(LRESULT(0));
+            }
+            None
         }
         WM_POWERBROADCAST => {
             // .NET's mapping: suspend; resume after a suspend (or a critical one); battery/AC changes.

@@ -15,10 +15,13 @@ use super::{LightingBackend, WorkerBackend, WorkerLight, clamp_speed, random};
 use crate::error::Result;
 use crate::hardware::hid::bus::{HidBus, HidDeviceInfo};
 use crate::hardware::hid::darfon::{self, DarfonDevice, DarfonEffect, DarfonModel, DarfonPart};
+use crate::hardware::hid::darfon_keyboard;
 use crate::hardware::hid::ec_hid::Sleep;
 use crate::hardware::hid::kyd100::{self, Kyd100Device, Kyd100Light, Kyd100LightInfo, Kyd100Mode, Kyd100Update};
 use crate::hardware::hid::usb_keyboard::UsbKeyboardDevice;
-use crate::hardware::hid::usb_keyboard_protocol::{self as usb, MagKeyEffect, UsbKeyboardEffect, UsbKeyboardMaker};
+use crate::hardware::hid::usb_keyboard_protocol::{
+    self as usb, MagKeyEffect, UsbKeyboardEffect, UsbKeyboardGeneration, UsbKeyboardMaker,
+};
 
 const LEVELS: [i32; 5] = [0, 25, 50, 75, 100];
 
@@ -283,13 +286,18 @@ fn usb_effect(effect: LightingEffect) -> Option<UsbKeyboardEffect> {
 pub fn describe_usb_keyboard(keyboard: &UsbKeyboardDevice) -> LightingDeviceInfo {
     let model = keyboard.model();
     let sunrex = model.maker == UsbKeyboardMaker::Sunrex;
+    let legacy_darfon = model.generation == UsbKeyboardGeneration::DarfonLegacy;
     let mut effects: Vec<EffectTraits> = usb::effects(model.generation)
         .into_iter()
         .map(|effect| EffectTraits {
             min_speed: usb::MIN_SPEED,
             max_speed: usb::MAX_SPEED,
             directions: if effect == UsbKeyboardEffect::Wave {
-                four_directions()
+                if legacy_darfon {
+                    vec![LightingDirection::Left, LightingDirection::Right]
+                } else {
+                    four_directions()
+                }
             } else {
                 Vec::new()
             },
@@ -306,9 +314,14 @@ pub fn describe_usb_keyboard(keyboard: &UsbKeyboardDevice) -> LightingDeviceInfo
         keys.into_iter().map(|(key, _)| key.clone()).collect()
     });
     LightingDeviceInfo {
-        zones: 1,
+        zones: if legacy_darfon { darfon_keyboard::ZONE_COUNT } else { 1 },
+        zone_switches: legacy_darfon,
         effects,
-        brightness_levels: LEVELS.to_vec(),
+        brightness_levels: if legacy_darfon {
+            darfon_keyboard::BRIGHTNESS_LEVELS.to_vec()
+        } else {
+            LEVELS.to_vec()
+        },
         keys,
         layout: model.layout,
         source: Some(USB_KEYBOARD_SOURCE.to_owned()),
@@ -330,6 +343,31 @@ impl WorkerLight for UsbKeyboardLight {
         if lighting.brightness == 0 {
             return Ok(self.keyboard.send(&usb::off_sequence(&model)));
         }
+        if model.generation == UsbKeyboardGeneration::DarfonLegacy && lighting.effect == LightingEffect::Static {
+            // Older builds saved one whole-keyboard zone. Preserve that color across all four regions.
+            let zone_count = darfon_keyboard::ZONE_COUNT as usize;
+            let zones: Vec<_> = (0..zone_count)
+                .map(|i| lighting.zone(if lighting.zones.len() == zone_count { i } else { 0 }))
+                .collect();
+            let colors: Vec<RgbColor> = zones
+                .iter()
+                .map(|zone| if zone.on { hex(&zone.color) } else { RgbColor::BLACK })
+                .collect();
+            if colors.iter().all(|c| *c == colors[0]) {
+                let brightness = if zones.iter().any(|zone| zone.on) {
+                    lighting.brightness
+                } else {
+                    0
+                };
+                return Ok(self
+                    .keyboard
+                    .send(&darfon_keyboard::static_sequence(colors[0], brightness)));
+            }
+            let Some(leds) = darfon_keyboard::zone_colors(&colors) else {
+                return Ok(false);
+            };
+            return Ok(self.keyboard.upload(&leds, lighting.brightness));
+        }
         if lighting.effect == LightingEffect::PerKey {
             let Some(leds) = self.keyboard.leds() else {
                 return Ok(false);
@@ -346,7 +384,7 @@ impl WorkerLight for UsbKeyboardLight {
             (usb_effect(lighting.effect), lighting.effect_color.clone())
         };
         let Some(effect) = effect else { return Ok(false) };
-        Ok(self.keyboard.send(&usb::effect_sequence(
+        let sequence = usb::effect_sequence(
             &model,
             effect,
             clamp_speed(&self.info, lighting.effect, lighting.speed),
@@ -354,7 +392,11 @@ impl WorkerLight for UsbKeyboardLight {
             usb_direction(lighting.direction),
             hex(&color),
             random(&self.info, lighting),
-        )))
+        );
+        if sequence.is_empty() {
+            return Ok(false);
+        }
+        Ok(self.keyboard.send(&sequence))
     }
 }
 

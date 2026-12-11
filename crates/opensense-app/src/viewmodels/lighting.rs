@@ -722,3 +722,104 @@ fn device_name(light: &LightingDeviceInfo, all: &[LightingDeviceInfo]) -> String
         names::light(light.location).to_owned()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use opensense_contract::hardware::DeviceCapabilities;
+    use opensense_contract::ipc::EngineSnapshot;
+    use opensense_contract::lighting::{KeyboardLayout, LightingDirection, LightingEffect};
+    use opensense_core::hardware::hid::bus::{HidBus, HidChanged, HidDevice, HidDeviceInfo};
+    use opensense_core::hardware::hid::darfon_keyboard;
+    use opensense_core::hardware::hid::usb_keyboard_protocol as usb;
+    use opensense_core::lighting::hid::HidLights;
+
+    use super::*;
+    use crate::session::Session;
+
+    struct DummyHid(HidDeviceInfo);
+
+    impl HidDevice for DummyHid {
+        fn info(&self) -> &HidDeviceInfo {
+            &self.0
+        }
+        fn get_feature(&mut self, _: &mut [u8]) -> bool {
+            false
+        }
+        fn set_feature(&mut self, _: &[u8]) -> bool {
+            true
+        }
+        fn write(&mut self, _: &[u8]) -> bool {
+            true
+        }
+    }
+
+    struct SingleBus(HidDeviceInfo);
+
+    impl HidBus for SingleBus {
+        fn enumerate(&self) -> Vec<HidDeviceInfo> {
+            vec![self.0.clone()]
+        }
+        fn open(&self, device: &HidDeviceInfo) -> Option<Box<dyn HidDevice>> {
+            (device == &self.0).then(|| Box::new(DummyHid(self.0.clone())) as Box<dyn HidDevice>)
+        }
+        fn watch(&self, _: Option<HidChanged>) {}
+    }
+
+    #[test]
+    fn darfon_9a1b_exposes_four_switchable_zones_iso_layout_and_six_effects_in_ui() {
+        let info = HidDeviceInfo::new(
+            "darfon-9a1b-ff01",
+            usb::DARFON_VENDOR,
+            darfon_keyboard::ISO_PRODUCT_ID,
+            0x3318,
+            darfon_keyboard::USAGE_PAGE,
+            darfon_keyboard::USAGE,
+            65,
+            65,
+            usb::COMMAND_LENGTH as i32,
+        );
+        let hid = HidLights::open(
+            Arc::new(SingleBus(info)),
+            Some("Predator PH717-71"),
+            &mut |_| {},
+            Some(Arc::new(|_| {})),
+        );
+        let caps = hid.merge(&DeviceCapabilities::none());
+        let mut session = Session::new(Arc::new(|_| {}));
+        session.set_snapshot_for_test(EngineSnapshot {
+            capabilities: caps,
+            ..Default::default()
+        });
+
+        let mut vm = LightingViewModel::default();
+        vm.attach(&session);
+
+        assert!(vm.available());
+        assert!(vm.is_keyboard());
+        assert!(!vm.has_keys());
+        assert!(vm.has_zones);
+        assert!(vm.has_effects);
+        assert!(!vm.has_per_key);
+        assert_eq!(KeyboardLayout::Iso, vm.layout());
+        assert_eq!(4, vm.zones.len());
+        assert!(vm.zones.iter().all(|z| z.switchable));
+        assert_eq!(11, vm.brightness_names.len());
+        assert_eq!(
+            vec![LightingDirection::Left, LightingDirection::Right],
+            vm.direction_values
+        );
+        assert_eq!(
+            vec![
+                LightingEffect::Breathing,
+                LightingEffect::Wave,
+                LightingEffect::Neon,
+                LightingEffect::Snake,
+                LightingEffect::Ripple,
+                LightingEffect::Raindrop,
+            ],
+            vm.effects.iter().map(|e| e.traits.effect).collect::<Vec<_>>()
+        );
+    }
+}

@@ -493,8 +493,9 @@ fn per_key_keyboard_uploads_its_colours_and_takes_the_keyboard_settings() {
 #[test]
 fn a_usb_keyboard_that_takes_auto_off_takes_the_brightness_that_went_with_it() {
     // PH717-71 (issue #8): its Darfon keyboard answered auto-off, which left the firmware's brightness light nothing to
-    // go through, so every change was "rejected".
-    let lights = open(&bus_with(FakeUsbKeyboard::new(0x0D62, 0x9A1A)), "Predator PH717-71");
+    // go through, so every change was "rejected". The PH717-71's 9A1A and 9A1B now have USB lighting of their own, so
+    // this keeps the case with another Darfon keyboard that has none (0ABA).
+    let lights = open(&bus_with(FakeUsbKeyboard::new(0x0D62, 0x0ABA)), "Predator PH717-71");
 
     let caps = lights.merge(&DeviceCapabilities {
         lights: vec![EcKeyboardBrightness::describe()],

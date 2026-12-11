@@ -11,6 +11,7 @@ mod bios;
 mod boot;
 mod control;
 mod cooling;
+mod darfon_keyboard;
 mod ec_hid;
 mod foundation;
 mod gpu_clocks;
