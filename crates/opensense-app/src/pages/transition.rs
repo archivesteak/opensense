@@ -1,4 +1,4 @@
-//! Native WinUI GPU Compositor page transitions matching C#'s `Frame` + `EntranceNavigationTransitionInfo`:
+//! Native WinUI GPU Compositor page transitions matching WinUI's `Frame` + `EntranceNavigationTransitionInfo`:
 //!
 //! 1. **Pre-mount**: the incoming page mounts invisibly (`Border.opacity = 0.0`, hit-testing disabled) alongside
 //!    the outgoing page so XAML constructs and lays out all controls *before* the transition starts.
@@ -39,8 +39,6 @@ pub const INCOMING_SLIDE_DURATION: Duration = Duration::from_millis(300);
 /// Starting vertical offset (DIPs) of the incoming page in WinUI's `EntranceNavigationTransitionInfo`.
 pub const INCOMING_OFFSET_Y: f32 = 150.0;
 
-/// Win32 fallback timer ID on the UI thread mailbox in case a Composition batch never completes (e.g. minimized).
-const TIMER_TRANSITION_FALLBACK: usize = 4;
 const FALLBACK_TIMEOUT: Duration = Duration::from_millis(850);
 
 const OPACITY_PROPERTY: &str = "Opacity";
@@ -450,9 +448,13 @@ fn dispatch_sync(msg: Msg, sender: Option<LocalSender<Msg>>) {
 }
 
 fn arm_fallback_finish(id: u64, sender: Option<LocalSender<Msg>>) {
-    crate::ui_thread::set_timer(TIMER_TRANSITION_FALLBACK, FALLBACK_TIMEOUT, move || {
-        dispatch_sync(Msg::PageTransitionFinish(id), sender);
-    });
+    crate::ui_thread::set_timer(
+        crate::ui_thread::TIMER_TRANSITION_FALLBACK,
+        FALLBACK_TIMEOUT,
+        move || {
+            dispatch_sync(Msg::PageTransitionFinish(id), sender);
+        },
+    );
 }
 
 fn time_span(duration: Duration) -> windows_time::TimeSpan {

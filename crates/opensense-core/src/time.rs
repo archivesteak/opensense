@@ -1,4 +1,4 @@
-//! Clocks the engine waits on, so tests can move time on by hand (C#'s `TimeProvider`, `Func<DateTime>`).
+//! Clocks the engine waits on, so tests can move time on by hand.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -10,8 +10,7 @@ use crate::task::CancelToken;
 
 /// What delays (the resume delays of the keyboard, lighting and power services) sleep on.
 pub trait TimeProvider: Send + Sync {
-    /// A delay of `duration` that starts now, when it is asked for (as C#'s `Task.Delay(duration, timeProvider)`),
-    /// not when it is waited on.
+    /// A delay of `duration` that starts now, when it is asked for, not when it is waited on.
     fn delay(&self, duration: Duration) -> Delay;
 
     /// Now, on this clock.
@@ -68,7 +67,6 @@ pub fn between(earlier: DateTime, later: DateTime) -> SignedDuration {
     later.0.duration_since(earlier.0)
 }
 
-/// Whether `later - earlier >= duration` (C#'s `now - last >= Interval`).
 pub fn elapsed_at_least(earlier: DateTime, later: DateTime, duration: Duration) -> bool {
     match SignedDuration::try_from(duration) {
         Ok(duration) => between(earlier, later) >= duration,
@@ -76,5 +74,5 @@ pub fn elapsed_at_least(earlier: DateTime, later: DateTime, duration: Duration) 
     }
 }
 
-/// The earliest time there is (C#'s `DateTime.MinValue`), for "never".
+/// The earliest time there is, for "never".
 pub const NEVER: DateTime = DateTime(Timestamp::MIN);

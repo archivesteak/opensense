@@ -24,7 +24,7 @@ const D3_COLD_SUPPORT: DEVPROPKEY = DEVPROPKEY {
 };
 
 pub struct WindowsGpuPowerState {
-    instance_id: String,
+    instance_id: HSTRING,
     only_gpu: bool,
 }
 
@@ -52,7 +52,7 @@ impl WindowsGpuPowerState {
             .map(String::from_utf16_lossy)
             .find(|i| i.to_ascii_lowercase().starts_with(&prefix))?;
         Some(WindowsGpuPowerState {
-            instance_id: id,
+            instance_id: HSTRING::from(id),
             only_gpu,
         })
     }
@@ -70,10 +70,11 @@ fn read_property<T: Default + Copy>(node: u32, key: &DEVPROPKEY) -> Option<T> {
 
 impl GpuPowerState for WindowsGpuPowerState {
     fn is_on(&self) -> Option<bool> {
-        let id = HSTRING::from(self.instance_id.as_str());
         let mut node = 0u32;
         // SAFETY: a NUL-terminated id.
-        if unsafe { CM_Locate_DevNodeW(&mut node, PCWSTR(id.as_ptr()), CM_LOCATE_DEVNODE_NORMAL) } != CR_SUCCESS {
+        if unsafe { CM_Locate_DevNodeW(&mut node, PCWSTR(self.instance_id.as_ptr()), CM_LOCATE_DEVNODE_NORMAL) }
+            != CR_SUCCESS
+        {
             return None;
         }
         let power: CM_POWER_DATA = read_property(node, &DEVPKEY_Device_PowerData)?;

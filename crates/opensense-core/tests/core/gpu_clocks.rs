@@ -1,4 +1,4 @@
-//! C#'s GpuClockTests: the GPU driver's clock offsets, through the controller and through the control loop.
+//! The GPU driver's clock offsets, through the controller and through the control loop.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -205,6 +205,36 @@ fn a_refusal_is_reported_once_and_not_retried_until_the_offsets_change() {
 }
 
 #[test]
+fn gpu_overclock_applied_is_recorded_before_driver_writes_and_reverted_if_all_refused() {
+    let driver = FakeGpuClocks::new();
+    let mut controller = GpuClockController::new(driver.clone(), None);
+    let mut owned_before_writes = None;
+
+    controller.step(OVERCLOCK, Some(true), false, &mut |event| {
+        if event == GpuClockEvent::OwnedChanged(true) {
+            owned_before_writes = Some(driver.state().writes.is_empty());
+        }
+    });
+    assert_eq!(Some(true), owned_before_writes);
+    assert_eq!(2, driver.state().writes.len());
+
+    // When every write is refused and nothing is in the driver, ownership reverts back to false.
+    let refused_driver = FakeGpuClocks::new();
+    refused_driver.state().refuse = true;
+    let mut refused_controller = GpuClockController::new(refused_driver.clone(), None);
+    let mut events = Vec::new();
+    refused_controller.step(OVERCLOCK, Some(true), false, &mut |event| {
+        if event == GpuClockEvent::OwnedChanged(true) {
+            assert!(refused_driver.state().writes.is_empty());
+        }
+        events.push(event);
+    });
+    assert!(events.contains(&GpuClockEvent::OwnedChanged(true)));
+    assert!(events.contains(&GpuClockEvent::OwnedChanged(false)));
+    assert!(events.contains(&GpuClockEvent::Refused));
+}
+
+#[test]
 fn a_driver_without_offsets_is_reported_and_still_asked_after_each_power_up() {
     let mut s = Setup::new(None);
     s.driver.state().no_offsets = true;
@@ -226,8 +256,6 @@ fn a_driver_remembered_without_offsets_shows_none_until_it_says_otherwise() {
     assert_eq!(None, s.step(OVERCLOCK, Some(false), false));
     assert!(s.step(OVERCLOCK, Some(true), false).is_some());
 }
-
-// ---- GpuClockControlLoopTests
 
 fn sensors(driver: &Arc<FakeGpuClocks>, on: bool) -> Arc<DirectSensors> {
     Arc::new(DirectSensors::new(

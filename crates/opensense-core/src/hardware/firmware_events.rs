@@ -43,7 +43,7 @@ impl FirmwareEventKind {
     pub const BATTERY_CALIBRATION: Self = Self(11);
     pub const BATTERY_CHARGING: Self = Self(16);
 
-    /// The C# enum's name, or the number for one it doesn't name.
+    /// The event kind's name, or its decimal number when unknown.
     pub fn name(self) -> String {
         match self.0 {
             1 => "Hotkey".into(),
@@ -103,13 +103,11 @@ impl fmt::Display for FirmwareEvent {
 /// Receives the firmware's events, on a worker thread.
 pub type FirmwareEventHandler = Arc<dyn Fn(&FirmwareEvent) + Send + Sync>;
 
-/// Delivers the firmware's events.
 pub trait FirmwareEvents: Send + Sync {
     /// Starts listening, raising `handler` on a worker thread; false when the firmware has no event class (or it cannot
     /// be watched).
     fn start(&self, handler: FirmwareEventHandler) -> bool;
 
-    /// Stops listening.
     fn stop(&self);
 }
 

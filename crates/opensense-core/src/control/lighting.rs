@@ -3,7 +3,7 @@
 //! theirs in sleep).
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, MutexGuard, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 use opensense_contract::control::{ControlNotice, NoticeKind};
@@ -12,6 +12,7 @@ use opensense_contract::lighting::{LightingConfig, LightingDeviceInfo, LightingS
 use super::keyboard::NoticeHandler;
 use crate::error::{Error, Result};
 use crate::lighting::LightingBackend;
+use crate::lock;
 use crate::task::{Lifetime, Task};
 use crate::time::TimeProvider;
 
@@ -21,10 +22,6 @@ const RESUME_DELAY: Duration = Duration::from_secs(6);
 const MIN_INTERVAL: Duration = Duration::from_millis(150);
 
 const STOP_TIMEOUT: Duration = Duration::from_secs(5);
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(|p| p.into_inner())
-}
 
 #[derive(Default)]
 struct Pump {
@@ -181,6 +178,7 @@ impl LightingService {
 
             for backend in &self.backends {
                 if self.lifetime.stopped() {
+                    lock(&self.pump).pumping = false;
                     return Ok(());
                 }
                 let id = &backend.device().id;
@@ -192,21 +190,44 @@ impl LightingService {
                     }
                     sent.at.get(id).and_then(|at| MIN_INTERVAL.checked_sub(at.elapsed()))
                 };
-                if let Some(wait) = wait.filter(|w| !w.is_zero()) {
-                    std::thread::sleep(wait);
+                if let Some(wait) = wait.filter(|w| !w.is_zero())
+                    && !self.lifetime.token().sleep(wait)
+                {
+                    lock(&self.pump).pumping = false;
+                    return Ok(());
                 }
                 if self.lifetime.stopped() {
+                    lock(&self.pump).pumping = false;
                     return Ok(());
                 }
                 lock(&self.sent).at.insert(id.clone(), Instant::now());
-                if backend.apply(settings).wait()? {
-                    lock(&self.sent).applied.insert(id.clone(), settings.clone());
-                } else {
-                    lock(&self.sent).applied.remove(id);
-                    self.notice(ControlNotice {
-                        light: Some(backend.device().location),
-                        ..ControlNotice::new(NoticeKind::LightingRejected)
-                    });
+                match backend.apply(settings).wait() {
+                    Ok(true) => {
+                        lock(&self.sent).applied.insert(id.clone(), settings.clone());
+                    }
+                    Ok(false) => {
+                        lock(&self.sent).applied.remove(id);
+                        self.notice(ControlNotice {
+                            light: Some(backend.device().location),
+                            ..ControlNotice::new(NoticeKind::LightingRejected)
+                        });
+                    }
+                    Err(Error::Cancelled | Error::Stopped) if self.lifetime.stopped() => {
+                        lock(&self.pump).pumping = false;
+                        return Ok(());
+                    }
+                    Err(error) => {
+                        lock(&self.sent).applied.remove(id);
+                        log::warn!("Lighting backend '{id}' failed: {error}");
+                        if !self.lifetime.stopped() {
+                            let kind = if matches!(error, Error::AccessDenied(_)) {
+                                NoticeKind::FirmwareAccessDenied
+                            } else {
+                                NoticeKind::ControlLoopError
+                            };
+                            self.notice(ControlNotice::with_detail(kind, error.to_string()));
+                        }
+                    }
                 }
             }
         }

@@ -20,8 +20,14 @@ pub struct HidChannel {
 impl HidChannel {
     /// Opens the first interface `matches` accepts; None when none opens.
     pub fn open(bus: Arc<dyn HidBus>, matches: HidMatcher) -> Option<HidChannel> {
-        for info in bus.enumerate().into_iter().filter(|d| matches(d)) {
-            if let Some(device) = bus.open(&info) {
+        let devices = bus.enumerate();
+        Self::open_from(bus, &devices, matches)
+    }
+
+    /// Opens the first interface in `devices` that `matches` accepts; None when none opens.
+    pub fn open_from(bus: Arc<dyn HidBus>, devices: &[HidDeviceInfo], matches: HidMatcher) -> Option<HidChannel> {
+        for info in devices.iter().filter(|d| matches(d)) {
+            if let Some(device) = bus.open(info) {
                 let info = device.info().clone();
                 return Some(HidChannel {
                     bus,
@@ -54,7 +60,9 @@ impl HidChannel {
 
     /// Reads a feature report into `report` (`report[0]` is the report id).
     pub fn get_feature(&mut self, report: &mut [u8]) -> bool {
-        let id = report[0];
+        let Some(&id) = report.first() else {
+            return false;
+        };
         self.call(|device| {
             report[0] = id;
             device.get_feature(report)

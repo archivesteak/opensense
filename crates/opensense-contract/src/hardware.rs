@@ -248,7 +248,7 @@ impl GpuClockLimits {
     }
 
     pub fn clamp(&self, offsets: ClockOffsets) -> ClockOffsets {
-        // Math.Clamp throws when min > max; a driver never reports that, and clamping to min first keeps it total.
+        // Clamping to min first keeps it total even if a driver reports min > max.
         ClockOffsets::new(
             offsets
                 .core_mhz
@@ -745,7 +745,6 @@ with_computed!(DeviceCapabilities, this {
 });
 
 impl Default for DeviceCapabilities {
-    /// No Acer gaming firmware (C#'s `DeviceCapabilities.None`).
     fn default() -> Self {
         Self {
             firmware_present: false,
@@ -970,7 +969,6 @@ impl BatteryHealth {
     /// The full-charge capacity as a share of the design capacity (over 100 is possible on a new battery).
     pub fn percent(&self) -> i32 {
         if self.design_capacity > 0 {
-            // Math.Round: halves to even.
             (100.0 * self.full_charge_capacity as f64 / self.design_capacity as f64).round_ties_even() as i32
         } else {
             0

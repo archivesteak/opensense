@@ -52,9 +52,9 @@ const CHICONY_US: &str = concat!(
     ". KeyV KeyF KeyT Digit6 F6 . KeyB KeyG KeyY Digit7 F7 . KeyN KeyH KeyU Digit8 F8 . KeyM KeyJ KeyI ",
     "Digit9 F9 AltRight Comma KeyK KeyO Digit0 F10 . Period KeyL KeyP Minus F11 ContextMenu Slash ",
     "Semicolon BracketLeft Equal F12 ControlRight . Quote BracketRight Backspace PrintScreen ArrowLeft ",
-    "ShiftRight Enter . . Insert ArrowUp . . . . Delete ArrowDown Pause Home Numpad7 Numpad1 Numpad4 ",
-    "ArrowRight AudioVolumeMute AudioVolumeDown AudioVolumeUp PredatorSense Power Numpad0 Numpad2 Numpad5 ",
-    "Numpad8 NumLock PageUp NumpadDecimal Numpad3 Numpad6 Numpad9 NumpadDivide PageDown NumpadEnter . ",
+    "ShiftRight Enter . . Insert ArrowUp . . . . Delete ArrowDown . . Numpad7 Numpad1 Numpad4 ",
+    "ArrowRight MediaTrackNext MediaTrackPrevious MediaPlayPause PredatorSense Power Numpad0 Numpad2 Numpad5 ",
+    "Numpad8 NumLock . NumpadDecimal Numpad3 Numpad6 Numpad9 NumpadDivide . NumpadEnter . ",
     "NumpadAdd NumpadSubtract NumpadMultiply .",
 );
 
@@ -65,10 +65,10 @@ const CHICONY_JAPANESE: &str = concat!(
     ". KeyV KeyF KeyT Digit6 F6 . KeyB KeyG KeyY Digit7 F7 . KeyN KeyH KeyU Digit8 F8 . KeyM KeyJ KeyI ",
     "Digit9 F9 AltRight Comma KeyK KeyO Digit0 F10 NonConvert Period KeyL KeyP Minus F11 ContextMenu ",
     "Slash Semicolon BracketLeft Equal F12 ControlRight IntlRo Quote BracketRight Backspace PrintScreen ",
-    "ArrowLeft ShiftRight Enter IntlHash Convert Insert ArrowUp . . . . Delete ArrowDown Pause Home ",
-    "Numpad7 Numpad1 Numpad4 ArrowRight AudioVolumeMute AudioVolumeDown AudioVolumeUp PredatorSense Power ",
-    "Numpad0 Numpad2 Numpad5 Numpad8 NumLock PageUp NumpadDecimal Numpad3 Numpad6 Numpad9 NumpadDivide ",
-    "PageDown NumpadEnter . NumpadAdd NumpadSubtract NumpadMultiply .",
+    "ArrowLeft ShiftRight Enter IntlHash Convert Insert ArrowUp . . . . Delete ArrowDown . . ",
+    "Numpad7 Numpad1 Numpad4 ArrowRight MediaTrackNext MediaTrackPrevious MediaPlayPause PredatorSense Power ",
+    "Numpad0 Numpad2 Numpad5 Numpad8 NumLock . NumpadDecimal Numpad3 Numpad6 Numpad9 NumpadDivide ",
+    ". NumpadEnter . NumpadAdd NumpadSubtract NumpadMultiply .",
 );
 
 // Chicony 011A (UK)
@@ -78,9 +78,9 @@ const CHICONY_UK: &str = concat!(
     ". KeyV KeyF KeyT Digit6 F6 . KeyB KeyG KeyY Digit7 F7 . KeyN KeyH KeyU Digit8 F8 . KeyM KeyJ KeyI ",
     "Digit9 F9 AltRight Comma KeyK KeyO Digit0 F10 . Period KeyL KeyP Minus F11 ContextMenu Slash ",
     "Semicolon BracketLeft Equal F12 ControlRight . Quote BracketRight Backspace PrintScreen ArrowLeft ",
-    "ShiftRight Enter IntlHash . Insert ArrowUp . . . . Delete ArrowDown Pause Home Numpad7 Numpad1 ",
-    "Numpad4 ArrowRight AudioVolumeMute AudioVolumeDown AudioVolumeUp PredatorSense Power Numpad0 Numpad2 ",
-    "Numpad5 Numpad8 NumLock PageUp NumpadDecimal Numpad3 Numpad6 Numpad9 NumpadDivide PageDown ",
+    "ShiftRight Enter IntlHash . Insert ArrowUp . . . . Delete ArrowDown . . Numpad7 Numpad1 ",
+    "Numpad4 ArrowRight MediaTrackNext MediaTrackPrevious MediaPlayPause PredatorSense Power Numpad0 Numpad2 ",
+    "Numpad5 Numpad8 NumLock . NumpadDecimal Numpad3 Numpad6 Numpad9 NumpadDivide . ",
     "NumpadEnter . NumpadAdd NumpadSubtract NumpadMultiply .",
 );
 
@@ -91,8 +91,8 @@ const SUNREX666_US: &str = concat!(
     "F6 Digit6 KeyY KeyH KeyB Space F7 Digit7 KeyU KeyJ KeyN . F8 Digit8 KeyI KeyK KeyM . F9 Digit9 KeyO ",
     "KeyL Comma AltRight F10 Digit0 KeyP Semicolon Period ContextMenu F11 Minus BracketLeft Quote Slash . ",
     "F12 Equal BracketRight . . . PrintScreen . . . . ControlRight Insert . . . ShiftRight ArrowLeft ",
-    "Delete Backspace Backslash Enter ArrowUp ArrowDown AudioVolumeDown PredatorSense Numpad7 Numpad4 ",
-    "Numpad1 ArrowRight AudioVolumeUp NumLock Numpad8 Numpad5 Numpad2 Numpad0 AudioVolumeMute ",
+    "Delete Backspace Backslash Enter ArrowUp ArrowDown MediaTrackPrevious PredatorSense Numpad7 Numpad4 ",
+    "Numpad1 ArrowRight MediaPlayPause NumLock Numpad8 Numpad5 Numpad2 Numpad0 MediaTrackNext ",
     "NumpadDivide Numpad9 Numpad6 Numpad3 NumpadDecimal Power NumpadMultiply NumpadSubtract NumpadAdd . ",
     "NumpadEnter . . . . . .",
 );
@@ -104,9 +104,9 @@ const SUNREX666_UK: &str = concat!(
     "KeyG KeyV . F6 Digit6 KeyY KeyH KeyB Space F7 Digit7 KeyU KeyJ KeyN . F8 Digit8 KeyI KeyK KeyM . F9 ",
     "Digit9 KeyO KeyL Comma AltRight F10 Digit0 KeyP Semicolon Period ContextMenu F11 Minus BracketLeft ",
     "Quote Slash . F12 Equal BracketRight . . . PrintScreen . . . . ControlRight Insert . . IntlHash ",
-    "ShiftRight ArrowLeft Delete Backspace . Enter ArrowUp ArrowDown AudioVolumeDown PredatorSense ",
-    "Numpad7 Numpad4 Numpad1 ArrowRight AudioVolumeUp NumLock Numpad8 Numpad5 Numpad2 Numpad0 ",
-    "AudioVolumeMute NumpadDivide Numpad9 Numpad6 Numpad3 NumpadDecimal Power NumpadMultiply ",
+    "ShiftRight ArrowLeft Delete Backspace . Enter ArrowUp ArrowDown MediaTrackPrevious PredatorSense ",
+    "Numpad7 Numpad4 Numpad1 ArrowRight MediaPlayPause NumLock Numpad8 Numpad5 Numpad2 Numpad0 ",
+    "MediaTrackNext NumpadDivide Numpad9 Numpad6 Numpad3 NumpadDecimal Power NumpadMultiply ",
     "NumpadSubtract NumpadAdd . NumpadEnter . . . . . .",
 );
 
@@ -117,9 +117,9 @@ const SUNREX666_JAPANESE: &str = concat!(
     "KeyG KeyV . F6 Digit6 KeyY KeyH KeyB Space F7 Digit7 KeyU KeyJ KeyN . F8 Digit8 KeyI KeyK KeyM . F9 ",
     "Digit9 KeyO KeyL Comma AltRight F10 Digit0 KeyP Semicolon Period ContextMenu F11 Minus BracketLeft ",
     "Quote Slash . F12 Equal BracketRight . . . PrintScreen . . . IntlRo ControlRight Insert IntlYen . ",
-    "IntlHash ShiftRight ArrowLeft Delete Backspace . Enter ArrowUp ArrowDown AudioVolumeDown ",
-    "PredatorSense Numpad7 Numpad4 Numpad1 ArrowRight AudioVolumeUp NumLock Numpad8 Numpad5 Numpad2 ",
-    "Numpad0 AudioVolumeMute NumpadDivide Numpad9 Numpad6 Numpad3 NumpadDecimal Power NumpadMultiply ",
+    "IntlHash ShiftRight ArrowLeft Delete Backspace . Enter ArrowUp ArrowDown MediaTrackPrevious ",
+    "PredatorSense Numpad7 Numpad4 Numpad1 ArrowRight MediaPlayPause NumLock Numpad8 Numpad5 Numpad2 ",
+    "Numpad0 MediaTrackNext NumpadDivide Numpad9 Numpad6 Numpad3 NumpadDecimal Power NumpadMultiply ",
     "NumpadSubtract NumpadAdd . NumpadEnter . . . . . .",
 );
 
@@ -143,8 +143,8 @@ const SUNREX766_UK: &str = concat!(
     "KeyG KeyV . F6 Digit6 KeyY KeyH KeyB Space F7 Digit7 KeyU KeyJ KeyN . F8 Digit8 KeyI KeyK KeyM . F9 ",
     "Digit9 KeyO KeyL Comma AltRight F10 Digit0 KeyP Semicolon Period ContextMenu F11 Minus BracketLeft ",
     "Quote Slash . F12 Equal BracketRight . . . PrintScreen . . . . ControlRight Insert . . IntlHash ",
-    "ShiftRight ArrowLeft Delete Backspace . Enter ArrowUp ArrowDown Power PredatorSense AudioVolumeUp ",
-    "AudioVolumeDown AudioVolumeMute ArrowRight . . . . . . . . . . . . . . . . . . . . . . . .",
+    "ShiftRight ArrowLeft Delete Backspace . Enter ArrowUp ArrowDown Power PredatorSense MediaPlayPause ",
+    "MediaTrackPrevious MediaTrackNext ArrowRight . . . . . . . . . . . . . . . . . . . . . . . .",
 );
 
 // Sunrex 766B (Japanese)
@@ -155,7 +155,7 @@ const SUNREX766_JAPANESE: &str = concat!(
     "Convert F9 Digit9 KeyO KeyL Comma AltRight F10 Digit0 KeyP Semicolon Period ContextMenu F11 Minus ",
     "BracketLeft Quote Slash . F12 Equal BracketRight . . . PrintScreen . . . IntlRo ControlRight Insert ",
     "IntlYen . IntlHash ShiftRight ArrowLeft Delete Backspace . Enter ArrowUp ArrowDown Power ",
-    "PredatorSense AudioVolumeUp AudioVolumeDown AudioVolumeMute ArrowRight . . . . . . . . . . . . . . . ",
+    "PredatorSense MediaPlayPause MediaTrackPrevious MediaTrackNext ArrowRight . . . . . . . . . . . . . . . ",
     ". . . . . . . . .",
 );
 
@@ -166,8 +166,8 @@ const SUNREX766_US: &str = concat!(
     "F6 Digit6 KeyY KeyH KeyB Space F7 Digit7 KeyU KeyJ KeyN . F8 Digit8 KeyI KeyK KeyM . F9 Digit9 KeyO ",
     "KeyL Comma AltRight F10 Digit0 KeyP Semicolon Period ContextMenu F11 Minus BracketLeft Quote Slash . ",
     "F12 Equal BracketRight . . . PrintScreen . . . . ControlRight Insert . . . ShiftRight ArrowLeft ",
-    "Delete Backspace Backslash Enter ArrowUp ArrowDown Power PredatorSense AudioVolumeUp AudioVolumeDown ",
-    "AudioVolumeMute ArrowRight . . . . . . . . . . . . . . . . . . . . . . . .",
+    "Delete Backspace Backslash Enter ArrowUp ArrowDown Power PredatorSense MediaPlayPause MediaTrackPrevious ",
+    "MediaTrackNext ArrowRight . . . . . . . . . . . . . . . . . . . . . . . .",
 );
 
 // Sunrex 767A, 767D (US)

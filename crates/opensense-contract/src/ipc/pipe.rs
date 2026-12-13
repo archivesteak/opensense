@@ -6,7 +6,7 @@
 
 use std::io::{self, Read, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 use std::{fmt, ptr};
 
@@ -29,8 +29,8 @@ use windows::Win32::Storage::FileSystem::{
 };
 use windows::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
 use windows::Win32::System::Pipes::{
-    ConnectNamedPipe, CreateNamedPipeW, PIPE_READMODE_BYTE, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES, PIPE_WAIT,
-    WaitNamedPipeW,
+    ConnectNamedPipe, CreateNamedPipeW, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE,
+    PIPE_UNLIMITED_INSTANCES, PIPE_WAIT, WaitNamedPipeW,
 };
 use windows::Win32::System::Threading::{CreateEventW, INFINITE, SetEvent, WaitForMultipleObjects};
 use windows::core::{HRESULT, HSTRING, PCWSTR, PWSTR};
@@ -226,7 +226,6 @@ impl Write for PipeStream {
     }
 }
 
-/// Why connecting failed.
 #[derive(Debug)]
 pub enum ConnectError {
     /// The pipe exists but was not created by the OpenSense service: another program may be posing as it.
@@ -265,12 +264,6 @@ impl OpenSenseConnection {
         &self.client
     }
 
-    /// The connection ended (the service stopped, or [`OpenSenseConnection::close`]).
-    pub fn is_closed(&self) -> bool {
-        self.client.is_closed()
-    }
-
-    /// Blocks until the connection ends.
     pub fn wait_closed(&self) {
         self.client.wait_closed();
     }
@@ -438,12 +431,24 @@ pub fn access_rules() -> io::Result<Vec<AccessRule>> {
     Ok(rules)
 }
 
+enum Accept {
+    Connected,
+    ClientGone,
+    Stopping,
+}
+
+fn is_client_gone(error: &windows::core::Error) -> bool {
+    [ERROR_NO_DATA, ERROR_BROKEN_PIPE, ERROR_PIPE_NOT_CONNECTED]
+        .iter()
+        .any(|code| is(error, *code))
+}
+
 /// Serves [`OpenSenseService`] on the pipe, from the service (LocalSystem), to any number of clients.
 pub struct PipeServer {
     name: String,
     stop: Owned,
     stopping: AtomicBool,
-    clients: Mutex<Vec<PipeStream>>,
+    clients: Mutex<Vec<Weak<Pipe>>>,
 }
 
 impl PipeServer {
@@ -487,7 +492,7 @@ impl PipeServer {
                 CreateNamedPipeW(
                     &path,
                     mode,
-                    PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT,
+                    PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
                     PIPE_UNLIMITED_INSTANCES,
                     0,
                     0,
@@ -507,23 +512,31 @@ impl PipeServer {
             }
             first = false;
             let stream = PipeStream::new(instance)?;
-            if !self.wait_for_client(&stream, &connect_event)? {
-                break;
+            match self.wait_for_client(&stream, &connect_event)? {
+                Accept::Connected => {}
+                Accept::ClientGone => continue,
+                Accept::Stopping => break,
             }
-            self.clients
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .push(stream.clone());
+            {
+                let mut clients = self.clients.lock().unwrap_or_else(|e| e.into_inner());
+                clients.retain(|c| c.strong_count() > 0);
+                clients.push(Arc::downgrade(&stream.0));
+            }
             let service = service.clone();
             workers.retain(|w: &std::thread::JoinHandle<()>| !w.is_finished());
             workers.push(
                 std::thread::Builder::new()
                     .name("OpenSense pipe client".into())
-                    .spawn(move || rpc::serve(service, stream.clone(), stream))?,
+                    .spawn(move || {
+                        rpc::serve(service, stream.clone(), stream.clone());
+                        stream.shutdown();
+                    })?,
             );
         }
         for client in self.clients.lock().unwrap_or_else(|e| e.into_inner()).drain(..) {
-            client.shutdown();
+            if let Some(pipe) = client.upgrade() {
+                PipeStream(pipe).shutdown();
+            }
         }
         for worker in workers {
             let _ = worker.join();
@@ -531,8 +544,7 @@ impl PipeServer {
         Ok(())
     }
 
-    /// False when the server is stopping.
-    fn wait_for_client(&self, stream: &PipeStream, connect_event: &Owned) -> io::Result<bool> {
+    fn wait_for_client(&self, stream: &PipeStream, connect_event: &Owned) -> io::Result<Accept> {
         let mut overlapped = OVERLAPPED {
             hEvent: connect_event.0,
             ..Default::default()
@@ -540,8 +552,9 @@ impl PipeServer {
         // SAFETY: `overlapped` outlives the operation: it is waited for or cancelled and waited for below.
         unsafe {
             match ConnectNamedPipe(stream.handle(), Some(&mut overlapped)) {
-                Ok(()) => return Ok(true),
-                Err(e) if is(&e, ERROR_PIPE_CONNECTED) => return Ok(true),
+                Ok(()) => return Ok(Accept::Connected),
+                Err(e) if is(&e, ERROR_PIPE_CONNECTED) => return Ok(Accept::Connected),
+                Err(e) if is_client_gone(&e) => return Ok(Accept::ClientGone),
                 Err(e) if is(&e, ERROR_IO_PENDING) => {}
                 Err(e) => return Err(e.into()),
             }
@@ -551,11 +564,14 @@ impl PipeServer {
             if woke.0 != WAIT_OBJECT_0.0 {
                 let _ = CancelIoEx(stream.handle(), Some(&overlapped));
                 let _ = GetOverlappedResult(stream.handle(), &overlapped, &mut transferred, true);
-                return Ok(false);
+                return Ok(Accept::Stopping);
             }
-            GetOverlappedResult(stream.handle(), &overlapped, &mut transferred, true)?;
+            match GetOverlappedResult(stream.handle(), &overlapped, &mut transferred, true) {
+                Ok(()) => Ok(Accept::Connected),
+                Err(e) if is_client_gone(&e) => Ok(Accept::ClientGone),
+                Err(e) => Err(e.into()),
+            }
         }
-        Ok(true)
     }
 
     /// Stops accepting clients and disconnects those connected; [`PipeServer::run`] then returns.
@@ -566,7 +582,9 @@ impl PipeServer {
             let _ = SetEvent(self.stop.0);
         }
         for client in self.clients.lock().unwrap_or_else(|e| e.into_inner()).iter() {
-            client.shutdown();
+            if let Some(pipe) = client.upgrade() {
+                PipeStream(pipe).shutdown();
+            }
         }
     }
 }

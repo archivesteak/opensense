@@ -1,5 +1,5 @@
-//! The System page (C#'s SystemPage.xaml): keyboard and display switches, the GPU mode and clocks, the battery, what
-//! shows at power-on, the Windows power plan and the BIOS's own settings, each section only where the laptop has it.
+//! The System page: keyboard and display switches, the GPU mode and clocks, the battery, what shows at power-on, the
+//! Windows power plan and the BIOS's own settings, each section only where the laptop has it.
 
 use windows_reactor::*;
 
@@ -154,7 +154,7 @@ fn graphics(model: &Model, theme: Theme, width: f64, cx: &mut ViewContext<MainWi
 }
 
 /// An info bar saying a restart applies the change, with a button for it. Closed, it still takes its place in the
-/// column's spacing, as WinUI's closed InfoBar did on the C# page.
+/// column's spacing.
 fn restart_bar(open: bool, key: &str, theme: Theme, width: f64, cx: &mut ViewContext<MainWindow>) -> View {
     if !open {
         return Border::new().into();

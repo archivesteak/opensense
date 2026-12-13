@@ -1,7 +1,7 @@
-//! The Task Scheduler task that starts a portable copy when its user signs in, and when a copy has to rewrite it (C#'s
-//! `AutostartTask`). A portable copy runs elevated, so a Run entry would make Windows ask about it at every sign-in; a
-//! task that runs with the highest rights available starts it without asking. Text and paths only (no Windows calls),
-//! so the tests can run it.
+//! The Task Scheduler task that starts a portable copy when its user signs in, and when a copy has to rewrite it. A
+//! portable copy runs elevated, so a Run entry would make Windows ask about it at every sign-in; a task that runs with
+//! the highest rights available starts it without asking. Text and paths only (no Windows calls), so the tests can run
+//! it.
 
 use std::path::Path;
 
@@ -133,7 +133,7 @@ fn unescape(text: &str) -> String {
         .replace("&amp;", "&")
 }
 
-/// `%VAR%` replaced by the environment's value (Environment.ExpandEnvironmentVariables); unknown names stay.
+/// `%VAR%` replaced by the environment's value; unknown names stay.
 fn expand_environment(text: &str) -> String {
     let mut result = String::new();
     let mut rest = text;

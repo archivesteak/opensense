@@ -1,6 +1,5 @@
-//! The engine logs through the `log` facade. The service and the app install [`FileLog`], which writes what the C#
-//! product's Serilog file sink wrote: one file a day (`<prefix>20261209.log`), the last 7 kept, lines like
-//! `2026-12-09 10:33:40.477 +01:00 [WRN] message`.
+//! The engine logs through the `log` facade. The service and the app install [`FileLog`], which writes daily rolling
+//! files (`<prefix>20261209.log`), keeping the last 7, with lines like `2026-12-09 10:33:40.477 +01:00 [WRN] message`.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
@@ -21,7 +20,7 @@ pub struct FileLog {
 }
 
 impl FileLog {
-    /// Writes `<directory>\<prefix><yyyyMMdd>.log` (the prefix as Serilog's path had it before its date: `service-`).
+    /// Writes `<directory>\<prefix><yyyyMMdd>.log` (e.g. prefix `service-`).
     pub fn new(directory: impl Into<PathBuf>, prefix: impl Into<String>, level: LevelFilter) -> Self {
         FileLog {
             directory: directory.into(),

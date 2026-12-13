@@ -1,8 +1,7 @@
-//! A laptop keyboard lit by zones, drawn from the chosen layout (C#'s `KeyboardPreview`). A keyboard on the embedded
-//! controller plays its effect as the controller does ([`KeyboardAnimation`]): the frames it sends the keyboard, when it
-//! sends them, in the colours it sends. Other zoned keyboards show a still likeness of their effect. Zone 4 is the keypad
-//! and the main block is split in three, as Acer's software draws four zones; the light of two zones mixes over about a
-//! key where they meet.
+//! A laptop keyboard lit by zones, drawn from the chosen layout. A keyboard on the embedded controller plays its effect
+//! as the controller does ([`KeyboardAnimation`]): the frames it sends the keyboard, when it sends them, in the colours
+//! it sends. Other zoned keyboards show a still likeness of their effect. Zone 4 is the keypad and the main block is
+//! split in three, as Acer's software draws four zones; the light of two zones mixes over about a key where they meet.
 
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
@@ -16,7 +15,7 @@ use windows_reactor::{
     Border, Callback, Component, ComponentContext, ElementObservation, ElementRef, Grid, View, ViewContext,
 };
 
-use super::canvas::{Color, HostedSurface, Painter, Palette};
+use super::canvas::{Color, HostedSurface, Painter, Palette, Path};
 use super::keyboard_layouts::{self, Rect};
 use super::lighting_preview::{LightLook, hue, unlit};
 use crate::winui::bindings::CompositionTarget;
@@ -74,6 +73,19 @@ struct Preview {
     /// When the last change is due on screen, while one waits.
     pending_at: Option<Instant>,
     surface: HostedSurface,
+    /// Cached keycap geometry group for the current `(layout, zones == 4, size, graphics_generation)`.
+    cached_geometry: Option<CachedGeometry>,
+}
+
+struct CachedGeometry {
+    layout: KeyboardLayout,
+    four_zones: bool,
+    size_bits: (u32, u32),
+    graphics_generation: u64,
+    bounds: Rect,
+    unit: f64,
+    origin_x: f64,
+    shapes: Path,
 }
 
 thread_local! {
@@ -97,6 +109,7 @@ impl Component for KeyboardPreview {
             ticking: false,
             pending_at: None,
             surface: HostedSurface::default(),
+            cached_geometry: None,
         }));
         PREVIEWS.with(|previews| previews.borrow_mut().push(Rc::downgrade(&preview)));
         preview.borrow_mut().update();
@@ -237,6 +250,7 @@ impl Preview {
             animation,
             drawn,
             surface,
+            cached_geometry,
             ..
         } = self;
         let picture = Picture {
@@ -247,7 +261,9 @@ impl Preview {
         if let Some(sent) = picture.sent {
             *drawn = sent;
         }
-        surface.draw(&|painter, width, height| picture.draw(painter, f64::from(width), f64::from(height)));
+        surface.draw(&mut |painter, width, height| {
+            picture.draw(painter, width, height, cached_geometry);
+        });
     }
 }
 
@@ -296,54 +312,90 @@ struct Picture<'a> {
 }
 
 impl Picture<'_> {
-    fn draw(&self, painter: &mut Painter, width: f64, height: f64) {
+    fn draw(&self, painter: &mut Painter, width_f32: f32, height_f32: f32, cache: &mut Option<CachedGeometry>) {
         let palette = &self.input.palette;
         let zones = self.look.zones.len().clamp(1, animation::ZONE_COUNT);
-        // Four zones have the keypad as the fourth; fewer zones are a keyboard without one.
-        let layout = keyboard_layouts::get(self.input.layout);
-        let keys: Vec<_> = layout
-            .keys
-            .iter()
-            .filter(|k| zones == 4 || k.bounds().x < PAD_LEFT)
-            .collect();
-        if keys.is_empty() {
-            return;
+        let four_zones = zones == 4;
+        let size_bits = (width_f32.to_bits(), height_f32.to_bits());
+        let graphics_generation = painter.graphics_generation();
+        let cache_hit = cache.as_ref().is_some_and(|c| {
+            c.layout == self.input.layout
+                && c.four_zones == four_zones
+                && c.size_bits == size_bits
+                && c.graphics_generation == graphics_generation
+        });
+        if !cache_hit {
+            let (width, height) = (f64::from(width_f32), f64::from(height_f32));
+            // Four zones have the keypad as the fourth; fewer zones are a keyboard without one.
+            let layout = keyboard_layouts::get(self.input.layout);
+            let keys: Vec<_> = layout
+                .keys
+                .iter()
+                .filter(|k| four_zones || k.bounds().x < PAD_LEFT)
+                .collect();
+            if keys.is_empty() {
+                *cache = None;
+                return;
+            }
+            let bounds = keys[1..].iter().fold(keys[0].bounds(), |a, k| a.union(&k.bounds()));
+            let unit = (width / bounds.width).min(height / bounds.height);
+            let origin_x = (width - bounds.width * unit) / 2.0 - bounds.x * unit;
+            let origin_y = (height - bounds.height * unit) / 2.0 - bounds.y * unit;
+            let inset = unit * 0.07;
+            let rects: Vec<(f32, f32, f32, f32)> = keys
+                .iter()
+                .flat_map(|k| k.rects.iter())
+                .map(|r| {
+                    (
+                        (origin_x + r.x * unit + inset) as f32,
+                        (origin_y + r.y * unit + inset) as f32,
+                        (r.width * unit - inset * 2.0).max(0.0) as f32,
+                        (r.height * unit - inset * 2.0).max(0.0) as f32,
+                    )
+                })
+                .collect();
+            let shapes = painter.rounded_rects(&rects, (unit * 0.12) as f32);
+            if painter.has_error() {
+                *cache = None;
+                return;
+            }
+            *cache = Some(CachedGeometry {
+                layout: self.input.layout,
+                four_zones,
+                size_bits,
+                graphics_generation,
+                bounds,
+                unit,
+                origin_x,
+                shapes,
+            });
         }
-        let bounds = keys[1..].iter().fold(keys[0].bounds(), |a, k| a.union(&k.bounds()));
-        let unit = (width / bounds.width).min(height / bounds.height);
-        let origin_x = (width - bounds.width * unit) / 2.0 - bounds.x * unit;
-        let origin_y = (height - bounds.height * unit) / 2.0 - bounds.y * unit;
-        let inset = unit * 0.07;
-        let rects: Vec<(f32, f32, f32, f32)> = keys
-            .iter()
-            .flat_map(|k| k.rects.iter())
-            .map(|r| {
-                (
-                    (origin_x + r.x * unit + inset) as f32,
-                    (origin_y + r.y * unit + inset) as f32,
-                    (r.width * unit - inset * 2.0).max(0.0) as f32,
-                    (r.height * unit - inset * 2.0).max(0.0) as f32,
-                )
-            })
-            .collect();
-        let shapes = painter.rounded_rects(&rects, (unit * 0.12) as f32);
-        let edges: Vec<f64> = if zones == 4 {
+        let Some(geometry) = cache.as_ref() else { return };
+        let edges: Vec<f64> = if four_zones {
             FOUR_ZONE_EDGES.to_vec()
         } else {
             (1..zones).map(|i| i as f64 * MAIN_WIDTH / zones as f64).collect()
         };
-        let stops = self.light_stops(zones, &edges, &bounds);
-        let start = ((origin_x + bounds.x * unit) as f32, 0.0);
-        let end = ((origin_x + bounds.right() * unit) as f32, 0.0);
+        let stops = self.light_stops(zones, &edges, &geometry.bounds);
+        let start = ((geometry.origin_x + geometry.bounds.x * geometry.unit) as f32, 0.0);
+        let end = (
+            (geometry.origin_x + geometry.bounds.right() * geometry.unit) as f32,
+            0.0,
+        );
 
         // The keys unlit, their light on top, and the light's glow around them.
         let off = unlit(palette);
+        let shapes = &geometry.shapes;
         let lit = painter.record(|p| {
             let light = p.linear_gradient(&stops, start, end);
-            p.fill_path_with(&shapes, &light);
+            p.fill_path_with(shapes, &light);
         });
-        painter.draw_glow(&lit, (unit * 0.55) as f32, if palette.light { 0.35 } else { 0.8 });
-        painter.fill_path(&shapes, off);
+        painter.draw_glow(
+            &lit,
+            (geometry.unit * 0.55) as f32,
+            if palette.light { 0.35 } else { 0.8 },
+        );
+        painter.fill_path(shapes, off);
         painter.draw_picture(&lit);
     }
 

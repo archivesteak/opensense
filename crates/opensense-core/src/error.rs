@@ -1,21 +1,21 @@
-//! What can go wrong in the engine, in place of the C# exceptions it caught by type.
+//! What can go wrong in the engine.
 
 use std::fmt;
 
 /// An engine error. Cloneable, so a finished [`crate::task::Task`] can hand it to every waiter.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
-    /// A firmware call failed: WMI said no, or the class or method isn't there (C# `AcerWmiException`).
+    /// A firmware call failed: WMI said no, or the class or method isn't there.
     Wmi(String),
-    /// WMI refused the call: Acer's classes need administrator rights (C# `AcerWmiAccessDeniedException`).
+    /// WMI refused the call: Acer's classes need administrator rights.
     AccessDenied(String),
-    /// The worker that would have run this has stopped (C# `ObjectDisposedException`).
+    /// The worker that would have run this has stopped.
     Stopped,
-    /// Work was cancelled because its owner is stopping (C# `OperationCanceledException`).
+    /// Work was cancelled because its owner is stopping.
     Cancelled,
-    /// Something did not finish in time (C# `TimeoutException`).
+    /// Something did not finish in time.
     Timeout(String),
-    /// A file or device could not be read or written (C# `IOException`, `UnauthorizedAccessException`).
+    /// A file or device could not be read or written.
     Io(String),
     /// Anything else.
     Other(String),
@@ -23,7 +23,7 @@ pub enum Error {
 
 pub type Result<T> = std::result::Result<T, Error>;
 
-/// What a caught panic said, for where C# caught every exception (the control loop, the engine's start).
+/// Extracts a message from a caught panic (used at boundaries like the control loop and engine start).
 pub fn panic_message(panic: &(dyn std::any::Any + Send)) -> String {
     panic
         .downcast_ref::<&str>()
@@ -32,8 +32,8 @@ pub fn panic_message(panic: &(dyn std::any::Any + Send)) -> String {
         .unwrap_or_else(|| "A worker panicked.".to_owned())
 }
 
-/// Runs `work`, with a panic in it as an error: for the boundaries where C# caught every exception (the engine's start, a
-/// HID rescan), so a fault there leaves the laptop handed back to its firmware rather than half-driven.
+/// Runs `work`, with a panic in it as an error (at boundaries like engine start or HID rescans), so a fault there
+/// leaves the laptop handed back to its firmware rather than half-driven.
 pub fn catch_panic<T>(work: impl FnOnce() -> Result<T>) -> Result<T> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(work))
         .unwrap_or_else(|panic| Err(Error::Other(panic_message(&*panic))))
@@ -48,30 +48,11 @@ impl Error {
         Error::Other(message.into())
     }
 
-    /// A firmware failure of any kind (C# `catch (AcerWmiException)`, which access-denied derives from).
-    pub fn is_wmi(&self) -> bool {
-        matches!(self, Error::Wmi(_) | Error::AccessDenied(_))
-    }
-
-    /// The message alone, as C#'s `ex.Message`.
     pub fn message(&self) -> String {
         match self {
             Error::Wmi(m) | Error::AccessDenied(m) | Error::Timeout(m) | Error::Io(m) | Error::Other(m) => m.clone(),
             Error::Stopped => "The worker has stopped.".to_owned(),
             Error::Cancelled => "The operation was canceled.".to_owned(),
-        }
-    }
-
-    /// The exception's type name, for the diagnostics' "Type: message" lines.
-    pub fn kind_name(&self) -> &'static str {
-        match self {
-            Error::Wmi(_) => "AcerWmiException",
-            Error::AccessDenied(_) => "AcerWmiAccessDeniedException",
-            Error::Stopped => "ObjectDisposedException",
-            Error::Cancelled => "OperationCanceledException",
-            Error::Timeout(_) => "TimeoutException",
-            Error::Io(_) => "IOException",
-            Error::Other(_) => "Exception",
         }
     }
 }

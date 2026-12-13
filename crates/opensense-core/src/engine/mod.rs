@@ -54,6 +54,7 @@ use crate::hardware::wmi::{WindowsWmi, WmiTransport};
 use crate::hardware::{battery_health, capabilities, firmware_state, smbios, system_info};
 use crate::lighting::hid::HidLights;
 use crate::lighting::worker::LightingWorker;
+use crate::lock;
 use crate::monitoring::direct::DirectSensors;
 use crate::monitoring::load::PdhLoadMonitor;
 use crate::monitoring::{LoadMonitor, UnavailableLoadMonitor, cpu};
@@ -64,8 +65,7 @@ const SAVE_DELAY: Duration = Duration::from_millis(400);
 /// How long stopping waits for work in flight (a firmware call, a light's write) before it goes on without it.
 const STOP_WAIT: Duration = Duration::from_secs(10);
 
-/// The engine's version, as the C# product's informational version: `0.3.6`, or `0.3.6+<commit>` when the build sets
-/// `OPENSENSE_SOURCE_REVISION`.
+/// The engine's version: `0.3.6`, or `0.3.6+<commit>` when the build sets `OPENSENSE_SOURCE_REVISION`.
 pub fn version() -> String {
     match option_env!("OPENSENSE_SOURCE_REVISION") {
         Some(revision) if !revision.is_empty() => format!("{}+{revision}", env!("CARGO_PKG_VERSION")),
@@ -193,10 +193,6 @@ impl Machine for WindowsMachine {
     }
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(|p| p.into_inner())
-}
-
 /// What a session holds. Only ever locked for a moment (to read or swap a part), never while waiting on a part: the
 /// control and lighting threads read it from their callbacks.
 struct Parts {
@@ -290,6 +286,7 @@ pub struct OpenSenseEngine {
     runtime_store: SettingsStore<RuntimeState>,
     settings: Mutex<MachineSettings>,
     runtime: Mutex<RuntimeState>,
+    save_lock: Mutex<()>,
     save_timer: Timer,
     events: Arc<EventHub>,
     /// One session change at a time: start, rebuild, HID rescan, snapshot, shutdown.
@@ -323,6 +320,7 @@ impl OpenSenseEngine {
                 runtime_store,
                 settings: Mutex::new(settings),
                 runtime: Mutex::new(runtime),
+                save_lock: Mutex::new(()),
                 save_timer: Timer::new("OpenSense settings save", move || {
                     if let Some(engine) = weak.upgrade() {
                         engine.flush();
@@ -356,6 +354,9 @@ impl OpenSenseEngine {
     /// that fails at any other step closes at once what it had opened.
     pub fn start(&self) {
         let _session = lock(&self.session);
+        if self.disposed.load(Ordering::SeqCst) {
+            return;
+        }
         if let Err(error) = catch_panic(|| self.start_session()) {
             log::error!("Engine failed to start: {error}");
             {
@@ -494,13 +495,13 @@ impl OpenSenseEngine {
             controller.on_resume();
         }
         if let Some(keyboard) = keyboard {
-            let _ = keyboard.on_resume();
+            Self::observe_work(&keyboard.on_resume(), "keyboard resume");
         }
         if let Some(lighting) = lighting {
-            let _ = lighting.on_resume();
+            Self::observe_work(&lighting.on_resume(), "lighting resume");
         }
         if let Some(power) = power {
-            let _ = power.on_resume();
+            Self::observe_work(&power.on_resume(), "power resume");
         }
         // Re-open any HID hotkey handle torn down across sleep (I2C-HID can reset without a PnP arrival).
         let me = self.me.clone();
@@ -775,6 +776,7 @@ impl OpenSenseEngine {
     }
 
     fn flush(&self) {
+        let _save = lock(&self.save_lock);
         let snapshot = self.current();
         if let Err(error) = self.store.save(&snapshot) {
             log::error!("Could not save settings to {}: {error}", self.store.path().display());
@@ -782,7 +784,7 @@ impl OpenSenseEngine {
     }
 
     /// Stops controlling the laptop: hands the fans back to the firmware (if configured), resets the GPU's clocks, closes
-    /// every device and saves the settings. Idempotent; also done on drop. (C#'s `Dispose`.)
+    /// every device and saves the settings. Idempotent; also done on drop.
     pub fn shutdown(&self) {
         if self.disposed.swap(true, Ordering::SeqCst) {
             return;
@@ -895,6 +897,9 @@ impl OpenSenseService for OpenSenseEngine {
         self.update_settings(|s| s.overrides = *overrides);
         let rebuilt = {
             let _session = lock(&self.session);
+            if self.disposed.load(Ordering::SeqCst) {
+                return Ok(());
+            }
             {
                 let parts = self.parts();
                 if parts.state != EngineState::Ready || parts.transport.is_none() {
@@ -903,11 +908,15 @@ impl OpenSenseService for OpenSenseEngine {
             }
             // Restarting the loop hands the fans back to Auto briefly (if configured), then re-applies the profile.
             self.stop_control().map_err(service_error)?;
+            let active = self.current().overrides;
             {
                 let mut parts = self.parts();
-                parts.capabilities = overrides.apply(&parts.detected);
+                parts.capabilities = active.apply(&parts.detected);
             }
-            self.start_control(self.device()).map_err(service_error)?;
+            if let Err(error) = self.start_control(self.device()) {
+                let _ = self.stop_control();
+                return Err(service_error(error));
+            }
             self.snapshot()
         };
         log::info!("Rebuilt the session with new capability overrides");

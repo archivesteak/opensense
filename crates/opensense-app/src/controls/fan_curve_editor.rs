@@ -1,6 +1,6 @@
-//! Interactive temperature → fan boost curve (C#'s `FanCurveEditor`). Drag points, double-click to add, right-click to
-//! remove, arrow keys to nudge the selected point (Shift for bigger temperature steps), Tab to go to the next point.
-//! Boosts snap to the firmware's steps ([`fan_speed::STEP`] %).
+//! Interactive temperature → fan boost curve. Drag points, double-click to add, right-click to remove, arrow keys to
+//! nudge the selected point (Shift for bigger temperature steps), Tab to go to the next point. Boosts snap to the
+//! firmware's steps ([`fan_speed::STEP`] %).
 //!
 //! Pointer input is hit-tested synchronously against the points as drawn (routed handlers), so a press on a point
 //! stops there and a press anywhere else (here or elsewhere on the page, [`page_press_handler`]) deselects. Dragging
@@ -12,17 +12,15 @@ use std::rc::{Rc, Weak};
 
 use opensense_contract::control::{CurvePoint, FanCurve, fan_speed};
 use windows::Win32::Graphics::DirectWrite::{DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_TEXT_ALIGNMENT_TRAILING};
-use windows_core::{IUnknown, Interface};
 use windows_reactor::{
-    Border, Callback, Component, ComponentContext, CompositionHostEvent, ElementObservation, ElementRef,
-    FocusEventInfo, Grid, InputModifiers, InputSystemCursorShape, KeyEventInfo, LocalSender, PointerCallback,
-    PointerEventInfo, RoutedCallback, View, ViewContext, VirtualKey,
+    Border, Callback, Component, ComponentContext, ElementObservation, ElementRef, FocusEventInfo, Grid,
+    InputModifiers, InputSystemCursorShape, KeyEventInfo, LocalSender, PointerCallback, PointerEventInfo,
+    RoutedCallback, View, ViewContext, VirtualKey,
 };
 
-use crate::controls::canvas::{Color, Painter, Palette, Stroke, SurfaceCanvas, TextStyle};
+use crate::controls::canvas::{Color, HostedSurface, Painter, Palette, Stroke, TextStyle};
 use crate::format::{self, temperature_scale};
 use crate::localization as l10n;
-use crate::winui::bindings::{Compositor, SpriteVisual};
 
 const PAD_LEFT: f64 = 44.0;
 const PAD_RIGHT: f64 = 18.0;
@@ -34,7 +32,7 @@ const LABEL_FONT: &str = "Segoe UI Variable Text";
 const LABEL_SIZE: f32 = 11.0;
 
 /// Fits a label of `measured` width centred on `anchor` inside the plot, narrowing it to the plot where translated text
-/// is wider (C#'s `CurveLabelPlacement`). Returns its left edge and width.
+/// is wider. Returns its left edge and width.
 pub fn fit_label(anchor: f32, measured: f32, plot_left: f32, plot_width: f32) -> (f32, f32) {
     let width = measured.max(0.0).min(plot_width.max(0.0));
     (
@@ -101,11 +99,7 @@ struct Editor {
     fahrenheit: bool,
     palette: Palette,
     on_change: Callback<FanCurve>,
-    /// The element's size (DIPs) and scale.
-    size: (f64, f64),
-    scale: f64,
-    visual: Option<SpriteVisual>,
-    surface: SurfaceCanvas,
+    surface: HostedSurface,
     /// Where the last press was, in the picture: a double tap adds its point there.
     last_press: (f64, f64),
     /// The point a right press was on: released on it, it goes.
@@ -121,13 +115,11 @@ thread_local! {
     }));
 }
 
-/// For the page around editors: a press that no editor took deselects their points (the C# editor listened on the
-/// whole window, handled presses too).
+/// For the page around editors: a press that no editor took deselects their points.
 pub fn page_press_handler() -> PointerCallback {
     PAGE_PRESS.with(Clone::clone)
 }
 
-/// Deselects every editor's point but `except`'s.
 fn deselect_all(except: Option<&Rc<RefCell<Editor>>>) {
     let editors: Vec<Rc<RefCell<Editor>>> = EDITORS.with(|editors| {
         let mut editors = editors.borrow_mut();
@@ -160,10 +152,7 @@ impl Component for FanCurveEditor {
             fahrenheit: input.fahrenheit,
             palette: input.palette,
             on_change: input.on_change.clone(),
-            size: (0.0, 0.0),
-            scale: 1.0,
-            visual: None,
-            surface: SurfaceCanvas::default(),
+            surface: HostedSurface::default(),
             last_press: (0.0, 0.0),
             right_press: None,
         }));
@@ -175,36 +164,8 @@ impl Component for FanCurveEditor {
         let observation = host.observe_composition_host(move |event| {
             let Some(editor) = weak.upgrade() else { return };
             let mut editor = editor.borrow_mut();
-            match event {
-                CompositionHostEvent::Ready {
-                    compositor,
-                    width,
-                    height,
-                    scale,
-                } => {
-                    match compositor
-                        .cast::<Compositor>()
-                        .and_then(|compositor| compositor.CreateSpriteVisual())
-                    {
-                        Ok(visual) => {
-                            if let Ok(unknown) = visual.cast::<IUnknown>() {
-                                _ = reference.request_set_child_visual(Some(unknown), |_| {});
-                            }
-                            editor.visual = Some(visual);
-                        }
-                        Err(error) => log::warn!("Could not create the curve editor's visual: {error}"),
-                    }
-                    editor.size = (width, height);
-                    editor.scale = scale;
-                    editor.redraw();
-                }
-                CompositionHostEvent::Metrics { width, height, scale } => {
-                    if (width, height, scale) != (editor.size.0, editor.size.1, editor.scale) {
-                        editor.size = (width, height);
-                        editor.scale = scale;
-                        editor.redraw();
-                    }
-                }
+            if editor.surface.on_event(event, &reference) {
+                editor.redraw();
             }
         });
         let handlers = Handlers::new(&editor, context.sender());
@@ -310,7 +271,7 @@ impl Handlers {
                     let mut editor = rc.borrow_mut();
                     let position = editor.position(&info);
                     if let Some(index) = editor.dragging {
-                        let plot = Plot::of(editor.size);
+                        let plot = Plot::of(editor.surface.size);
                         editor.move_point(
                             index,
                             plot.temperature_at(position.0),
@@ -461,7 +422,7 @@ impl Editor {
     /// A pointer position in the picture, which stays left to right in a right-to-left window.
     fn position(&self, info: &PointerEventInfo) -> (f64, f64) {
         let x = if l10n::is_right_to_left() {
-            self.size.0 - info.x
+            self.surface.size.0 - info.x
         } else {
             info.x
         };
@@ -469,7 +430,7 @@ impl Editor {
     }
 
     fn hit_test(&self, (x, y): (f64, f64)) -> Option<usize> {
-        let plot = Plot::of(self.size);
+        let plot = Plot::of(self.surface.size);
         self.points.iter().position(|&point| {
             let (px, py) = plot.point(point);
             (x - px).powi(2) + (y - py).powi(2) <= HIT_RADIUS * HIT_RADIUS
@@ -496,7 +457,7 @@ impl Editor {
         if self.points.len() >= FanCurve::MAX_POINTS || self.hit_test(self.last_press).is_some() {
             return;
         }
-        let plot = Plot::of(self.size);
+        let plot = Plot::of(self.surface.size);
         let temperature = plot
             .temperature_at(self.last_press.0)
             .clamp(
@@ -581,7 +542,6 @@ impl Editor {
     }
 
     fn redraw(&mut self) {
-        let Some(visual) = self.visual.clone() else { return };
         let picture = Picture {
             points: &self.points,
             dragging: self.dragging,
@@ -592,12 +552,11 @@ impl Editor {
             fahrenheit: self.fahrenheit,
             palette: &self.palette,
         };
-        let draw = |painter: &mut Painter, width: f32, height: f32| picture.draw(painter, width, height);
-        self.surface.draw(&visual, self.size.0, self.size.1, self.scale, &draw);
+        self.surface
+            .draw(&mut |painter, width, height| picture.draw(painter, width, height));
     }
 }
 
-/// What the editor shows.
 struct Picture<'a> {
     points: &'a [CurvePoint],
     dragging: Option<usize>,
@@ -685,7 +644,6 @@ impl Picture<'_> {
 
         self.draw_live_marker(painter, plot, &label);
 
-        // Points.
         for (i, &point) in self.points.iter().enumerate() {
             let (x, y) = plot.point(point);
             let active = Some(i) == self.dragging || Some(i) == self.hover || Some(i) == self.selected;
@@ -792,7 +750,7 @@ fn draw_tag(
 mod tests {
     use super::fit_label;
 
-    /// Labels fit narrow and zero-width plots without invalid clamp bounds (C#'s CurveLabelTests).
+    /// Labels fit narrow and zero-width plots without invalid clamp bounds.
     #[test]
     fn labels_fit_narrow_and_zero_width_plots() {
         let cases = [

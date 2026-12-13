@@ -301,10 +301,6 @@ pub fn read_windows_keys() -> Vec<u8> {
     command(&[0x83])
 }
 
-pub fn read_state() -> Vec<u8> {
-    command(&[0x88])
-}
-
 /// The answer to [`read_auto_off`] (report id first).
 pub fn decode_auto_off(answer: &[u8]) -> bool {
     answer.len() > 3 && answer[3] != 0
@@ -312,15 +308,6 @@ pub fn decode_auto_off(answer: &[u8]) -> bool {
 
 pub fn decode_windows_keys_locked(answer: &[u8]) -> bool {
     answer.len() > 2 && answer[2] & 1 != 0
-}
-
-/// The brightness in [`read_state`]'s answer, 0..100.
-pub fn decode_brightness(answer: &[u8]) -> i32 {
-    if answer.len() > 5 {
-        (answer[5] as i32 * 100 / MAX_BRIGHTNESS).clamp(0, 100)
-    } else {
-        0
-    }
 }
 
 /// 0..100 as the keyboard's 0..50.

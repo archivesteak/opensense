@@ -18,6 +18,15 @@ use crate::services::message_window::{MessageWindow, WindowOptions};
 
 const WM_RUN: u32 = WM_APP + 1;
 
+/// Centralized Win32 timer IDs on the UI thread mailbox so none collide.
+pub const TIMER_USER_SETTINGS_SAVE: usize = 1;
+pub const TIMER_FANS_PUSH: usize = 2;
+pub const TIMER_LIGHTING_APPLY: usize = 3;
+pub const TIMER_TRANSITION_FALLBACK: usize = 4;
+pub const TIMER_UPDATE_CHECK: usize = 5;
+pub const TIMER_SETTINGS_RECONCILE: usize = 6;
+pub const TIMER_COPIED_RESET: usize = 7;
+
 type Job = Box<dyn FnOnce() + Send>;
 type LocalJob = Box<dyn FnOnce()>;
 type SystemHandler = Box<dyn Fn(SystemEvent)>;
@@ -30,7 +39,7 @@ thread_local! {
     static TIMERS: RefCell<HashMap<usize, LocalJob>> = RefCell::new(HashMap::new());
 }
 
-/// What Windows broadcast, as .NET's SystemEvents reported it to the C# app.
+/// Windows power and session broadcasts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SystemEvent {
     Suspend,
@@ -90,17 +99,9 @@ pub fn post(job: impl FnOnce() + Send + 'static) -> bool {
     }
 }
 
-/// Runs `job` on the UI thread after `delay`.
-pub fn post_after(delay: Duration, job: impl FnOnce() + Send + 'static) {
-    std::thread::spawn(move || {
-        std::thread::sleep(delay);
-        post(job);
-    });
-}
-
 /// Runs `job` on the UI thread after `delay`, replacing any pending timer with the same `id`.
-/// Uses a Win32 timer on the UI thread's mailbox window so high-frequency drags (colour picker,
-/// sliders) coalesce in place without spawning OS threads.
+/// Uses a Win32 timer on the UI thread's mailbox window so repeated triggers coalesce in place
+/// without spawning OS threads.
 pub fn set_timer(id: usize, delay: Duration, job: impl FnOnce() + 'static) {
     let hwnd = WINDOW.load(Ordering::Acquire);
     if hwnd == 0 {
@@ -109,11 +110,24 @@ pub fn set_timer(id: usize, delay: Duration, job: impl FnOnce() + 'static) {
     TIMERS.with(|timers| {
         timers.borrow_mut().insert(id, Box::new(job));
     });
-    let ms = delay.as_millis().clamp(1, u128::from(u32::MAX)) as u32;
+    // Win32 SetTimer caps uElapse at USER_TIMER_MAXIMUM (0x7FFF_FFFF ≈ 24.8 days).
+    let ms = delay.as_millis().clamp(1, u128::from(i32::MAX as u32)) as u32;
     if unsafe { SetTimer(Some(HWND(hwnd as *mut _)), id, ms, None) } == 0 {
         TIMERS.with(|timers| {
             timers.borrow_mut().remove(&id);
         });
+    }
+}
+
+pub fn cancel_timer(id: usize) {
+    TIMERS.with(|timers| {
+        timers.borrow_mut().remove(&id);
+    });
+    let hwnd = WINDOW.load(Ordering::Acquire);
+    if hwnd != 0 {
+        unsafe {
+            _ = KillTimer(Some(HWND(hwnd as *mut _)), id);
+        }
     }
 }
 

@@ -95,7 +95,7 @@ impl Default for AcerFirmwareProfile {
 }
 
 /// The reviewed models and the BIOS version reviewed for each.
-const REVIEWED_BIOS: [(&str, &str); 17] = [
+const REVIEWED_BIOS: [(&str, &str); 18] = [
     ("ANV16-41", "1.16"),
     ("ANV16-71", "1.11"),
     ("ANV16-72", "1.50"),
@@ -107,6 +107,7 @@ const REVIEWED_BIOS: [(&str, &str); 17] = [
     ("ANV16S-41", "1.14"),
     ("ANV16S-61", "1.14"),
     ("ANV16S-71", "1.06"),
+    ("PH18-71", "1.16"),
     ("PHN16-73", "1.28"),
     ("PHN16-I71", "1.02"),
     ("NL16-71G", "1.19"),
@@ -115,8 +116,8 @@ const REVIEWED_BIOS: [(&str, &str); 17] = [
     ("ANV15-52", "1.53"),
 ];
 
-/// The first `digits.digits` in `version` that isn't part of a longer run of digits and dots (C#'s
-/// `(?<![\d.])(\d+\.\d+)(?![\d.])`); empty when there is none.
+/// The first standalone `digits.digits` in `version` (not adjacent to other digits or dots); empty when there is
+/// none.
 fn bios_revision(version: &str) -> String {
     version
         .split(|c: char| !(c.is_ascii_digit() || c == '.'))
@@ -144,6 +145,12 @@ impl AcerFirmwareProfile {
         // The Helios 700 has CoolBoost and no modes; its fan speeds are duties, its keyboard is a USB one, and overdrive,
         // the EC's Windows key lock and the auto-off function have nothing behind them.
         let helios700 = code == "PH717-71";
+        // The Helios 18 (PH18-71, BIOS 1.16; 1.18 is a Windows-Update-only Secure Boot update) sets modes directly
+        // through misc 0x0B (Quiet, Balanced, Performance, Turbo, Eco), has a stub for function 7 (no CoolBoost or Dust
+        // Defender), writes fan speeds as direct PWM duties (23 % floor in SetGamingFanSpeed, no floor in Custom while
+        // stopping the EC's auto curve), never reads EC 0x0543 bit 2 for the WMI Windows key lock (per-key USB units
+        // use HID instead), and implements 4-zone EC RGB + zone switches (0x0F4C) only when SMBIOS 0x08 reports one.
+        let helios18_71 = code == "PH18-71";
         // The ANV15-51 and ANV15-52 share the same BIOS package, which holds two boards. ZYP: misc 0x0B sets the mode
         // itself (Quiet, Balanced, Performance, Eco), fan speeds are duties, and the keyboard methods are stubs (its EC
         // changes the brightness with the Fn keys alone). ZYQ: misc 0x0A/0x0B are refused and the EC HID interface sets
@@ -181,14 +188,14 @@ impl AcerFirmwareProfile {
             wmi_operating_modes_supported: if predator { None } else { Some(!no_wmi_modes && !zyq) },
             requires_balanced_mode_reset: false,
             fan_boost_readback_reliable: code != "ANV16S-61",
-            fixed_fan_speeds: helios700 || zyp,
-            minimum_fixed_fan_speed: if zyp { 30 } else { 0 },
+            fixed_fan_speeds: helios700 || helios18_71 || zyp,
+            minimum_fixed_fan_speed: if zyp || helios18_71 { 30 } else { 0 },
             supports_fn_lock_probe: matches!(code, "ANV16-71" | "ANV16S-71"),
             // ZYQ's brightness goes through the EC HID interface, which the probe finds; its WMI keyboard methods are stubs
-            // too.
+            // too. On the PH18-71, SMBIOS record 0x08 tells 4-zone EC RGB units apart from per-key USB units.
             keyboard_control: if unsupported {
                 EcKeyboardControl::Unsupported
-            } else if zyq {
+            } else if zyq || helios18_71 {
                 EcKeyboardControl::Default
             } else if brightness_only {
                 EcKeyboardControl::BrightnessOnly
@@ -196,11 +203,11 @@ impl AcerFirmwareProfile {
                 EcKeyboardControl::Rgb
             },
             // A stub on the 41, 72 and I31; elsewhere the EC never reads the mask it stores (the PH717-71's method sets
-            // indicator lights).
-            keyboard_zone_switches: Some(false),
+            // indicator lights), except on the PH18-71 whose EC masks each zone against 0x0F4C.
+            keyboard_zone_switches: Some(helios18_71),
             resets_black_static_colors: code == "ANV16-41",
             wmi_lcd_overdrive_supported: if helios700 { Some(false) } else { None },
-            wmi_windows_key_supported: if helios700 { Some(false) } else { None },
+            wmi_windows_key_supported: if helios700 || helios18_71 { Some(false) } else { None },
             wmi_backlight_timeout_supported: if helios700 { Some(false) } else { None },
             bios_password_max_length: if long_password { 128 } else { 16 },
             ec_hid_power_status_live: !zyq,

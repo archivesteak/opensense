@@ -1,22 +1,27 @@
-//! Update checks against GitHub Releases (C#'s `UpdateViewModel`), scheduled like Prism Launcher's: once a day,
-//! remembered across restarts, with "skip this version". The daily check offers an update in a banner over the pages;
-//! a check asked for in Settings answers in that card, which opens to show the update. Both show download progress.
+//! Update checks against GitHub Releases, scheduled like Prism Launcher's: once a day, remembered across restarts, with
+//! "skip this version". The daily check offers an update in a banner over the pages; a check asked for in Settings
+//! answers in that card, which opens to show the update. Both show download progress.
 
 use std::time::Duration;
 
 use opensense_contract::settings::UserSettings;
 use opensense_contract::{DateTime, DateTimeOffset};
 
-use crate::app::{Command, Model, post, post_after};
+use crate::app::{Command, Model, post, schedule_after};
 use crate::format;
 use crate::localization as l10n;
+use crate::ui_thread;
 use crate::updates::github::{
-    AvailableUpdate, GitHubUpdater, InstallKind, UpdateError, VerificationFailure, Version, repository,
+    AvailableUpdate, GitHubUpdater, InstallKind, UpdateError, VerificationFailure, Version, is_https_url,
+    is_safe_asset_name, repository,
 };
 use crate::updates::http::WindowsHttp;
 use crate::updates::installer;
 
 const CHECK_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
+
+/// Backoff after a failed update check (repeated failures fall back to `CHECK_INTERVAL`).
+const FAILURE_RETRY_DELAY: Duration = Duration::from_secs(60 * 60);
 
 /// Let the app finish starting before the first check of the day.
 const STARTUP_DELAY: Duration = Duration::from_secs(15);
@@ -37,6 +42,8 @@ pub struct UpdateViewModel {
     pub status: String,
     /// Counts schedules, so only the latest timer checks.
     schedule: u64,
+    /// Consecutive failed update checks, used to back off retries.
+    consecutive_failures: u32,
 }
 
 impl UpdateViewModel {
@@ -52,6 +59,7 @@ impl UpdateViewModel {
             download_progress: 0.0,
             status: last_check_text(user),
             schedule: 0,
+            consecutive_failures: 0,
         }
     }
 
@@ -121,7 +129,7 @@ enum Installed {
 impl Model {
     /// Starts the daily schedule.
     pub fn start_updates(&mut self) {
-        self.schedule_update_check();
+        self.schedule_update_check(None);
     }
 
     pub fn set_check_automatically(&mut self, on: bool) {
@@ -129,26 +137,28 @@ impl Model {
             return;
         }
         self.update_user_settings(|s| s.updates.check_automatically = on);
-        self.schedule_update_check();
+        self.schedule_update_check(None);
     }
 
-    fn schedule_update_check(&mut self) {
+    fn schedule_update_check(&mut self, override_wait: Option<Duration>) {
         self.updates.schedule += 1;
         let schedule = self.updates.schedule;
         let settings = &self.user.current().updates;
         if !settings.check_automatically {
+            ui_thread::cancel_timer(ui_thread::TIMER_UPDATE_CHECK);
             return;
         }
-        let due = settings.last_check.map(|last| DateTime::from(last).0);
-        let wait = due
-            .and_then(|due| {
+        let wait = override_wait.unwrap_or_else(|| {
+            let due = settings.last_check.map(|last| DateTime::from(last).0);
+            due.and_then(|due| {
                 let elapsed = jiff::Timestamp::now().duration_since(due);
                 Duration::try_from(elapsed).ok()
             })
             .map_or(Duration::ZERO, |elapsed| CHECK_INTERVAL.saturating_sub(elapsed))
-            .max(STARTUP_DELAY);
+            .max(STARTUP_DELAY)
+        });
         log::debug!("Next update check in {wait:?}");
-        post_after(wait, move |model| {
+        schedule_after(ui_thread::TIMER_UPDATE_CHECK, wait, move |model| {
             if model.updates.schedule == schedule {
                 model.check_updates(false);
             }
@@ -173,6 +183,7 @@ impl Model {
         self.updates.is_checking = false;
         match result {
             Ok(update) => {
+                self.updates.consecutive_failures = 0;
                 self.update_user_settings(|s| s.updates.last_check = Some(DateTimeOffset::now()));
                 let last_check = last_check_text(self.user.current());
                 match update {
@@ -206,13 +217,20 @@ impl Model {
                         }
                     }
                 }
+                self.schedule_update_check(None);
             }
             Err(error) => {
                 log::warn!("Update check failed: {error}");
                 self.updates.status = l10n::format("Update_CheckFailed", &[&error]);
+                self.updates.consecutive_failures = self.updates.consecutive_failures.saturating_add(1);
+                let backoff = if self.updates.consecutive_failures <= 1 {
+                    FAILURE_RETRY_DELAY
+                } else {
+                    CHECK_INTERVAL
+                };
+                self.schedule_update_check(Some(backoff));
             }
         }
-        self.schedule_update_check();
     }
 
     /// Downloads and verifies the update, then hands over to setup (or the new portable copy), which reopens OpenSense.
@@ -227,6 +245,11 @@ impl Model {
             self.open_release_page();
             return;
         };
+        if !is_safe_asset_name(&asset.name) {
+            log::error!("Refusing unsafe release asset name: {}", asset.name);
+            self.updates.install_problem = Some(l10n::format("Update_Failed", &[&"Invalid release asset name."]));
+            return;
+        }
         self.updates.is_downloading = true;
         self.updates.download_progress = 0.0;
         self.updates.install_problem = None;
@@ -301,7 +324,11 @@ impl Model {
 
     pub fn open_release_page(&mut self) {
         if let Some(update) = &self.updates.available {
-            crate::platform::open_url(&update.release_page);
+            if is_https_url(&update.release_page) {
+                crate::platform::open_url(&update.release_page);
+            } else {
+                log::warn!("Refusing non-HTTPS release page URL: {}", update.release_page);
+            }
         }
     }
 }

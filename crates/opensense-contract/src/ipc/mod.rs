@@ -128,7 +128,7 @@ impl Default for EngineSnapshot {
     }
 }
 
-/// An event the engine raises (C#'s four `IOpenSenseService` events).
+/// An event the engine raises.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ServiceEvent {
     /// Raised after every sensor sample.
@@ -162,16 +162,6 @@ pub type EventHandler = Arc<dyn Fn(&ServiceEvent) + Send + Sync>;
 pub struct Subscription {
     hub: Weak<EventHub>,
     id: u64,
-}
-
-impl Subscription {
-    /// A subscription to nothing (e.g. for a service that has no events yet).
-    pub fn none() -> Self {
-        Self {
-            hub: Weak::new(),
-            id: 0,
-        }
-    }
 }
 
 impl Drop for Subscription {
@@ -227,10 +217,6 @@ impl EventHub {
         for handler in handlers {
             handler(event);
         }
-    }
-
-    pub fn has_handlers(&self) -> bool {
-        !self.handlers.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
     }
 }
 

@@ -189,7 +189,6 @@ pub struct ControlProfile {
     /// Desired operating mode on battery (Eco, Quiet or Balanced); `None` keeps the AC mode where the battery allows it,
     /// else Balanced (see [`mode_policy`]).
     pub battery_operating_mode: Option<OperatingMode>,
-    /// What the laptop's Mode key does.
     pub mode_key: ModeKeyAction,
     /// The mode the Mode key goes back to when it turns Turbo off (the one before Turbo).
     pub turbo_return_mode: Option<OperatingMode>,
@@ -249,7 +248,6 @@ impl ControlProfile {
     }
 }
 
-/// A point of a [`FanCurve`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase", default)]
 pub struct CurvePoint {
@@ -300,7 +298,7 @@ impl FanCurve {
                 )
             })
             .collect();
-        points.sort_by_key(|p| p.temperature); // stable, as OrderBy
+        points.sort_by_key(|p| p.temperature);
         Self { points }
     }
 
@@ -329,7 +327,6 @@ impl FanCurve {
                 return a.percent.max(b.percent);
             }
             let t = (temperature - a.temperature as f64) / (b.temperature - a.temperature) as f64;
-            // Math.Round: halves to even.
             return (a.percent as f64 + (b.percent - a.percent) as f64 * t).round_ties_even() as i32;
         }
         pts[pts.len() - 1].percent
@@ -357,7 +354,6 @@ pub mod anti_throttle {
         FanCurve::from_pairs(&[(limit - 6, 0), (limit, 100)])
     }
 
-    /// The curve of a fan that cools `chip`.
     pub fn for_chip(chip: FanChip, limits: ThermalLimits) -> FanCurve {
         if chip == FanChip::Gpu {
             gpu(limits.gpu)
@@ -376,7 +372,6 @@ pub mod fan_speed {
 
     /// The nearest boost in the current control/UI steps.
     pub fn nearest(percent: i32) -> i32 {
-        // MidpointRounding.AwayFromZero, on a non-negative value: f64::round.
         (percent.clamp(0, 100) as f64 / STEP as f64).round() as i32 * STEP
     }
 
@@ -606,7 +601,6 @@ pub struct Telemetry {
     pub fans: Vec<FanTelemetry>,
     pub requested_mode: FanControlMode,
     pub effective_mode: FanControlMode,
-    /// Why manual fan control is currently unavailable, if it is.
     pub fan_lock: Option<FanLock>,
     pub operating_mode: Option<OperatingMode>,
     pub cool_boost: Option<bool>,

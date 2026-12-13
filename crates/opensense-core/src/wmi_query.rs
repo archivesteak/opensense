@@ -1,5 +1,5 @@
-//! Reading Windows' own WMI classes (C#'s `ManagementObjectSearcher`) and watching for WMI events
-//! (`ManagementEventWatcher`). Acer's firmware methods are [`crate::hardware::wmi`]'s.
+//! Reading Windows' own WMI classes and watching for WMI events. Acer's firmware methods are
+//! [`crate::hardware::wmi`]'s.
 
 use std::collections::HashMap;
 
@@ -29,9 +29,7 @@ pub enum WmiProperty {
     Signed(i64),
     Text(String),
     Bytes(Vec<u8>),
-    /// An array of strings.
     Texts(Vec<String>),
-    /// An array of embedded objects.
     Objects(Vec<WmiObject>),
     /// A type nothing here reads.
     Other,
@@ -165,12 +163,24 @@ pub(crate) fn next_status(
     Ok((if returned == 0 { None } else { found[0].take() }, status))
 }
 
-/// Every non-system property of `object`.
-pub(crate) fn read_object(object: &IWbemClassObject) -> windows::core::Result<WmiObject> {
-    let mut properties = HashMap::new();
+struct EnumerationGuard<'a>(&'a IWbemClassObject);
+
+impl Drop for EnumerationGuard<'_> {
+    fn drop(&mut self) {
+        // SAFETY: paired with BeginEnumeration on a live WMI object.
+        unsafe {
+            let _ = self.0.EndEnumeration();
+        }
+    }
+}
+
+/// Every non-system property of `object` with its value and CIM type, in order.
+pub(crate) fn properties(object: &IWbemClassObject) -> windows::core::Result<Vec<(String, Variant, i32)>> {
+    let mut found = Vec::new();
     // SAFETY: enumeration of a live object; each name and value is owned by the loop.
     unsafe {
         object.BeginEnumeration(WBEM_FLAG_NONSYSTEM_ONLY.0)?;
+        let _guard = EnumerationGuard(object);
         loop {
             let mut name = BSTR::new();
             let mut value = Variant::default();
@@ -180,14 +190,19 @@ pub(crate) fn read_object(object: &IWbemClassObject) -> windows::core::Result<Wm
             if name.is_empty() {
                 break;
             }
-            properties.insert(
-                String::from_utf16_lossy(&name).to_ascii_lowercase(),
-                convert(&value, cim_type),
-            );
+            found.push((String::from_utf16_lossy(&name), value, cim_type));
         }
-        let _ = object.EndEnumeration();
     }
-    Ok(WmiObject { properties })
+    Ok(found)
+}
+
+/// Every non-system property of `object`.
+pub(crate) fn read_object(object: &IWbemClassObject) -> windows::core::Result<WmiObject> {
+    let mut map = HashMap::new();
+    for (name, value, cim_type) in properties(object)? {
+        map.insert(name.to_ascii_lowercase(), convert(&value, cim_type));
+    }
+    Ok(WmiObject { properties: map })
 }
 
 fn convert(variant: &Variant, cim_type: i32) -> WmiProperty {

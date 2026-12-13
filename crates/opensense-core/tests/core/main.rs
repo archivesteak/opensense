@@ -1,5 +1,5 @@
-//! The C# OpenSense.Core.Tests, ported: the engine's parts against scripted firmware, fake HID devices and a simulated
-//! laptop. Nothing here touches this PC's hardware.
+//! The engine's parts against scripted firmware, fake HID devices and a simulated laptop. Nothing here touches this
+//! PC's hardware.
 
 mod fake_hid;
 mod fakes;

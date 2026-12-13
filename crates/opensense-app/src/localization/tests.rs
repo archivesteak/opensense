@@ -1,4 +1,4 @@
-//! C#'s LocalizationTests: the translations against the English text and the code that uses it (the app's
+//! Checks the translations against the English text and the code that uses it (the app's
 //! `Strings\<language>\Resources.resw`, the languages Settings offers, and the installer's languages). Reads the source
 //! tree.
 
@@ -167,8 +167,8 @@ fn string_literals(code: &str, found: &mut Vec<String>) {
     }
 }
 
-/// The literals that name strings: `Uid/Property` keys in full, and `Uid` alone (a plain string's key, or, passed to a
-/// helper that adds the property, what C#'s x:Uid was).
+/// The literals that name strings: `Uid/Property` keys in full, and `Uid` alone (a plain string's key, or a `Uid`
+/// passed to a helper that adds the property).
 fn keys_in_code() -> (BTreeSet<String>, BTreeSet<String>) {
     let key = Regex::new(r"^[A-Z][a-z][A-Za-z0-9]*_[A-Za-z0-9_]+(/\S+)?$").unwrap();
     let (mut full, mut uids) = (BTreeSet::new(), BTreeSet::new());

@@ -1,5 +1,5 @@
-//! This user's settings (how the app looks and behaves), saved shortly after they change (C#'s `SettingsService`).
-//! What the laptop does lives in the engine: see [`crate::session::Session::settings`].
+//! This user's settings (how the app looks and behaves), saved shortly after they change. What the laptop does lives
+//! in the engine: see [`crate::session::Session::settings`].
 
 use std::time::Duration;
 
@@ -56,9 +56,8 @@ impl UserSettingsService {
     }
 }
 
-/// C#'s ReleasedSettingsTests, its user.json part: the files released versions wrote (with every member changed from its
-/// default) load without losing a value. The settings.json and state.json part is the contract crate's, over the same
-/// folders.
+/// Compatibility test for `user.json`: the files released versions wrote (with every member changed from its default)
+/// load without losing a value. The `settings.json` and `state.json` fixtures are tested in the contract crate.
 #[cfg(test)]
 mod released {
     use std::collections::BTreeMap;

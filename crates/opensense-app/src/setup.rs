@@ -46,7 +46,6 @@ pub fn is_complete() -> bool {
     registered_command().is_some_and(|command| command.trim().eq_ignore_ascii_case(&service_command()))
 }
 
-/// The command line the service is registered with.
 fn registered_command() -> Option<String> {
     unsafe {
         let manager = Owned::new(OpenSCManagerW(None, None, SC_MANAGER_CONNECT).ok()?);

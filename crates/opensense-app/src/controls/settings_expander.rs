@@ -1,6 +1,6 @@
-//! The Community Toolkit's SettingsExpander as the C# app showed it: a settings card as the header of WinUI's Expander,
-//! and under it an optional header part, rows of settings cards (each with a line above, indented past the icon) and an
-//! optional footer.
+//! The Community Toolkit's SettingsExpander: a settings card as the header of WinUI's Expander, and under it an
+//! optional header part, rows of settings cards (each with a line above, indented past the icon) and an optional
+//! footer.
 
 use windows_reactor::*;
 
@@ -98,7 +98,7 @@ impl SettingsExpander {
             parts.push(KeyedView::new("footer", footer));
         }
         // The toolkit's content has no padding of its own: WinUI's is taken back. Its first card's top edge lies on the
-        // header's bottom edge (measured on the C# app: one line between them, not two).
+        // header's bottom edge (one line between them, not two).
         let content = StackPanel::new()
             .margin(Thickness::new(
                 -CONTENT_PADDING,

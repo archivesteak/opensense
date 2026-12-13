@@ -1,7 +1,6 @@
-//! C#'s RecoveryLifetimeTests: stopping with work in flight, faults in the workers and the machine's factories, and
-//! readings that cannot be temperatures. Where C# threw from an API that cannot fail in Rust (a dispatcher, the system
-//! power factory, HID enumeration), the fakes drop the work or panic: the engine catches panics where C# caught every
-//! exception.
+//! Stopping with work in flight, faults in the workers and the machine's factories, and readings that cannot be
+//! temperatures. For APIs that do not return `Result` (a dispatcher, the system power factory, HID enumeration), the
+//! fakes drop the work or panic, and the engine catches the panics.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, Once};
@@ -168,7 +167,7 @@ fn lighting_worker_drains_in_flight_and_queued_work_before_completing_stop() {
     worker.dispose().unwrap();
 }
 
-/// Drops the first work it is given, as a dispatcher whose thread failed would (C#'s threw from `InvokeAsync`).
+/// Drops the first work it is given, as a dispatcher whose thread failed would.
 struct FailOnceDispatcher {
     device: AcerDevice,
     failed: AtomicBool,
@@ -253,7 +252,6 @@ fn a_dispatcher_fault_does_not_wedge_keyboard_or_power_pumps() {
     let _ = power.dispose();
 }
 
-/// Counts the work it is given.
 struct CountingDispatcher {
     device: AcerDevice,
     calls: AtomicUsize,
@@ -266,7 +264,6 @@ impl DeviceDispatcher for CountingDispatcher {
     }
 }
 
-/// A light whose reads wait until the test releases them.
 struct BlockingReadBackend {
     device: LightingDeviceInfo,
     entered: Arc<Gate>,
@@ -374,7 +371,7 @@ impl TemperatureSensor for TestSensor {
     }
 }
 
-/// Windows can't tell whether the GPU is on (C#'s threw from `IsOn`).
+/// Windows can't tell whether the GPU is on.
 struct UnknownGpuPower;
 
 impl GpuPowerState for UnknownGpuPower {
@@ -440,7 +437,6 @@ fn invalid_firmware_cpu_temperature_still_enters_the_existing_auto_failsafe() {
     let _ = controller.dispose();
 }
 
-/// Counts the handles opened on its one device.
 struct CountingHidBus {
     device: Arc<FakeHidDevice>,
     opens: AtomicUsize,
@@ -534,10 +530,6 @@ impl WmiTransport for Tracked<Arc<dyn WmiTransport>> {
 
     fn read_strings(&self, class: &str, property: &str) -> Result<Vec<String>> {
         self.inner.read_strings(class, property)
-    }
-
-    fn has_array_input(&self, class: &str, method: &str) -> Result<bool> {
-        self.inner.has_array_input(class, method)
     }
 }
 

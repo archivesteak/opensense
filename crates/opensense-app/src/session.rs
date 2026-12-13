@@ -1,7 +1,7 @@
-//! The app's link to the engine (C#'s `DeviceSession`): the OpenSense service over its pipe when OpenSense is installed,
-//! or an engine hosted in this process for a portable copy. It lives on the UI thread; every call to the engine runs on
-//! a worker thread, and what comes back (answers, the engine's events, the connection dropping) is posted to the UI
-//! thread as a [`SessionEvent`] for the app to hand to [`Session::handle`].
+//! The app's link to the engine: the OpenSense service over its pipe when OpenSense is installed, or an engine hosted
+//! in this process for a portable copy. It lives on the UI thread; every call to the engine runs on a worker thread,
+//! and what comes back (answers, the engine's events, the connection dropping) is posted to the UI thread as a
+//! [`SessionEvent`] for the app to hand to [`Session::handle`].
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -21,7 +21,7 @@ use opensense_contract::ipc::{
     self, EngineSnapshot, EngineState, OpenSenseService, ServiceError, ServiceEvent, Subscription, TemperatureSources,
 };
 use opensense_contract::lighting::{LightingConfig, LightingSettings};
-use opensense_contract::settings::{MachineSettings, disk_json, paths};
+use opensense_contract::settings::{MachineSettings, paths};
 use opensense_core::engine::{OpenSenseEngine, WindowsMachine};
 
 use crate::localization as l10n;
@@ -162,8 +162,6 @@ impl Session {
         }
     }
 
-    // ----- What the snapshot says -----
-
     pub fn device_name(&self) -> Option<&str> {
         self.snapshot.device_name.as_deref()
     }
@@ -227,8 +225,6 @@ impl Session {
     pub(crate) fn set_snapshot_for_test(&mut self, snapshot: EngineSnapshot) {
         self.snapshot = snapshot;
     }
-
-    // ----- Starting -----
 
     /// Connects to the service (waiting for it while it starts) or, in a portable copy, hosts the engine. Ends with
     /// [`SessionEvent::Started`].
@@ -372,7 +368,7 @@ impl Session {
             }
             SessionEvent::Reconcile { .. } => Vec::new(),
             SessionEvent::Reconciled { settings } => {
-                if self.recently_changed() || same_settings(&settings, &self.snapshot.settings) {
+                if self.recently_changed() || *settings == self.snapshot.settings {
                     return Vec::new();
                 }
                 self.snapshot.settings = *settings;
@@ -403,13 +399,12 @@ impl Session {
                     self.reconcile_generation += 1;
                     let generation = self.reconcile_generation;
                     let post = self.post.clone();
-                    std::thread::spawn(move || {
-                        std::thread::sleep(LOCAL_CHANGE_SETTLE);
+                    ui_thread::set_timer(ui_thread::TIMER_SETTINGS_RECONCILE, LOCAL_CHANGE_SETTLE, move || {
                         post(SessionEvent::Reconcile { generation });
                     });
                     return Vec::new();
                 }
-                if same_settings(&settings, &self.snapshot.settings) {
+                if *settings == self.snapshot.settings {
                     return Vec::new();
                 }
                 self.snapshot.settings = *settings;
@@ -452,8 +447,6 @@ impl Session {
             }
         });
     }
-
-    // ----- Calls -----
 
     /// Runs `call` on a thread of its own with the service; nothing happens without one.
     fn spawn_call(&self, call: impl FnOnce(&dyn OpenSenseService) + Send + 'static) {
@@ -604,7 +597,7 @@ impl Session {
         self.call(|s| s.get_boot_logo(), BootLogoState::default(), done);
     }
 
-    pub fn set_boot_logo(&self, image: Vec<u8>, done: impl FnOnce(BootLogoResult) + Send + 'static) {
+    pub fn set_boot_logo(&self, image: Arc<[u8]>, done: impl FnOnce(BootLogoResult) + Send + 'static) {
         self.write(move |s| s.set_boot_logo(&image), BootLogoResult::WriteFailed, done);
     }
 
@@ -684,12 +677,13 @@ fn check_protocol(snapshot: &EngineSnapshot) -> Result<(), String> {
     }
 }
 
-/// Records holding dictionaries compare as JSON, as the C# app compared them.
-fn same_settings(a: &MachineSettings, b: &MachineSettings) -> bool {
-    a == b || disk_json::to_string(a).ok() == disk_json::to_string(b).ok()
+fn close_link(link: Link) {
+    match link {
+        Link::Pipe(connection) => connection.close(),
+        Link::Engine(engine) => engine.shutdown(),
+    }
 }
 
-/// C#'s `InitializeAsync`, off the UI thread.
 fn start(stopping: &AtomicBool) -> Started {
     let failed = |error: String| {
         log::error!("Could not start the device session: {error}");
@@ -722,7 +716,7 @@ fn start(stopping: &AtomicBool) -> Started {
         engine.start();
         Link::Engine(engine)
     } else {
-        // Program offered elevation at startup and it was declined.
+        // Elevation was offered at startup and declined.
         return Started {
             state: SessionState::NeedsElevation,
             error: None,
@@ -738,15 +732,15 @@ fn start(stopping: &AtomicBool) -> Started {
     let snapshot = match wait_until_started(&*service, stopping) {
         Ok(snapshot) => snapshot,
         Err(error) => {
-            let mut started = failed(error.to_string());
-            started.link = Some(link);
-            return started;
+            drop(service);
+            close_link(link);
+            return failed(error.to_string());
         }
     };
     if let Err(message) = check_protocol(&snapshot) {
-        let mut started = failed(message);
-        started.link = Some(link);
-        return started;
+        drop(service);
+        close_link(link);
+        return failed(message);
     }
     let state = match snapshot.state {
         EngineState::Ready => SessionState::Ready,

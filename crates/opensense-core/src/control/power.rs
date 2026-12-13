@@ -4,7 +4,7 @@
 //! Meanwhile Windows is kept awake and the lid and low-battery actions do nothing; everything is put back when it ends,
 //! also after a crash (the calibration is recorded in `RuntimeState`).
 
-use std::sync::{Arc, Mutex, MutexGuard, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
 use opensense_contract::Guid;
@@ -22,6 +22,7 @@ use crate::hardware::battery_protocol::BatteryFunction;
 use crate::hardware::firmware_events::{FirmwareEvent, FirmwareEventKind};
 use crate::hardware::system_info::PowerSource;
 use crate::hardware::system_power::{PowerOverride, SystemPower};
+use crate::lock;
 use crate::task::{CancelToken, Lifetime, Task};
 use crate::time::TimeProvider;
 
@@ -62,10 +63,6 @@ const CALIBRATION_OVERRIDES: [PowerOverride; 3] = [
 /// Stores the running calibration (`None` when none runs).
 pub type SaveCalibration = Arc<dyn Fn(Option<CalibrationRecord>) + Send + Sync>;
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(|p| p.into_inner())
-}
-
 #[derive(Default)]
 struct State {
     current: PowerSettings,
@@ -96,7 +93,7 @@ pub struct PowerService {
     time: Arc<dyn TimeProvider>,
     state: Mutex<State>,
     lifetime: Lifetime,
-    /// One calibration step at a time (C#'s calibration semaphore).
+    /// One calibration step at a time.
     calibration_gate: Mutex<()>,
     applied: Mutex<Applied>,
     notice: RwLock<Option<NoticeHandler>>,
@@ -465,7 +462,12 @@ impl PowerService {
                 Ok(())
             })
             .wait()?;
-        self.check_calibration().join()?;
+        if let Err(error) = self.check_calibration().join()
+            && !matches!(error, Error::Cancelled | Error::Stopped)
+        {
+            log::warn!("Power resume calibration check failed: {error}");
+            self.failure_notice(&error);
+        }
         {
             let mut state = lock(&self.state);
             if !state.disposed && state.calibration.is_some() {

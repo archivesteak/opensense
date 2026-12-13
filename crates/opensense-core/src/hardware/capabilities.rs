@@ -1,4 +1,4 @@
-//! What the laptop has: the capability probe (C#'s `CapabilityProbe`).
+//! What the laptop has: the capability probe.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -28,7 +28,7 @@ struct Log(String);
 impl Log {
     fn line(&mut self, text: impl AsRef<str>) {
         self.0.push_str(text.as_ref());
-        // As .NET's AppendLine on Windows.
+        // Windows CRLF line endings.
         self.0.push_str("\r\n");
     }
 }

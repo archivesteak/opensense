@@ -1,6 +1,6 @@
-//! C#'s HidLightingTests: the per-key USB keyboards', lighting interface's and Darfon lights' encodings, the HID lights
-//! behind fakes (detection, precedence over the embedded controller, what goes out), and a 2024 Predator with them all
-//! behind the real JSON-RPC stack.
+//! The per-key USB keyboards', lighting interface's and Darfon lights' encodings, the HID lights behind fakes
+//! (detection, precedence over the embedded controller, what goes out), and a 2024 Predator with them all behind the
+//! real JSON-RPC stack.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -43,8 +43,6 @@ fn hex(bytes: &[u8]) -> String {
 fn hex_all<'a>(reports: impl IntoIterator<Item = &'a Vec<u8>>) -> String {
     reports.into_iter().map(|r| hex(r)).collect::<Vec<_>>().join(" ")
 }
-
-// ---- UsbKeyboardProtocolTests
 
 #[test]
 fn commands_carry_report_id_zero_and_a_checksum() {
@@ -174,10 +172,42 @@ fn every_known_keyboard_has_its_keys_once() {
 
     let us = usb_keyboard_leds::for_keyboard(0x04F2, 0x0117).unwrap();
     let uk = usb_keyboard_leds::for_keyboard(0x04F2, 0x011A).unwrap();
+    let jp = usb_keyboard_leds::for_keyboard(0x04F2, 0x0119).unwrap();
+    let sunrex_2023 = usb_keyboard_leds::for_keyboard(0x05AF, 0x666A).unwrap();
+    let sunrex_triton = usb_keyboard_leds::for_keyboard(0x05AF, 0x766C).unwrap();
     let sunrex_2026 = usb_keyboard_leds::for_keyboard(0x05AF, 0x668C).unwrap();
+    assert_eq!(103, us.len());
+    assert_eq!(104, uk.len());
+    assert_eq!(107, jp.len());
     assert_eq!(13, us["Backslash"]);
     assert_eq!(13, uk["IntlBackslash"]);
     assert_eq!(87, uk["IntlHash"]);
+    for table in [&us, &uk, &jp] {
+        assert_eq!(103, table["MediaTrackNext"]);
+        assert_eq!(104, table["MediaTrackPrevious"]);
+        assert_eq!(105, table["MediaPlayPause"]);
+        assert_eq!(106, table["PredatorSense"]);
+        assert_eq!(107, table["Power"]);
+        for ghost in [
+            "Pause",
+            "Home",
+            "PageUp",
+            "PageDown",
+            "AudioVolumeMute",
+            "AudioVolumeDown",
+            "AudioVolumeUp",
+        ] {
+            assert!(!table.contains_key(ghost), "unexpected key {ghost}");
+        }
+    }
+    for table in [&sunrex_2023, &sunrex_triton] {
+        assert!(table.contains_key("MediaTrackPrevious"));
+        assert!(table.contains_key("MediaPlayPause"));
+        assert!(table.contains_key("MediaTrackNext"));
+        assert!(!table.contains_key("AudioVolumeMute"));
+        assert!(!table.contains_key("AudioVolumeDown"));
+        assert!(!table.contains_key("AudioVolumeUp"));
+    }
     assert_eq!(53, sunrex_2026["Convert"]);
     assert_eq!(73, sunrex_2026["Equal"]);
     assert_eq!(67, sunrex_2026["Minus"]);
@@ -189,7 +219,56 @@ fn every_known_keyboard_has_its_keys_once() {
     );
 }
 
-// ---- Kyd100ProtocolTests
+#[test]
+fn chicony_0117_uploads_media_keys_to_their_verified_leds() {
+    let keyboard = FakeUsbKeyboard::new(0x04F2, 0x0117);
+    let lights = open(&bus_with(keyboard.clone()), "Predator PH18-71");
+    let caps = lights.merge(&ec_lights());
+    let light = caps
+        .lights
+        .iter()
+        .find(|l| l.location == LightingLocation::Keyboard)
+        .unwrap();
+    let worker = LightingWorker::new();
+    let backends = lights.create_backends(&worker, std::slice::from_ref(light));
+
+    let ok = backends[0]
+        .apply(&LightingSettings {
+            effect: LightingEffect::PerKey,
+            brightness: 100,
+            key_colors: BTreeMap::from([
+                ("MediaTrackNext".to_owned(), "#112233".to_owned()),
+                ("MediaTrackPrevious".to_owned(), "#445566".to_owned()),
+                ("MediaPlayPause".to_owned(), "#778899".to_owned()),
+                ("PredatorSense".to_owned(), "#AABBCC".to_owned()),
+                ("Power".to_owned(), "#DDEEFF".to_owned()),
+            ]),
+            ..Default::default()
+        })
+        .wait()
+        .unwrap();
+
+    assert!(ok);
+    assert!(caps.keyboard.usb_windows_key);
+    assert!(caps.keyboard.usb_backlight_timeout);
+    let k = keyboard.state();
+    assert_eq!(8, k.data.len());
+    // FakeUsbKeyboard strips report id 0 from each 64-byte chunk; LED n sits at payload offset 4*n+1..4*n+4.
+    let led_hex = |led: usize| {
+        let offset = 4 * led + 1;
+        let chunk = offset / 64;
+        let within = offset % 64;
+        hex(&k.data[chunk][within..within + 3])
+    };
+    assert_eq!("112233", led_hex(103));
+    assert_eq!("445566", led_hex(104));
+    assert_eq!("778899", led_hex(105));
+    assert_eq!("AABBCC", led_hex(106));
+    assert_eq!("DDEEFF", led_hex(107));
+    assert_eq!(0, k.bad_checksums);
+    drop(k);
+    worker.dispose().unwrap();
+}
 
 #[test]
 fn update_packs_values_as_wide_as_the_descriptor_says() {
@@ -258,8 +337,6 @@ fn each_kind_of_light_offers_its_modes_the_interface_reports() {
     );
 }
 
-// ---- DarfonProtocolTests
-
 #[test]
 fn effect_is_colour_then_effect() {
     let sequence = darfon::effect_sequence(DarfonPart::LightBar, DarfonEffect::Snake, 3, 80, 1, COLOR, false);
@@ -292,9 +369,6 @@ fn static_colours_of_the_logo_and_the_bar() {
     assert_eq!("00140000090807", &hex(&bar[2][0])[..14]);
     assert_eq!("00410100", &hex(&darfon::hello())[..8]);
 }
-
-// ---- HidLightsTests: the HID and USB lights behind fakes: detection, precedence over the embedded controller, what
-// goes out.
 
 fn bus_with(device: Arc<dyn SharedHid>) -> Arc<FakeHidBus> {
     let bus = FakeHidBus::new();
@@ -599,7 +673,7 @@ fn darfon_lights_are_greeted_and_get_their_own_ids() {
     worker.dispose().unwrap();
 }
 
-// ---- HidLightingEngineTests: a 2024 Predator with HID and USB lights, the engine behind the real JSON-RPC stack.
+// A 2024 Predator with HID and USB lights, the engine behind the real JSON-RPC stack.
 
 struct Lit {
     h: Harness,

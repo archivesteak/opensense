@@ -39,19 +39,39 @@ pub mod codes {
     pub const INVOCATION_ERROR: i64 = -32000;
 }
 
+const MAX_HEADER_LINE: usize = 8 * 1024;
+const MAX_HEADER_COUNT: usize = 32;
+const MAX_MESSAGE_BYTES: usize = 64 * 1024 * 1024;
+/// Initial buffer cap when reading a message body incrementally.
+const INITIAL_BODY_CAP: usize = 64 * 1024;
+
 /// Reads one message's body; `None` at the end of the stream before a message starts.
 pub fn read_message(reader: &mut impl BufRead) -> io::Result<Option<Vec<u8>>> {
     let mut length: Option<usize> = None;
     let mut any = false;
+    let mut headers = 0usize;
     let mut line = Vec::new();
     loop {
         line.clear();
-        if reader.read_until(b'\n', &mut line)? == 0 {
+        let read = reader
+            .by_ref()
+            .take((MAX_HEADER_LINE + 1) as u64)
+            .read_until(b'\n', &mut line)?;
+        if read == 0 {
             return if any {
                 Err(io::ErrorKind::UnexpectedEof.into())
             } else {
                 Ok(None)
             };
+        }
+        if line.len() > MAX_HEADER_LINE {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "IPC header line exceeds maximum size",
+            ));
+        }
+        if !line.ends_with(b"\n") {
+            return Err(io::ErrorKind::UnexpectedEof.into());
         }
         any = true;
         let text = String::from_utf8_lossy(&line);
@@ -59,24 +79,54 @@ pub fn read_message(reader: &mut impl BufRead) -> io::Result<Option<Vec<u8>>> {
         if text.is_empty() {
             break;
         }
-        if let Some((name, value)) = text.split_once(':')
-            && name.trim().eq_ignore_ascii_case("Content-Length")
-        {
-            length = value.trim().parse().ok();
+        headers += 1;
+        if headers > MAX_HEADER_COUNT {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "IPC message has too many headers",
+            ));
+        }
+        let (name, value) = text
+            .split_once(':')
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "malformed IPC header"))?;
+        if name.trim().eq_ignore_ascii_case("Content-Length") {
+            if length.is_some() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "duplicate Content-Length header",
+                ));
+            }
+            let parsed: usize = value
+                .trim()
+                .parse()
+                .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid Content-Length header"))?;
+            if parsed > MAX_MESSAGE_BYTES {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "Content-Length exceeds maximum message size",
+                ));
+            }
+            length = Some(parsed);
         }
     }
     let length =
         length.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "a message without Content-Length"))?;
-    let mut body = vec![0; length];
-    reader.read_exact(&mut body)?;
+    let mut body = Vec::with_capacity(length.min(INITIAL_BODY_CAP));
+    reader.by_ref().take(length as u64).read_to_end(&mut body)?;
+    if body.len() != length {
+        return Err(io::ErrorKind::UnexpectedEof.into());
+    }
     Ok(Some(body))
 }
 
 /// Writes one message (header and body together, so concurrent writers under one lock never interleave).
 pub fn write_message(writer: &mut impl Write, body: &[u8]) -> io::Result<()> {
-    let mut message = format!("Content-Length: {}\r\n\r\n", body.len()).into_bytes();
-    message.extend_from_slice(body);
-    writer.write_all(&message)?;
+    let mut header = [0u8; 48];
+    let mut cursor = io::Cursor::new(&mut header[..]);
+    write!(cursor, "Content-Length: {}\r\n\r\n", body.len())?;
+    let len = cursor.position() as usize;
+    writer.write_all(&header[..len])?;
+    writer.write_all(body)?;
     writer.flush()
 }
 
@@ -183,7 +233,6 @@ impl RpcClient {
         *self.shared.closed.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Blocks until the connection ends.
     pub fn wait_closed(&self) {
         let mut closed = self.shared.closed.lock().unwrap_or_else(|e| e.into_inner());
         while !*closed {
@@ -214,7 +263,19 @@ impl RpcClient {
             Some(writer) => write_message(writer, body.to_string().as_bytes()).is_ok(),
             None => false,
         };
-        if !sent || self.is_closed() {
+        if !sent {
+            self.shared
+                .pending
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(&id);
+            return Err(ServiceError::Disconnected);
+        }
+        if self.is_closed() {
+            if let Ok(outcome) = receive.try_recv() {
+                let result = outcome?;
+                return serde_json::from_value(result).map_err(|e| ServiceError::Protocol(format!("{method}: {e}")));
+            }
             self.shared
                 .pending
                 .lock()
@@ -346,6 +407,59 @@ impl OpenSenseService for RpcClient {
 /// How many messages may wait for a slow client before its events are dropped (answers always wait their turn).
 const OUTGOING_LIMIT: usize = 1024;
 
+/// Maximum number of RPC calls running concurrently for one client connection.
+const MAX_CONCURRENT_CALLS: usize = 16;
+
+struct Permits {
+    in_flight: Mutex<usize>,
+    changed: Condvar,
+    limit: usize,
+}
+
+impl Permits {
+    fn new(limit: usize) -> Arc<Self> {
+        Arc::new(Self {
+            in_flight: Mutex::new(0),
+            changed: Condvar::new(),
+            limit,
+        })
+    }
+
+    fn acquire(self: &Arc<Self>) -> Permit {
+        let mut count = self.in_flight.lock().unwrap_or_else(|e| e.into_inner());
+        while *count >= self.limit {
+            count = self.changed.wait(count).unwrap_or_else(|e| e.into_inner());
+        }
+        *count += 1;
+        Permit(self.clone())
+    }
+}
+
+struct Permit(Arc<Permits>);
+
+impl Drop for Permit {
+    fn drop(&mut self) {
+        let mut count = self.0.in_flight.lock().unwrap_or_else(|e| e.into_inner());
+        *count -= 1;
+        self.0.changed.notify_one();
+    }
+}
+
+fn encode_notification<T: Serialize>(method: &'static str, payload: &T) -> Vec<u8> {
+    #[derive(Serialize)]
+    struct Notification<'a, P: Serialize> {
+        jsonrpc: &'static str,
+        method: &'static str,
+        params: (&'a P,),
+    }
+    serde_json::to_vec(&Notification {
+        jsonrpc: "2.0",
+        method,
+        params: (payload,),
+    })
+    .expect("contract types serialize")
+}
+
 /// Serves `service` to one client until the client goes (its stream ends) or the stream breaks. Calls run on threads
 /// of their own, as StreamJsonRpc runs them concurrently, so a slow call never holds up events; answers and events go
 /// out through one writer thread, so a client that stops reading never blocks the engine's threads.
@@ -355,7 +469,7 @@ where
     W: Write + Send + 'static,
 {
     let (outgoing, queue) = mpsc::sync_channel::<Vec<u8>>(OUTGOING_LIMIT);
-    let writing = std::thread::Builder::new()
+    let Ok(writing) = std::thread::Builder::new()
         .name("OpenSense RPC writer".into())
         .spawn(move || {
             let mut writer = writer;
@@ -364,25 +478,26 @@ where
                     break;
                 }
             }
-        });
-    if writing.is_err() {
+        })
+    else {
         return;
-    }
+    };
 
     let events = outgoing.clone();
     let subscription = service.subscribe(Arc::new(move |event: &ServiceEvent| {
-        let argument = match event {
-            ServiceEvent::TelemetryUpdated(t) => arg(t),
-            ServiceEvent::NoticeRaised(n) => arg(n),
-            ServiceEvent::Rebuilt(s) => arg(s),
-            ServiceEvent::SettingsChanged(s) => arg(s),
+        let body = match event {
+            ServiceEvent::TelemetryUpdated(t) => encode_notification(event.name(), t),
+            ServiceEvent::NoticeRaised(n) => encode_notification(event.name(), n),
+            ServiceEvent::Rebuilt(s) => encode_notification(event.name(), s.as_ref()),
+            ServiceEvent::SettingsChanged(s) => encode_notification(event.name(), s.as_ref()),
         };
-        let body = json!({ "jsonrpc": "2.0", "method": event.name(), "params": [argument] }).to_string();
-        match events.try_send(body.into_bytes()) {
+        match events.try_send(body) {
             Ok(()) | Err(TrySendError::Full(_)) | Err(TrySendError::Disconnected(_)) => {}
         }
     }));
 
+    let permits = Permits::new(MAX_CONCURRENT_CALLS);
+    let mut workers: Vec<std::thread::JoinHandle<()>> = Vec::new();
     let mut reader = BufReader::with_capacity(64 * 1024, reader);
     while let Ok(Some(body)) = read_message(&mut reader) {
         let request: Value = match serde_json::from_slice(&body) {
@@ -390,24 +505,35 @@ where
             Err(e) => {
                 let error = json!({ "jsonrpc": "2.0", "id": null,
                     "error": { "code": codes::PARSE_ERROR, "message": e.to_string() } });
-                let _ = outgoing.send(error.to_string().into_bytes());
+                if outgoing.try_send(error.to_string().into_bytes()).is_err() {
+                    break;
+                }
                 continue;
             }
         };
+        workers.retain(|w| !w.is_finished());
+        let permit = permits.acquire();
         let service = service.clone();
         let answer = outgoing.clone();
         let spawned = std::thread::Builder::new()
             .name("OpenSense RPC call".into())
             .spawn(move || {
+                let _permit = permit;
                 if let Some(response) = respond(service.as_ref(), &request) {
                     let _ = answer.send(response.to_string().into_bytes());
                 }
             });
-        if spawned.is_err() {
-            break;
+        match spawned {
+            Ok(handle) => workers.push(handle),
+            Err(_) => break,
         }
     }
+    for worker in workers {
+        let _ = worker.join();
+    }
     drop(subscription);
+    drop(outgoing);
+    let _ = writing.join();
 }
 
 /// The answer to one message; `None` for a notification (such as StreamJsonRpc's `$/cancelRequest`, which needs none).
@@ -558,5 +684,73 @@ fn dispatch(service: &dyn OpenSenseService, method: &str, params: &Params) -> Re
         "LoadBiosUserDefaults" => done(service.load_bios_user_defaults(&params.get::<String>(0, "password")?)),
         "GetDiagnostics" => done(service.get_diagnostics()),
         _ => unreachable!("checked above"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+
+    #[test]
+    fn read_message_rejects_oversized_header_line() {
+        let oversized = format!(
+            "X-Pad: {}\r\nContent-Length: 2\r\n\r\n{{}}",
+            "a".repeat(MAX_HEADER_LINE)
+        );
+        let mut cursor = Cursor::new(oversized.into_bytes());
+        let err = read_message(&mut cursor).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
+    }
+
+    #[test]
+    fn read_message_rejects_too_many_headers() {
+        let mut raw = String::new();
+        for i in 0..=MAX_HEADER_COUNT {
+            raw.push_str(&format!("X-H{i}: v\r\n"));
+        }
+        raw.push_str("Content-Length: 2\r\n\r\n{}");
+        let mut cursor = Cursor::new(raw.into_bytes());
+        let err = read_message(&mut cursor).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
+    }
+
+    #[test]
+    fn read_message_rejects_duplicate_content_length() {
+        let raw = b"Content-Length: 2\r\nContent-Length: 2\r\n\r\n{}";
+        let mut cursor = Cursor::new(&raw[..]);
+        let err = read_message(&mut cursor).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
+    }
+
+    #[test]
+    fn read_message_rejects_malformed_and_non_numeric_headers() {
+        let mut cursor = Cursor::new(&b"Content-Length: nope\r\n\r\n{}"[..]);
+        assert_eq!(
+            read_message(&mut cursor).unwrap_err().kind(),
+            io::ErrorKind::InvalidData
+        );
+
+        let mut cursor = Cursor::new(&b"MalformedHeaderWithoutColon\r\nContent-Length: 2\r\n\r\n{}"[..]);
+        assert_eq!(
+            read_message(&mut cursor).unwrap_err().kind(),
+            io::ErrorKind::InvalidData
+        );
+    }
+
+    #[test]
+    fn read_message_rejects_oversized_content_length() {
+        let raw = format!("Content-Length: {}\r\n\r\n", MAX_MESSAGE_BYTES + 1);
+        let mut cursor = Cursor::new(raw.into_bytes());
+        let err = read_message(&mut cursor).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
+    }
+
+    #[test]
+    fn read_message_returns_unexpected_eof_on_truncated_body() {
+        let raw = b"Content-Length: 100000\r\n\r\n{}";
+        let mut cursor = Cursor::new(&raw[..]);
+        let err = read_message(&mut cursor).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::UnexpectedEof);
     }
 }

@@ -1,8 +1,7 @@
-//! A keyboard with a light per key, drawn from the chosen layout (C#'s `PerKeyKeyboard`): in per-key mode keys are
-//! picked by clicking (Ctrl adds or removes one) or dragging across them; in the other modes it previews the colours.
-//! Keys the layout has and the keyboard lacks are drawn faint; keys the keyboard has that no layout places (Power,
-//! PredatorSense, media keys) get a row of their own above the others. With only a few keys (the MagForce keys) just
-//! those are drawn.
+//! A keyboard with a light per key, drawn from the chosen layout: in per-key mode keys are picked by clicking (Ctrl
+//! adds or removes one) or dragging across them; in the other modes it previews the colours. Keys the layout has and
+//! the keyboard lacks are drawn faint; keys the keyboard has that no layout places (Power, PredatorSense, media keys)
+//! get a row of their own above the others. With only a few keys (the MagForce keys) just those are drawn.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -48,6 +47,39 @@ fn extra_legend(code: &str) -> &str {
     }
 }
 
+/// Natural left-to-right order for keys drawn in the extra row above the keyboard.
+fn extra_order(code: &str) -> (u8, &str) {
+    let rank = match code {
+        "MediaTrackPrevious" => 0,
+        "MediaPlayPause" => 1,
+        "MediaTrackNext" => 2,
+        "AudioVolumeMute" => 3,
+        "AudioVolumeDown" => 4,
+        "AudioVolumeUp" => 5,
+        "PredatorSense" => 6,
+        "MyKey" => 7,
+        "Power" => 8,
+        _ => 9,
+    };
+    (rank, code)
+}
+
+/// Predator full-size per-key keyboards (Chicony 0117/0119/011A, Sunrex 666/667/668/866/867/868) place the media and
+/// power keys above the keypad, PredatorSense beside NumLock and full-height inverted-T arrows instead of desktop
+/// Pause/Home/PgUp keys.
+fn use_predator_layout(device_keys: &HashSet<&str>) -> bool {
+    let has_numpad =
+        device_keys.contains("Numpad0") || device_keys.contains("Numpad7") || device_keys.contains("NumLock");
+    let has_predator_keys = device_keys.contains("PredatorSense")
+        && device_keys.contains("Power")
+        && (device_keys.contains("MediaTrackPrevious")
+            || device_keys.contains("MediaPlayPause")
+            || device_keys.contains("MediaTrackNext"));
+    let has_desktop_nav =
+        device_keys.contains("Pause") || device_keys.contains("Home") || device_keys.contains("PageUp");
+    has_numpad && has_predator_keys && !has_desktop_nav
+}
+
 /// What the user does with the keys.
 #[derive(Clone, Debug, PartialEq)]
 pub enum KeyPick {
@@ -86,10 +118,17 @@ struct Handlers {
     capture_lost: Callback<()>,
 }
 
+struct LayoutCache {
+    keys: Vec<String>,
+    layout: KeyboardLayout,
+    size_bits: (u64, u64),
+    placed: Vec<PlacedKey>,
+}
+
 struct State {
     input: PerKeyInput,
-    /// Where each key was last drawn, in the element's coordinates, for hit testing.
-    hits: Vec<(String, Vec<Rect>)>,
+    /// Cached key layout for hit testing and drawing, keyed by `(keys, layout, size)`.
+    layout_cache: Option<LayoutCache>,
     dragging: bool,
     hand: bool,
     surface: HostedSurface,
@@ -107,7 +146,7 @@ impl Component for PerKeyKeyboard {
     fn create(input: &PerKeyInput, context: &ComponentContext<Self>) -> Self {
         let state = Rc::new(RefCell::new(State {
             input: input.clone(),
-            hits: Vec::new(),
+            layout_cache: None,
             dragging: false,
             hand: false,
             surface: HostedSurface::default(),
@@ -235,24 +274,38 @@ impl State {
             info.x
         };
         let point = (x, info.y);
-        self.hits
+        self.layout_cache
+            .as_ref()?
+            .placed
             .iter()
-            .find(|(_, rects)| rects.iter().any(|r| r.contains(point)))
-            .map(|(code, _)| code.clone())
+            .filter(|k| k.present)
+            .find(|k| k.rects.iter().any(|r| r.contains(point)))
+            .map(|k| k.code.clone())
     }
 
     fn redraw(&mut self) {
         let State {
-            input, hits, surface, ..
+            input,
+            layout_cache,
+            surface,
+            ..
         } = self;
         let (width, height) = surface.size;
-        *hits = layout_keys(input, width, height)
-            .into_iter()
-            .filter(|k| k.present)
-            .map(|k| (k.code, k.rects))
-            .collect();
+        let size_bits = (width.to_bits(), height.to_bits());
+        let cache_hit = layout_cache
+            .as_ref()
+            .is_some_and(|c| c.size_bits == size_bits && c.layout == input.layout && c.keys == input.keys);
+        if !cache_hit {
+            *layout_cache = Some(LayoutCache {
+                keys: input.keys.clone(),
+                layout: input.layout,
+                size_bits,
+                placed: layout_keys(input, width, height),
+            });
+        }
+        let placed = layout_cache.as_ref().map_or(&[][..], |c| c.placed.as_slice());
         let input = &*input;
-        surface.draw(&|painter, width, height| draw(input, painter, f64::from(width), f64::from(height)));
+        surface.draw(&mut |painter, _, _| draw(input, placed, painter));
     }
 }
 
@@ -269,8 +322,8 @@ struct PlacedKey {
 
 fn layout_keys(input: &PerKeyInput, width: f64, height: f64) -> Vec<PlacedKey> {
     let device_keys: HashSet<&str> = input.keys.iter().map(String::as_str).collect();
-    let layout = keyboard_layouts::get(input.layout);
     let mut keys: Vec<(String, String, Vec<Rect>, bool)> = if device_keys.len() <= CLUSTER_KEYS {
+        let layout = keyboard_layouts::get(input.layout);
         layout
             .keys
             .iter()
@@ -278,28 +331,42 @@ fn layout_keys(input: &PerKeyInput, width: f64, height: f64) -> Vec<PlacedKey> {
             .map(|k| (k.code.clone(), k.legend.clone(), k.rects.clone(), true))
             .collect()
     } else {
-        let has_pad = layout
-            .keys
-            .iter()
-            .any(|k| k.bounds().x >= PAD_LEFT && device_keys.contains(k.code.as_str()));
+        let predator = use_predator_layout(&device_keys);
+        let layout = if predator {
+            keyboard_layouts::predator(input.layout)
+        } else {
+            keyboard_layouts::get(input.layout)
+        };
+        let has_pad = predator
+            || layout
+                .keys
+                .iter()
+                .any(|k| k.bounds().x >= PAD_LEFT && device_keys.contains(k.code.as_str()));
+        // 2025/2026 Sunrex 668/868 keyboards put MyKey between F12 and PrintScreen in place of Insert.
+        let my_key_top_row = predator && !device_keys.contains("Insert") && device_keys.contains("MyKey");
         let mut keys: Vec<_> = layout
             .keys
             .iter()
             .filter(|k| has_pad || k.bounds().x < PAD_LEFT || device_keys.contains(k.code.as_str()))
             .map(|k| {
-                (
-                    k.code.clone(),
-                    k.legend.clone(),
-                    k.rects.clone(),
-                    device_keys.contains(k.code.as_str()),
-                )
+                let (code, legend) = if my_key_top_row && k.code == "PrintScreen" {
+                    ("MyKey".to_owned(), extra_legend("MyKey").to_owned())
+                } else if my_key_top_row && k.code == "Insert" {
+                    ("PrintScreen".to_owned(), "PrtSc".to_owned())
+                } else {
+                    (k.code.clone(), k.legend.clone())
+                };
+                let present = device_keys.contains(code.as_str());
+                (code, legend, k.rects.clone(), present)
             })
             .collect();
-        let extras: Vec<&String> = input
+        let placed: HashSet<&str> = keys.iter().map(|(code, ..)| code.as_str()).collect();
+        let mut extras: Vec<&String> = input
             .keys
             .iter()
-            .filter(|k| !keyboard_layouts::on_any_layout(k))
+            .filter(|k| !placed.contains(k.as_str()) && !keyboard_layouts::on_any_layout(k))
             .collect();
+        extras.sort_by(|a, b| extra_order(a).cmp(&extra_order(b)));
         for (i, extra) in extras.into_iter().enumerate() {
             let rect = Rect {
                 x: i as f64 * EXTRA_KEY_WIDTH,
@@ -347,8 +414,7 @@ fn layout_keys(input: &PerKeyInput, width: f64, height: f64) -> Vec<PlacedKey> {
         .collect()
 }
 
-fn draw(input: &PerKeyInput, painter: &mut Painter, width: f64, height: f64) {
-    let keys = layout_keys(input, width, height);
+fn draw(input: &PerKeyInput, keys: &[PlacedKey], painter: &mut Painter) {
     let Some(unit) = keys.first().map(|k| k.unit) else {
         return;
     };
@@ -370,7 +436,7 @@ fn draw(input: &PerKeyInput, painter: &mut Painter, width: f64, height: f64) {
     } else {
         Color::argb(0x30, 0xFF, 0xFF, 0xFF)
     };
-    for key in &keys {
+    for key in keys {
         if !key.present {
             for r in &key.rects {
                 painter.stroke_rounded_rect(
@@ -442,5 +508,116 @@ fn legend_color(key: Color, palette: &Palette) -> Color {
         Color::argb(0xD0, 0, 0, 0)
     } else {
         Color::argb(0xE0, 0xFF, 0xFF, 0xFF)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use opensense_contract::lighting::LightingEffect;
+    use opensense_core::hardware::hid::usb_keyboard_leds;
+    use opensense_core::hardware::hid::usb_keyboard_protocol::{CHICONY_VENDOR, SUNREX_VENDOR};
+
+    use super::*;
+
+    fn input_for(keys: Vec<String>, layout: KeyboardLayout) -> PerKeyInput {
+        PerKeyInput {
+            keys,
+            layout,
+            per_key: true,
+            key_colors: BTreeMap::new(),
+            selected: BTreeSet::new(),
+            look: LightLook {
+                zones: Vec::new(),
+                is_static: false,
+                effect: LightingEffect::PerKey,
+                effect_uses_color: false,
+                effect_color_chosen: false,
+                effect_color: Color::WHITE,
+                brightness: 1.0,
+            },
+            palette: Palette {
+                light: false,
+                accent: Color::WHITE,
+            },
+            on_pick: Callback::new(|_| {}),
+        }
+    }
+
+    fn keyboard_keys(vendor: u16, product: u16) -> Vec<String> {
+        let leds = usb_keyboard_leds::for_keyboard(vendor, product).unwrap();
+        let mut pairs: Vec<(String, i32)> = leds.into_iter().collect();
+        pairs.sort_by_key(|(_, led)| *led);
+        pairs.into_iter().map(|(code, _)| code).collect()
+    }
+
+    #[test]
+    fn chicony_per_key_keyboards_place_every_key_on_the_predator_layout_with_no_ghosts() {
+        for (product, layout, expected) in [
+            (0x0117, KeyboardLayout::Ansi, 103),
+            (0x011A, KeyboardLayout::Iso, 104),
+            (0x0119, KeyboardLayout::Jis, 107),
+        ] {
+            let placed = layout_keys(&input_for(keyboard_keys(CHICONY_VENDOR, product), layout), 950.0, 300.0);
+            assert_eq!(expected, placed.len(), "{product:04X}");
+            assert!(placed.iter().all(|k| k.present), "{product:04X} has faint ghost keys");
+            let by_code: BTreeMap<&str, &PlacedKey> = placed.iter().map(|k| (k.code.as_str(), k)).collect();
+            // Top-right media + power sit in physical left-to-right order above the keypad.
+            assert!(by_code["MediaTrackPrevious"].rects[0].x < by_code["MediaPlayPause"].rects[0].x);
+            assert!(by_code["MediaPlayPause"].rects[0].x < by_code["MediaTrackNext"].rects[0].x);
+            assert!(by_code["MediaTrackNext"].rects[0].x < by_code["Power"].rects[0].x);
+            assert_eq!("⏮", by_code["MediaTrackPrevious"].legend);
+            assert_eq!("⏯", by_code["MediaPlayPause"].legend);
+            assert_eq!("⏭", by_code["MediaTrackNext"].legend);
+            assert_eq!("PS", by_code["PredatorSense"].legend);
+            assert_eq!("⏻", by_code["Power"].legend);
+            // PredatorSense sits directly below MediaTrackPrevious and left of NumLock.
+            assert!((by_code["PredatorSense"].rects[0].x - by_code["MediaTrackPrevious"].rects[0].x).abs() < 1e-6);
+            assert!(by_code["PredatorSense"].rects[0].x < by_code["NumLock"].rects[0].x);
+            // No dead Pause/Home/PgUp/PgDn keys.
+            for ghost in ["Pause", "Home", "PageUp", "PageDown"] {
+                assert!(
+                    !by_code.contains_key(ghost),
+                    "{product:04X} unexpectedly placed {ghost}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn sunrex_668_places_mykey_in_the_top_row_without_an_extra_row() {
+        let placed = layout_keys(
+            &input_for(keyboard_keys(SUNREX_VENDOR, 0x668A), KeyboardLayout::Ansi),
+            950.0,
+            300.0,
+        );
+        assert_eq!(103, placed.len());
+        assert!(placed.iter().all(|k| k.present));
+        let by_code: BTreeMap<&str, &PlacedKey> = placed.iter().map(|k| (k.code.as_str(), k)).collect();
+        assert!(by_code["F12"].rects[0].x < by_code["MyKey"].rects[0].x);
+        assert!(by_code["MyKey"].rects[0].x < by_code["PrintScreen"].rects[0].x);
+        assert!(by_code["PrintScreen"].rects[0].x < by_code["Delete"].rects[0].x);
+    }
+
+    #[test]
+    fn tkl_per_key_keyboard_orders_media_and_special_keys_logically_in_the_extra_row() {
+        let placed = layout_keys(
+            &input_for(keyboard_keys(SUNREX_VENDOR, 0x766C), KeyboardLayout::Ansi),
+            950.0,
+            300.0,
+        );
+        let min_y = placed.iter().map(|k| k.rects[0].y).fold(f64::INFINITY, f64::min);
+        let mut extra_row: Vec<&PlacedKey> = placed.iter().filter(|k| (k.rects[0].y - min_y).abs() < 1e-6).collect();
+        extra_row.sort_by(|a, b| a.rects[0].x.total_cmp(&b.rects[0].x));
+        let codes: Vec<&str> = extra_row.iter().map(|k| k.code.as_str()).collect();
+        assert_eq!(
+            vec![
+                "MediaTrackPrevious",
+                "MediaPlayPause",
+                "MediaTrackNext",
+                "PredatorSense",
+                "Power"
+            ],
+            codes
+        );
     }
 }

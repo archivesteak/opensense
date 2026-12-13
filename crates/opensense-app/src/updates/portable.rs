@@ -1,5 +1,5 @@
-//! The file work of a portable update (C#'s `PortableUpdate`): the new version's files go over the old copy, and when
-//! one can't be copied (e.g. it is still in use), the old copy is put back as it was.
+//! The file work of a portable update: the new version's files go over the old copy, and when one can't be copied
+//! (e.g. it is still in use), the old copy is put back as it was.
 
 use std::io;
 use std::path::{Path, PathBuf};

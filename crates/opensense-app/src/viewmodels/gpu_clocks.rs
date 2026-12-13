@@ -1,6 +1,6 @@
-//! The discrete GPU's clock offsets (NVIDIA), per operating mode like Acer's software (C#'s `GpuClocksViewModel`): shown
-//! once its driver has said it takes them, and editable within the limits it reported. Where the firmware has its own
-//! overclock for the modes (2024+ Predators), that is added to them unless turned off.
+//! The discrete GPU's clock offsets (NVIDIA), per operating mode like Acer's software: shown once its driver has said
+//! it takes them, and editable within the limits it reported. Where the firmware has its own overclock for the modes
+//! (2024+ Predators), that is added to them unless turned off.
 
 use std::collections::BTreeMap;
 

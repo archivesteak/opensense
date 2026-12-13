@@ -1,4 +1,4 @@
-//! Keyboard and display switches, power plans and the GPU (MUX) switch (C#'s `SystemViewModel`).
+//! Keyboard and display switches, power plans and the GPU (MUX) switch.
 
 use opensense_contract::hardware::GpuMode;
 use opensense_core::hardware::windows_settings::{PowerPlan, power_plans, sticky_keys};

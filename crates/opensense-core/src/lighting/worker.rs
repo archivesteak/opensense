@@ -46,7 +46,7 @@ impl LightingWorker {
         match &inner.queue {
             Some(queue) => {
                 // A send fails only when the thread is gone; the dropped completer then reports it stopped. A job that
-                // fails fails its own task and the thread goes on (C# caught every exception per job).
+                // fails fails its own task and the thread goes on.
                 let _ = queue.send(Box::new(move || completer.complete(catch_panic(work))));
             }
             None => completer.complete(Err(Error::Stopped)),

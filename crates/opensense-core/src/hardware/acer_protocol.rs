@@ -40,8 +40,6 @@ pub enum MiscSetting {
     FnLock = 0x0F,
 }
 
-// --- sensors ---------------------------------------------------------------------------
-
 pub const SUPPORTED_SENSORS_QUERY: u64 = 0x00;
 
 pub fn sensor_read_input(id: SensorId) -> u64 {
@@ -63,9 +61,7 @@ pub fn decode_sensor_mask(output: u64) -> Vec<SensorId> {
         .collect()
 }
 
-// --- fans ------------------------------------------------------------------------------
-
-/// The C# code threw ArgumentException for a fan without these: only controllable fans get here.
+/// Only controllable fans have a group bit; panics otherwise.
 fn group_bit(fan: &FanChannel) -> u32 {
     fan.group_bit
         .unwrap_or_else(|| panic!("The {} fan can't be controlled.", fan.name)) as u32
@@ -94,11 +90,6 @@ pub fn fan_speed_input(fan: &FanChannel, percent: i32) -> u64 {
     speed_id(fan) as u64 | ((percent.clamp(0, 100) as u64) << 8)
 }
 
-/// The control/UI step, matching the proven AN515-57 EC resolution (0–9 % boosts nothing, 95 % acts as 90 %). V16 wire
-/// setters accept whole percentages; their physical quantization is unproved, so retain this conservative step until a
-/// different effective resolution is established for those controllers.
-pub const FAN_SPEED_STEP: i32 = fan_speed::STEP;
-
 /// The nearest boost in the current control/UI steps.
 pub fn nearest_fan_speed(percent: i32) -> i32 {
     fan_speed::nearest(percent)
@@ -124,8 +115,6 @@ pub fn fan_boost_query(fan: &FanChannel) -> u64 {
 pub fn fan_boost_value(output: u64) -> i32 {
     ((output >> 8) & 0xFF) as i32
 }
-
-// --- fan table ---------------------------------------------------------------------------
 
 /// `SetGamingFanTable`: the table in byte 0 (the AN515-57 V1.17 keeps only that byte, in the embedded controller).
 pub fn fan_table_input(table: FanTable) -> u64 {
@@ -267,8 +256,6 @@ pub fn battery_boost_value(output: u64) -> bool {
     ((output >> 40) & 0xFF) == 1
 }
 
-// --- misc settings (operating mode, GPU mode) ------------------------------------------
-
 pub fn misc_get_input(setting: MiscSetting) -> u64 {
     setting as u64
 }
@@ -291,7 +278,7 @@ pub fn decode_operating_mode_mask(output: u64) -> Vec<OperatingMode> {
         .collect()
 }
 
-/// Whether `model` names `code` on its own: not inside a longer code (C#'s `(?<![A-Za-z0-9])code(?![A-Za-z0-9])`, any case).
+/// Whether `model` names `code` on its own: not inside a longer alphanumeric token (any case).
 pub fn names_model(model: &str, code: &str) -> bool {
     let (model, code) = (model.to_ascii_uppercase(), code.to_ascii_uppercase());
     let bytes = model.as_bytes();

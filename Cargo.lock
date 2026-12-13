@@ -239,7 +239,7 @@ dependencies = [
 
 [[package]]
 name = "opensense-app"
-version = "0.3.6"
+version = "0.9.0"
 dependencies = [
  "embed-resource",
  "jiff",
@@ -265,11 +265,10 @@ dependencies = [
 
 [[package]]
 name = "opensense-contract"
-version = "0.3.6"
+version = "0.9.0"
 dependencies = [
  "base64",
  "jiff",
- "regex",
  "serde",
  "serde_json",
  "windows",
@@ -278,21 +277,19 @@ dependencies = [
 
 [[package]]
 name = "opensense-core"
-version = "0.3.6"
+version = "0.9.0"
 dependencies = [
  "jiff",
  "log",
  "opensense-contract",
- "serde",
  "serde_json",
  "windows",
- "windows-core",
  "windows-registry",
 ]
 
 [[package]]
 name = "opensense-service"
-version = "0.3.6"
+version = "0.9.0"
 dependencies = [
  "log",
  "opensense-contract",

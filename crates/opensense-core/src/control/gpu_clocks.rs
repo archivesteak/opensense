@@ -138,15 +138,23 @@ impl GpuClockController {
     }
 
     fn write(&mut self, goal: ClockOffsets, current: ClockOffsets, emit: Emit) {
-        let core = goal.core_mhz == current.core_mhz || self.clocks.write(GpuClock::Core, goal.core_mhz);
-        let memory = goal.memory_mhz == current.memory_mhz || self.clocks.write(GpuClock::Memory, goal.memory_mhz);
+        // Persist ownership before writing to the driver: if an unstable overclock hangs or crashes Windows
+        // mid-call, state.json already records gpu_overclock_applied so the next boot resets it.
+        if !goal.is_none() {
+            self.own(true, emit);
+        }
+        let core_wrote = goal.core_mhz != current.core_mhz && self.clocks.write(GpuClock::Core, goal.core_mhz);
+        let core = goal.core_mhz == current.core_mhz || core_wrote;
+        let memory_wrote =
+            goal.memory_mhz != current.memory_mhz && self.clocks.write(GpuClock::Memory, goal.memory_mhz);
+        let memory = goal.memory_mhz == current.memory_mhz || memory_wrote;
         let in_driver = ClockOffsets::new(
             if core { goal.core_mhz } else { current.core_mhz },
             if memory { goal.memory_mhz } else { current.memory_mhz },
         );
         self.in_driver = Some(in_driver);
-        if !in_driver.is_none() {
-            self.own(true, emit);
+        if !core_wrote && !memory_wrote && in_driver.is_none() {
+            self.own(false, emit);
         }
         if core && memory {
             return;

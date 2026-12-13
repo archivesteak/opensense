@@ -1,4 +1,4 @@
-//! The battery's charge limit, calibration and wear, and power-off USB charging (C#'s `BatteryViewModel`).
+//! The battery's charge limit, calibration and wear, and power-off USB charging.
 
 use opensense_contract::control::fan_speed::{DEFAULT_USB_CHARGING_FLOOR, USB_CHARGING_FLOORS};
 use opensense_contract::control::{BatteryTelemetry, CalibrationResult, PowerSettings, UsbChargingSettings};

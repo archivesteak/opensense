@@ -1,5 +1,5 @@
-//! Pictures for the boot logo (C#'s `Helpers/Pictures` and MainWindow's picker): choosing a file, and saving a JPEG the
-//! firmware can't decode again as one it can; and a picture scaled down the way BitmapIcon scales it.
+//! Pictures for the boot logo: choosing a file, saving a JPEG the firmware can't decode again as one it can, and
+//! scaling a picture down the way BitmapIcon scales it.
 
 use std::path::PathBuf;
 
@@ -33,7 +33,7 @@ fn pick(owner: Option<isize>) -> Option<PathBuf> {
                 pszSpec: w!("*.jpg;*.jpeg;*.gif"),
             }];
             dialog.SetFileTypes(&types)?;
-            // Where the C# app's picker started: the Pictures library.
+            // Start in the Pictures library.
             if let Ok(pictures) = SHGetKnownFolderItem::<IShellItem>(&FOLDERID_Pictures, KF_FLAG_DEFAULT, None) {
                 dialog.SetDefaultFolder(&pictures)?;
             }

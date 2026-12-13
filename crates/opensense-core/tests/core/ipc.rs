@@ -1,4 +1,4 @@
-//! C#'s IpcTests: the engine behind the real JSON-RPC stack, over an in-memory stream instead of the pipe.
+//! The engine behind the real JSON-RPC stack, over an in-memory stream instead of the pipe.
 
 use std::sync::Arc;
 

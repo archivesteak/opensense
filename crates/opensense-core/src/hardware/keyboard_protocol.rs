@@ -154,7 +154,7 @@ pub fn zone_enable_input(zones_on: &[bool]) -> u64 {
     input
 }
 
-/// Array form of [`zone_enable_input`] (`AcerSmbios.LedArrayLength`: 12 or 16 bytes): the integer's bytes and zeros, as
+/// Array form of [`zone_enable_input`] (`length` is 12 or 16 bytes): the integer's bytes and zeros, as
 /// PredatorSense sends it. NitroSense repeated bytes 0-3 in 8-11, which on the 12-byte form are the right and rear light
 /// bars' bytes.
 pub fn zone_enable_array(input: u64, length: i32) -> Vec<u8> {

@@ -13,6 +13,7 @@
 )]
 #[rustfmt::skip]
 pub mod bindings;
+mod expander_animation;
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -62,8 +63,8 @@ pub fn install_app_resources(right_to_left: bool, language: &str) -> Result<()> 
   </Style>
 "#
     );
-    // Toggle switches as the C# app's settings cards showed them; the two elsewhere there had no On/Off text and are
-    // placed as they were (see `theme::bare_toggle`). Expanders with the settings expander's chevron.
+    // Settings-card toggle switches keep On/Off text (other toggles omit it; see `theme::bare_toggle`). Expanders use
+    // the settings expander's chevron.
     let xaml = format!(
         "{xaml}{}{}</ResourceDictionary>",
         include_str!("toggle_switch.xaml"),
@@ -72,6 +73,9 @@ pub fn install_app_resources(right_to_left: bool, language: &str) -> Result<()> 
     let dictionary: ResourceDictionary = XamlReader::Load(&HSTRING::from(xaml))?.cast()?;
     if let Err(error) = attach_root_tracker(&dictionary) {
         log::warn!("Could not attach GPU transition root tracker: {error}");
+    }
+    if let Err(error) = expander_animation::attach(&dictionary) {
+        log::warn!("Could not attach smooth expander animation: {error}");
     }
     Application::Current()?
         .Resources()?

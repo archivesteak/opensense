@@ -185,18 +185,6 @@ impl NvmlLibrary {
             }
         }
     }
-
-    fn export<T>(&self, name: &'static str) -> Option<T> {
-        let name = std::ffi::CString::new(name).ok()?;
-        // SAFETY: the caller names the export's real signature in T, a function pointer type.
-        unsafe {
-            windows::Win32::System::LibraryLoader::GetProcAddress(
-                self.handle(),
-                windows::core::PCSTR(name.as_ptr().cast()),
-            )
-            .map(|f| std::mem::transmute_copy::<unsafe extern "system" fn() -> isize, T>(&f))
-        }
-    }
 }
 
 // SAFETY: NVML is thread-safe; the handle and device are guarded by `state`.
@@ -255,10 +243,11 @@ pub struct NvmlGpuSensor {
 impl NvmlGpuSensor {
     /// The sensor, on a driver that has it.
     pub fn try_open(nvml: &Arc<NvmlLibrary>) -> Option<NvmlGpuSensor> {
+        let module = nvml.handle();
         Some(NvmlGpuSensor {
-            temperature: nvml.export("nvmlDeviceGetTemperature")?,
-            temperature_v: nvml.export("nvmlDeviceGetTemperatureV"),
-            threshold: nvml.export("nvmlDeviceGetTemperatureThreshold"),
+            temperature: export!(module, "nvmlDeviceGetTemperature", Temperature)?,
+            temperature_v: export!(module, "nvmlDeviceGetTemperatureV", TemperatureV),
+            threshold: export!(module, "nvmlDeviceGetTemperatureThreshold", Threshold),
             nvml: nvml.clone(),
             limit: Mutex::new(Limit::default()),
         })
@@ -389,17 +378,18 @@ pub struct NvmlGpuClocks {
 impl NvmlGpuClocks {
     /// The control, on a driver that has either set of calls; `device` names the GPU.
     pub fn try_open(nvml: &Arc<NvmlLibrary>, device: String) -> Option<NvmlGpuClocks> {
+        let module = nvml.handle();
         let clocks = NvmlGpuClocks {
             nvml: nvml.clone(),
             device,
-            get_offsets: nvml.export("nvmlDeviceGetClockOffsets"),
-            set_offsets: nvml.export("nvmlDeviceSetClockOffsets"),
-            get_core: nvml.export("nvmlDeviceGetGpcClkVfOffset"),
-            get_memory: nvml.export("nvmlDeviceGetMemClkVfOffset"),
-            core_range: nvml.export("nvmlDeviceGetGpcClkMinMaxVfOffset"),
-            memory_range: nvml.export("nvmlDeviceGetMemClkMinMaxVfOffset"),
-            set_core: nvml.export("nvmlDeviceSetGpcClkVfOffset"),
-            set_memory: nvml.export("nvmlDeviceSetMemClkVfOffset"),
+            get_offsets: export!(module, "nvmlDeviceGetClockOffsets", Offsets),
+            set_offsets: export!(module, "nvmlDeviceSetClockOffsets", Offsets),
+            get_core: export!(module, "nvmlDeviceGetGpcClkVfOffset", GetOffset),
+            get_memory: export!(module, "nvmlDeviceGetMemClkVfOffset", GetOffset),
+            core_range: export!(module, "nvmlDeviceGetGpcClkMinMaxVfOffset", Range),
+            memory_range: export!(module, "nvmlDeviceGetMemClkMinMaxVfOffset", Range),
+            set_core: export!(module, "nvmlDeviceSetGpcClkVfOffset", SetOffset),
+            set_memory: export!(module, "nvmlDeviceSetMemClkVfOffset", SetOffset),
             state: Mutex::new(ClockState::default()),
         };
         (clocks.get_offsets.is_some() || (clocks.get_core.is_some() && clocks.core_range.is_some())).then_some(clocks)
@@ -518,7 +508,14 @@ impl GpuClockControl for NvmlGpuClocks {
                 offset_mhz,
             );
             // SAFETY: a versioned struct of the size it states.
-            return unsafe { set(device, &mut info) } == SUCCESS;
+            let result = unsafe { set(device, &mut info) };
+            if result == SUCCESS {
+                return true;
+            }
+            if result != NOT_SUPPORTED {
+                return false;
+            }
+            self.lock().legacy = true;
         }
         let set = if clock == GpuClock::Core {
             self.set_core

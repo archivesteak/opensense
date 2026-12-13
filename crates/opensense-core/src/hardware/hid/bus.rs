@@ -52,7 +52,6 @@ pub struct HidDeviceInfo {
     pub input_length: i32,
     pub output_length: i32,
     pub feature_length: i32,
-    /// The values its feature reports carry.
     pub feature_values: Vec<HidValueField>,
 }
 
@@ -111,9 +110,7 @@ impl fmt::Display for HidDeviceInfo {
 /// Told the path of a HID interface that arrived or left.
 pub type HidChanged = Arc<dyn Fn(&str) + Send + Sync>;
 
-/// The machine's HID interfaces.
 pub trait HidBus: Send + Sync {
-    /// The HID interfaces present now.
     fn enumerate(&self) -> Vec<HidDeviceInfo>;
 
     /// Opens an interface for reports; None when it is gone or held exclusively.
@@ -221,7 +218,6 @@ struct Watcher {
     handler: Mutex<Option<HidChanged>>,
 }
 
-/// HID interfaces through Windows' HID class driver.
 pub struct WindowsHidBus {
     watcher: Arc<Watcher>,
     registration: Mutex<Option<HCMNOTIFICATION>>,
@@ -424,8 +420,7 @@ unsafe fn feature_values(preparsed: PHIDP_PREPARSED_DATA, count: u16) -> Vec<Hid
         unsafe {
             if cap.IsRange != 0 {
                 let range = cap.Anonymous.Range;
-                let mut usage = range.UsageMin;
-                while usage <= range.UsageMax && usage != 0 {
+                for usage in range.UsageMin..=range.UsageMax {
                     fields.push(HidValueField {
                         report_id: cap.ReportID,
                         usage_page: cap.UsagePage,
@@ -433,7 +428,6 @@ unsafe fn feature_values(preparsed: PHIDP_PREPARSED_DATA, count: u16) -> Vec<Hid
                         bit_size: cap.BitSize as i32,
                         report_count: 1,
                     });
-                    usage = usage.wrapping_add(1);
                 }
             } else {
                 fields.push(HidValueField {

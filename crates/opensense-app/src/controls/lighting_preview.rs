@@ -1,5 +1,5 @@
-//! The Lighting page's still previews: a light bar seen from the front and the lid with its lit logo, as they will look
-//! (C#'s `LightBarPreview`, `LogoPreview` and `LightingColors`). What they show comes from [`LightLook`].
+//! The Lighting page's still previews: a light bar seen from the front and the lid with its lit logo, as they will
+//! look. What they show comes from [`LightLook`].
 
 use opensense_contract::hardware::RgbColor;
 use opensense_contract::lighting::LightingEffect;

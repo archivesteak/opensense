@@ -1,4 +1,4 @@
-//! C#'s EcHidTests: the embedded controller's HID interface (docs/PROTOCOL.md) byte for byte, the device's retries, the
+//! The embedded controller's HID interface (docs/PROTOCOL.md) byte for byte, the device's retries, the
 //! modes, profiles and backlight timeout it brings to the probe and the control loop, Quick Access's rules, and a 2024
 //! Predator end to end over JSON-RPC.
 
@@ -26,8 +26,6 @@ use crate::simulated::{SimulatedMachine, SimulatedModel};
 use crate::support::{Harness, events, wait_for};
 
 const ALL_FIVE: [OperatingMode; 5] = [Eco, Quiet, Balanced, Performance, Turbo];
-
-// ---- EcHidProtocolTests: requests and answers, byte for byte.
 
 fn head(report: &[u8], length: usize) -> String {
     report[..length].iter().map(|b| format!("{b:02X}")).collect()
@@ -179,8 +177,6 @@ fn values_that_did_not_come_hold_nothing_back() {
     assert!(!mode_policy::weak_adapter(Some(4), None, None));
 }
 
-// ---- EcHidDeviceTests
-
 fn bus_with(ec: &Arc<FakeEcHid>) -> Arc<FakeHidBus> {
     let bus = FakeHidBus::new();
     bus.put(ec.clone());
@@ -279,7 +275,7 @@ fn modes_profiles_and_the_backlight_timeout_are_read_and_set() {
     assert_eq!(Some((70, 0)), hid.read_backlight_timeout());
 }
 
-// ---- EcHidControlTests: a 2024 Predator whose embedded controller takes the modes over HID, as Quick Access drives it.
+// A 2024 Predator whose embedded controller takes the modes over HID, as Quick Access drives it.
 
 struct Predator {
     ec: Arc<FakeEcHid>,
@@ -509,7 +505,7 @@ fn backlight_auto_off_goes_through_the_controller_and_keeps_the_brightness() {
     );
 }
 
-// ---- EcHidModePolicyTests: the rules the embedded controller's models follow (Acer Quick Access's).
+// The rules the embedded controller's models follow (Acer Quick Access's).
 
 #[test]
 fn short_power_allows_quiet_and_balanced() {
@@ -627,8 +623,6 @@ fn the_firmwares_offsets_add_to_the_users_while_followed() {
         clocks.offsets_for(false, Some(Turbo), Some(&firmware))
     );
 }
-
-// ---- EcHidIpcTests: a 2024 Predator with the embedded controller's HID interface, end to end over JSON-RPC.
 
 #[test]
 fn the_controllers_capabilities_cross_the_wire_and_its_mode_key_order_applies() {

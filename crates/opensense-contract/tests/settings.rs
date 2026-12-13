@@ -1,6 +1,5 @@
-//! C#'s SettingsTests and ReleasedSettingsTests: the settings files round trip, fall back to defaults, upgrade, survive
-//! corruption, and load from every released version without losing a value. (The released `user.json` files are the
-//! app's to test.)
+//! Settings files round-trip, fall back to defaults, upgrade, survive corruption, and load from every released version
+//! without losing a value. (The released `user.json` files are the app's to test.)
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -236,9 +235,9 @@ fn corrupt_file_is_kept_aside_and_defaults_are_used() {
     assert!(dir.0.join("settings.json.bad").is_file());
 }
 
-// ---- ReleasedSettingsTests: settings files written by released versions (`fixtures/settings/<version>`, written by that
-// version with every member changed from its default) load in this one without losing a value. A release that changes
-// the settings adds its own folder.
+// Settings files written by released versions (`fixtures/settings/<version>`, written by that version with every member
+// changed from its default) load in this one without losing a value. A release that changes the settings adds its own
+// folder.
 
 /// Where today's settings keep what a release kept elsewhere: (release, path then, path now).
 const MOVED: [(&str, &str, &str); 1] = [

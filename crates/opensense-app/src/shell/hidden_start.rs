@@ -36,6 +36,11 @@ pub fn cancel() {
     end();
 }
 
+/// A hidden start is still waiting to hide the window after creation.
+pub(super) fn is_active() -> bool {
+    HOOK.with(Cell::get).is_some()
+}
+
 /// The main window exists; one already shown is hidden now.
 pub(super) fn window_created(hwnd: HWND) {
     if HOOK.with(Cell::get).is_some() && unsafe { IsWindowVisible(hwnd) }.as_bool() {
@@ -44,13 +49,14 @@ pub(super) fn window_created(hwnd: HWND) {
 }
 
 /// The main window is being shown: hidden again (after Windows has finished showing it) if the start is hidden.
+/// Returns `true` when hiding was scheduled (so callers can skip reporting the window as visible).
 pub(super) fn hide_on_show(hwnd: HWND) -> bool {
     if HOOK.with(Cell::get).is_none() || WINDOW.with(Cell::get) != Some(hwnd) {
         return false;
     }
     let raw = hwnd.0 as isize;
     crate::ui_thread::post(move || hide(HWND(raw as *mut _)));
-    false
+    true
 }
 
 fn hide(hwnd: HWND) {

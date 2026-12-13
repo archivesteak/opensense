@@ -23,7 +23,7 @@ use crate::error::{Error, Result};
 const LIGHTING_SETTLE: Duration = Duration::from_millis(30);
 
 /// A failed firmware call is no answer; anything else (access denied above all, which means the whole engine needs
-/// elevation) goes on up (C#'s `catch (AcerWmiException) when not access denied`).
+/// elevation) goes on up.
 pub fn soft<T>(result: Result<T>) -> Result<Option<T>> {
     match result {
         Ok(value) => Ok(Some(value)),
@@ -57,15 +57,11 @@ impl AcerDevice {
         self.transport.is_class_available(GAMING_CLASS)
     }
 
-    // --- sensors ---------------------------------------------------------------------------
-
     pub fn read_sensor(&self, id: SensorId) -> Result<Option<i32>> {
         Ok(self
             .get(GAMING_CLASS, "GetGamingSysInfo", sensor_read_input(id))?
             .map(sensor_value))
     }
-
-    // --- fans ------------------------------------------------------------------------------
 
     pub fn set_fan_behavior(&self, settings: &[(FanChannel, FanBehavior)]) -> Result<bool> {
         if settings.is_empty() {
@@ -96,8 +92,6 @@ impl AcerDevice {
             .filter(|&b| b <= 100))
     }
 
-    // --- fan table -------------------------------------------------------------------------
-
     /// The raw `GetGamingFanTable` answer, or None when the firmware lacks it. Most BIOSes declare it without an input;
     /// the PH717-71's and PH517-61's declare one (which their SMM code ignores), and a call without it failed on a
     /// PH717-71 whose SMM getter can't fail.
@@ -121,8 +115,6 @@ impl AcerDevice {
         self.set(GAMING_CLASS, "SetGamingFanTable", fan_table_input(table))
     }
 
-    // --- CoolBoost -------------------------------------------------------------------------
-
     pub fn get_cool_boost(&self) -> Result<Option<bool>> {
         Ok(self
             .get(ACTION_CLASS, "GetFunction", COOL_BOOST_GET_INPUT)?
@@ -132,8 +124,6 @@ impl AcerDevice {
     pub fn set_cool_boost(&self, on: bool) -> Result<bool> {
         self.set(ACTION_CLASS, "SetFunction", cool_boost_set_input(on))
     }
-
-    // --- Dust Defender ---------------------------------------------------------------------
 
     /// Whether a cleaning run is going; None when the firmware doesn't answer.
     pub fn get_dust_defender_running(&self) -> Result<Option<bool>> {
@@ -151,8 +141,6 @@ impl AcerDevice {
             },
         )
     }
-
-    // --- battery and USB charging ----------------------------------------------------------
 
     pub fn get_battery_health(&self) -> Result<Option<BatteryHealthStatus>> {
         Ok(self
@@ -193,8 +181,6 @@ impl AcerDevice {
         }
         self.set(ACTION_CLASS, "SetFunction", usb_charging_input(on, floor))
     }
-
-    // --- operating mode / GPU mode ---------------------------------------------------------
 
     /// None without asking where the reviewed BIOS has no WMI operating modes.
     pub fn get_operating_mode(&self) -> Result<Option<OperatingMode>> {
@@ -238,7 +224,7 @@ impl AcerDevice {
         Ok(())
     }
 
-    /// The mode where it is `APGeAction` function 7's (`DeviceCapabilities.ActionOperatingModes`).
+    /// The mode where it is `APGeAction` function 7's.
     pub fn get_action_operating_mode(&self) -> Result<Option<OperatingMode>> {
         Ok(self
             .get(ACTION_CLASS, "GetFunction", ACTION_MODE_QUERY)?
@@ -319,8 +305,6 @@ impl AcerDevice {
     pub fn set_misc(&self, setting: MiscSetting, value: u8) -> Result<bool> {
         self.set(GAMING_CLASS, "SetGamingMiscSetting", misc_set_input(setting, value))
     }
-
-    // --- keyboard lighting -----------------------------------------------------------------
 
     /// `payload`: the 16-byte record ([`keyboard_protocol::backlight_payload`]).
     pub fn set_keyboard_backlight(&self, payload: &[u8]) -> Result<bool> {
@@ -418,7 +402,7 @@ impl AcerDevice {
             .map(|o| keyboard_protocol::zone_enable_value(o, zones)))
     }
 
-    /// `length`: what the firmware takes (`AcerSmbios.LedArrayLength`): 8 is the plain integer.
+    /// `length`: the LED array length from SMBIOS (`8` is the plain integer).
     pub fn set_zones_enabled(&self, zones_on: &[bool], length: i32) -> Result<bool> {
         let input = keyboard_protocol::zone_enable_input(zones_on);
         let ok = if length > 8 {
@@ -433,8 +417,6 @@ impl AcerDevice {
         std::thread::sleep(LIGHTING_SETTLE);
         Ok(ok)
     }
-
-    // --- light bars and logo ---------------------------------------------------------------
 
     /// The light bars `GetGamingLED(0x10)` reports, or None when it answers no layout: firmware without light bars
     /// declares the output as an integer (AN515-57: status 2). `wide`: gaming interface 2.91 on, two bytes per bar.
@@ -504,13 +486,6 @@ impl AcerDevice {
         Ok(ok)
     }
 
-    /// The lid logo is there: `GetGamingLEDBehavior(1)` answers with status 0 (AN515-57: 1).
-    pub fn has_logo(&self) -> Result<bool> {
-        Ok(self
-            .raw(GAMING_CLASS, "GetGamingLEDBehavior", logo_protocol::GROUP)?
-            .is_some_and(is_ok))
-    }
-
     /// The logo's colour, brightness and speed, then its behaviour, in that order as Acer's software sends them.
     pub fn set_logo(&self, behavior: LogoBehavior, color: RgbColor, brightness: i32, speed: i32) -> Result<bool> {
         let mut ok = self.set(
@@ -527,8 +502,6 @@ impl AcerDevice {
         std::thread::sleep(LIGHTING_SETTLE);
         Ok(ok)
     }
-
-    // --- keyboard / display settings ------------------------------------------------------
 
     /// (brightness %, auto-off seconds) or None.
     pub fn get_backlight_timeout_hotkey(&self, hotkey: u8) -> Result<Option<(i32, i32)>> {
@@ -603,8 +576,6 @@ impl AcerDevice {
         )
     }
 
-    // --- BIOS settings ---------------------------------------------------------------------
-
     /// The BIOS offers its settings to Windows (the classes exist; whether it lists any is
     /// [`AcerDevice::get_bios_settings`]'s to tell).
     pub fn has_bios_settings(&self) -> Result<bool> {
@@ -651,8 +622,6 @@ impl AcerDevice {
             None => BiosChangeResult::Failed,
         })
     }
-
-    // --- raw access (diagnostics) ----------------------------------------------------------
 
     /// Raw output of a call, or None if the call failed. Status is not checked.
     pub fn raw(&self, class: &str, method: &str, input: u64) -> Result<Option<u64>> {

@@ -1,6 +1,6 @@
-//! C#'s NitroV16LightingTests: the Nitro V 16 BIOSes' keyboard lighting (docs/PROTOCOL.md "Nitro V 16 BIOSes"): which
-//! route each one's keyboard takes, writes that keep what the firmware holds, read-back, USB keyboard settings, and
-//! optional HID parts that fail.
+//! The Nitro V 16 BIOSes' keyboard lighting (docs/PROTOCOL.md "Nitro V 16 BIOSes"): which route each one's keyboard
+//! takes, writes that keep what the firmware holds, read-back, USB keyboard settings, and optional HID parts that
+//! fail.
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -38,7 +38,6 @@ fn rgb() -> KeyboardCapabilities {
     }
 }
 
-/// What [`LightingFirmware`] holds beyond the fake firmware's own.
 struct Lighting {
     /// The keyboard's backlight record.
     record: Vec<u8>,
@@ -155,10 +154,6 @@ impl WmiTransport for LightingFirmware {
 
     fn read_strings(&self, class: &str, property: &str) -> Result<Vec<String>> {
         self.base.read_strings(class, property)
-    }
-
-    fn has_array_input(&self, class: &str, method: &str) -> Result<bool> {
-        self.base.has_array_input(class, method)
     }
 }
 
@@ -448,7 +443,7 @@ fn malformed_saved_colour_does_not_throw() {
     }
 }
 
-// ---- HID parts that answer only some of their settings, or fail.
+// HID parts that answer only some of their settings, or fail.
 
 /// A HID interface that leaves some of a USB keyboard's reads unanswered, or panics on every read (a fault in an
 /// optional part), and counts the handles opened on it that are still open.
@@ -517,7 +512,6 @@ impl Drop for SelectiveHandle {
     }
 }
 
-/// A bus with one [`SelectiveHid`].
 struct SelectiveBus(Arc<SelectiveHid>);
 
 impl HidBus for SelectiveBus {

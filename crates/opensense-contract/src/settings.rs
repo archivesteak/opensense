@@ -218,9 +218,8 @@ pub struct SavedPowerScheme {
     pub values: Vec<SavedPowerValue>,
 }
 
-/// JSON as the settings files hold it (C#'s `SettingsJson.Options`): indented by two spaces with Windows line endings,
-/// enums by name, null members left out (a missing member reads as its default, which is what null means for every
-/// optional setting).
+/// JSON as the settings files hold it: indented by two spaces with Windows line endings, enums by name, null members
+/// left out (a missing member reads as its default, which is what null means for every optional setting).
 pub mod disk_json {
     use super::*;
 
@@ -293,20 +292,25 @@ impl<T: Serialize + DeserializeOwned + Default> SettingsStore<T> {
 
     /// Writes the settings next to the file and moves them over it, so a failure never leaves half a file.
     pub fn save(&self, settings: &T) -> io::Result<()> {
-        if let Some(directory) = self.path.parent() {
+        if let Some(directory) = self.path.parent()
+            && !directory.as_os_str().is_empty()
+        {
             std::fs::create_dir_all(directory)?;
         }
         let text = disk_json::to_string(settings).map_err(io::Error::other)?;
         let mut temp = self.path.clone().into_os_string();
         temp.push(".tmp");
-        std::fs::write(&temp, text)?;
+        let mut file = std::fs::File::create(&temp)?;
+        io::Write::write_all(&mut file, text.as_bytes())?;
+        file.sync_all()?;
+        drop(file);
         std::fs::rename(&temp, &self.path)
     }
 
     fn try_backup(&self) {
         let mut bad = self.path.clone().into_os_string();
         bad.push(".bad");
-        let _ = std::fs::copy(&self.path, bad); // best effort
+        let _ = std::fs::copy(&self.path, bad);
     }
 }
 

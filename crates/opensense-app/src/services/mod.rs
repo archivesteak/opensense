@@ -1,4 +1,4 @@
-//! The app's services: the notification area, the NitroSense key and shortcut, toasts, updates, autostart.
+//! The app's services: the notification area, the NitroSense key and shortcut, toasts, autostart.
 
 pub mod autostart;
 pub mod message_window;

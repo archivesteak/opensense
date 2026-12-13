@@ -1,5 +1,5 @@
-//! The main window (C#'s MainWindow.xaml): the title bar, the navigation, the update banner and notices above the
-//! page, and the startup and problem screens.
+//! The main window: the title bar, the navigation, the update banner and notices above the page, and the startup and
+//! problem screens.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -16,7 +16,7 @@ use crate::pages::transition::PageAnimator;
 use crate::session::SessionState;
 use crate::theme::{self, Theme};
 
-/// The window's size at 100 % scale, as the C# app placed it.
+/// The window's default size at 100 % scale.
 const WIDTH: f64 = 1220.0;
 const HEIGHT: f64 = 860.0;
 const MIN_WIDTH: f64 = 900.0;
@@ -25,7 +25,7 @@ pub const PANE_WIDTH: f64 = 220.0;
 /// The navigation pane's width while it is closed (NavigationView's compact pane).
 pub const COMPACT_PANE_WIDTH: f64 = 48.0;
 
-/// The Fans item's icon (a fan in a ring), as the C# app drew it.
+/// The Fans item's icon (a fan in a ring).
 const FAN_ICON: &str = "M15.5,8 A7.5,7.5 0 1 1 0.5,8 A7.5,7.5 0 1 1 15.5,8 Z M14.5,8 A6.5,6.5 0 1 1 1.5,8 A6.5,6.5 0 1 1 14.5,8 Z M9.75,8 A1.75,1.75 0 1 1 6.25,8 A1.75,1.75 0 1 1 9.75,8 Z M8.71,5.42 L8.71,5.48 L8.88,5.3 L9.13,5.13 L9.46,4.99 L9.85,4.89 L10.31,4.86 L10.82,4.91 L11.37,5.05 L11.93,5.3 L12.5,5.67 A0.58,0.58 0 0 0 13.22,4.76 L12.52,4.27 L11.8,3.91 L11.07,3.69 L10.36,3.59 L9.69,3.6 L9.08,3.72 L8.52,3.92 L8.04,4.2 L7.64,4.56 L7.29,5.18 A0.72,0.72 0 0 0 8.71,5.42 Z M10.67,7.88 L10.62,7.9 L10.84,8 L11.08,8.19 L11.31,8.45 L11.53,8.8 L11.7,9.23 L11.81,9.73 L11.84,10.29 L11.78,10.91 L11.61,11.55 A0.58,0.58 0 0 0 12.69,11.96 L12.95,11.15 L13.06,10.35 L13.05,9.59 L12.92,8.88 L12.71,8.25 L12.41,7.7 L12.04,7.24 L11.63,6.87 L11.17,6.59 L10.47,6.45 A0.72,0.72 0 0 0 10.67,7.88 Z M8.94,10.5 L8.91,10.46 L8.88,10.7 L8.77,10.98 L8.59,11.29 L8.33,11.6 L7.97,11.9 L7.53,12.16 L7.01,12.36 L6.4,12.49 L5.73,12.53 A0.58,0.58 0 0 0 5.68,13.69 L6.54,13.68 L7.33,13.54 L8.05,13.29 L8.68,12.96 L9.21,12.55 L9.65,12.1 L9.98,11.61 L10.2,11.1 L10.32,10.58 L10.23,9.87 A0.72,0.72 0 0 0 8.94,10.5 Z M5.91,9.67 L5.94,9.62 L5.71,9.67 L5.4,9.66 L5.05,9.58 L4.67,9.42 L4.28,9.18 L3.9,8.84 L3.54,8.41 L3.23,7.87 L2.99,7.24 A0.58,0.58 0 0 0 1.87,7.55 L2.15,8.36 L2.53,9.08 L2.98,9.68 L3.5,10.18 L4.05,10.56 L4.61,10.83 L5.18,10.99 L5.73,11.05 L6.27,11 L6.91,10.7 A0.72,0.72 0 0 0 5.91,9.67 Z M5.77,6.53 L5.82,6.54 L5.71,6.33 L5.62,6.04 L5.59,5.69 L5.62,5.28 L5.73,4.83 L5.93,4.36 L6.24,3.89 L6.65,3.43 L7.17,3 A0.58,0.58 0 0 0 6.53,2.04 L5.85,2.55 L5.29,3.13 L4.85,3.75 L4.54,4.39 L4.34,5.03 L4.26,5.65 L4.28,6.24 L4.4,6.79 L4.61,7.28 L5.1,7.8 A0.72,0.72 0 0 0 5.77,6.53 Z";
 
 pub const LOGO: &[u8] = include_bytes!("../../assets/OpenSense.png");
@@ -118,7 +118,7 @@ impl Component for MainWindow {
         let title_bar = TitleBar::new()
             .is_pane_toggle_button_visible(true)
             .icon(Icon::image_data(EncodedImage::from_static(LOGO)))
-            // The title in the navigation items' 14 px, as the C# app restyled WinUI's 12 px caption.
+            // 14 px to match the navigation items (WinUI's default title bar text is a 12 px caption).
             .content(
                 TextBlock::new()
                     .text("OpenSense")
@@ -202,9 +202,8 @@ fn navigation(model: &Model, theme: Theme, animator: &PageAnimator, cx: &mut Vie
 /// The update banner and the notices, above the page.
 fn banners(model: &Model, theme: Theme, cx: &mut ViewContext<MainWindow>) -> View {
     let mut children: Vec<KeyedView> = Vec::new();
-    // In the C# app the update banner and the page-failure bar (never shown here) kept their 8 px bottom margins while
-    // closed, so the page sits 16 px lower than the margin alone puts it; and it began half a pixel higher than this
-    // layout puts it (measured at 115 %).
+    // Reserve the collapsed update and page-error bars' 8 px bottom margins so the page sits at the expected height
+    // (adjusted by -0.5 px, measured at 115 % scale).
     let mut top = 8.0 + 8.0 - 0.5;
     if let Some(banner) = crate::pages::update_banner(model, theme, cx) {
         children.push(KeyedView::new("update", banner));
@@ -315,7 +314,7 @@ fn problem_screen(model: &Model, theme: Theme, cx: &mut ViewContext<MainWindow>)
         .into()
 }
 
-/// 1220 × 860 at the primary display's scale, no larger than its work area, centred on it (the C# app's PlaceWindow).
+/// 1220 × 860 at the primary display's scale, no larger than its work area, centred on it.
 fn initial_placement() -> Option<WindowPlacement> {
     unsafe {
         let monitor = MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY);

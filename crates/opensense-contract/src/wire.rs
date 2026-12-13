@@ -183,16 +183,67 @@ impl From<std::time::SystemTime> for DateTime {
     }
 }
 
+fn write_fraction(f: &mut fmt::Formatter<'_>, mut ticks: u32) -> fmt::Result {
+    if ticks == 0 {
+        return Ok(());
+    }
+    let mut digits = [b'0'; 7];
+    for slot in digits.iter_mut().rev() {
+        *slot = b'0' + (ticks % 10) as u8;
+        ticks /= 10;
+    }
+    let len = digits.iter().rposition(|&b| b != b'0').map_or(0, |last| last + 1);
+    let text = std::str::from_utf8(&digits[..len]).expect("ASCII digits");
+    write!(f, ".{text}")
+}
+
+fn parse_offset_seconds(offset: &str) -> Option<i32> {
+    if !offset.is_ascii() || offset.len() < 2 {
+        return None;
+    }
+    let (sign, rest) = offset.split_at(1);
+    let sign = match sign {
+        "+" => 1,
+        "-" => -1,
+        _ => return None,
+    };
+    let (hours, minutes, seconds) = if rest.contains(':') {
+        let mut parts = rest.split(':');
+        let h: i32 = parts.next()?.parse().ok()?;
+        let m: i32 = parts.next()?.parse().ok()?;
+        let s: i32 = match parts.next() {
+            Some(s) => s.parse().ok()?,
+            None => 0,
+        };
+        if parts.next().is_some() {
+            return None;
+        }
+        (h, m, s)
+    } else {
+        match rest.len() {
+            2 => (rest.parse().ok()?, 0, 0),
+            4 => (rest[..2].parse().ok()?, rest[2..4].parse().ok()?, 0),
+            6 => (
+                rest[..2].parse().ok()?,
+                rest[2..4].parse().ok()?,
+                rest[4..6].parse().ok()?,
+            ),
+            _ => return None,
+        }
+    };
+    if !(0..=23).contains(&hours) || !(0..=59).contains(&minutes) || !(0..=59).contains(&seconds) {
+        return None;
+    }
+    Some(sign * (hours * 3600 + minutes * 60 + seconds))
+}
+
 impl fmt::Display for DateTime {
     /// `2026-12-09T10:33:40.4776119Z`: .NET's round-trip format, with trailing zeros of the fraction left out.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let (seconds, ticks) = self.parts();
         let whole = jiff::Timestamp::from_second(seconds).map_err(|_| fmt::Error)?;
         write!(f, "{}", whole.strftime("%Y-%m-%dT%H:%M:%S"))?;
-        if ticks > 0 {
-            let fraction = format!("{ticks:07}");
-            write!(f, ".{}", fraction.trim_end_matches('0'))?;
-        }
+        write_fraction(f, ticks)?;
         f.write_str("Z")
     }
 }
@@ -264,10 +315,7 @@ impl fmt::Display for DateTimeOffset {
         // The civil time at the offset, written as if it were UTC.
         let local = jiff::Timestamp::from_second(seconds + i64::from(self.offset_seconds)).map_err(|_| fmt::Error)?;
         write!(f, "{}", local.strftime("%Y-%m-%dT%H:%M:%S"))?;
-        if ticks > 0 {
-            let fraction = format!("{ticks:07}");
-            write!(f, ".{}", fraction.trim_end_matches('0'))?;
-        }
+        write_fraction(f, ticks)?;
         let sign = if self.offset_seconds < 0 { '-' } else { '+' };
         let minutes = self.offset_seconds.unsigned_abs() / 60;
         write!(f, "{sign}{:02}:{:02}", minutes / 60, minutes % 60)
@@ -284,14 +332,9 @@ impl FromStr for DateTimeOffset {
             let offset_seconds = if s.ends_with(['Z', 'z']) {
                 0
             } else {
-                // The offset is the text's last `±hh:mm`.
+                // The offset is the text's last `±hh`, `±hhmm`, `±hh:mm`, `±hhmmss`, or `±hh:mm:ss`.
                 let at = s.rfind(['+', '-']).ok_or_else(invalid)?;
-                let (sign, rest) = s[at..].split_at(1);
-                let (hours, minutes) = rest.split_once(':').unwrap_or((rest, "0"));
-                let hours: i32 = hours.parse().map_err(|_| invalid())?;
-                let minutes: i32 = minutes.parse().map_err(|_| invalid())?;
-                let seconds = hours * 3600 + minutes * 60;
-                if sign == "-" { -seconds } else { seconds }
+                parse_offset_seconds(&s[at..]).ok_or_else(invalid)?
             };
             return Ok(Self {
                 instant: DateTime(ts),
@@ -446,6 +489,24 @@ mod tests {
         }
         let offset: DateTime = "2026-09-26T12:00:00+03:00".parse().unwrap();
         assert_eq!(offset.to_string(), "2026-09-26T09:00:00Z");
+    }
+
+    #[test]
+    fn date_time_offset_parses_compact_and_seconds_offsets() {
+        let compact: DateTimeOffset = "2026-12-08T18:11:52.0470677+0300".parse().unwrap();
+        assert_eq!(compact.offset_seconds, 3 * 3600);
+        assert_eq!(compact.to_string(), "2026-12-08T18:11:52.0470677+03:00");
+
+        let negative_compact: DateTimeOffset = "2026-12-08T09:41:52-0530".parse().unwrap();
+        assert_eq!(negative_compact.offset_seconds, -(5 * 3600 + 30 * 60));
+        assert_eq!(negative_compact.to_string(), "2026-12-08T09:41:52-05:30");
+
+        let with_seconds: DateTimeOffset = "2026-12-08T18:11:52+03:00:00".parse().unwrap();
+        assert_eq!(with_seconds.offset_seconds, 3 * 3600);
+        assert_eq!(with_seconds.to_string(), "2026-12-08T18:11:52+03:00");
+
+        let with_nonzero_seconds: DateTimeOffset = "2026-12-08T18:11:52+03:15:30".parse().unwrap();
+        assert_eq!(with_nonzero_seconds.offset_seconds, 3 * 3600 + 15 * 60 + 30);
     }
 
     #[test]

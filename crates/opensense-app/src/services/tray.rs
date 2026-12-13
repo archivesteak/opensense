@@ -1,7 +1,6 @@
-//! The notification-area icon: Shell_NotifyIcon on a hidden window of our own, identified as H.NotifyIcon identified
-//! the C# app's (a GUID hashed from the exe's path, so Windows keeps the user's "show on the taskbar" choice), and a
-//! XAML menu in a window of its own, as H.NotifyIcon's SecondWindow mode showed it: radio items for the fan and
-//! operating modes, which windows-reactor's notification icon menus can't show.
+//! The notification-area icon: Shell_NotifyIcon on a hidden window of our own, using the same path-hashed GUID scheme
+//! as H.NotifyIcon (so Windows keeps the user's "show on the taskbar" choice), and a XAML menu in a window of its own
+//! for radio items for the fan and operating modes, which windows-reactor's notification icon menus can't show.
 
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -28,7 +27,6 @@ use crate::winui::bindings::{
 };
 use crate::winui::{load_xaml, routed_handler};
 
-/// The callback message H.NotifyIcon registered the icon with.
 const CALLBACK_MESSAGE: u32 = WM_USER;
 const HOST_SIZE: i32 = 2;
 /// NIN_SELECT | NINF_KEY: Enter or Space on the focused icon.
@@ -56,9 +54,8 @@ pub struct TrayOptions {
     pub icon_path: std::path::PathBuf,
     pub tooltip: String,
     pub right_to_left: bool,
-    /// The menu's items, built when it opens (the C# app refreshed them on Opening).
+    /// The menu's items, built when it opens.
     pub menu: Box<dyn Fn() -> Vec<MenuEntry>>,
-    /// The theme the menu follows: the app's.
     pub theme: Box<dyn Fn() -> ElementTheme>,
     pub on_activate: Box<dyn Fn()>,
 }

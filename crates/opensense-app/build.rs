@@ -1,5 +1,5 @@
-//! Stages the Windows App Runtime beside the exe (self-contained, as the C# app shipped it), embeds the manifest, icon
-//! and version, copies the assets toasts and the tray need as files, and compiles the translations into the exe.
+//! Stages the Windows App Runtime beside the exe (self-contained), embeds the manifest, icon and version, copies the
+//! assets toasts and the tray need as files, and compiles the translations into the exe.
 
 use std::env;
 use std::fmt::Write as _;
@@ -47,7 +47,7 @@ fn version_resource(crate_dir: &Path, out_dir: &Path) {
     println!("cargo:rerun-if-changed=assets/OpenSense.ico");
 }
 
-/// The tray icon and the toast registration take files: `Assets\` beside the exe, as in the C# app's layout.
+/// The tray icon and the toast registration take files: `Assets\` beside the exe.
 fn copy_assets(crate_dir: &Path, out_dir: &Path) {
     // OUT_DIR is <profile>\build\<crate>-<hash>\out or <profile>\build\<crate>\<hash>\out (as windows-reactor-setup
     // finds the profile directory it stages the runtime in).
@@ -67,9 +67,9 @@ fn copy_assets(crate_dir: &Path, out_dir: &Path) {
 }
 
 /// `AppNotificationManager::Register` fails with "module not found" without Microsoft.WindowsAppRuntime.Insights.
-/// Resource.dll beside the exe, and the runtime's file list leaves it out (WindowsAppSDK#6071; the C# app copied it out
-/// of the SDK's framework package too). It is in the runtime package windows-reactor-setup has just unpacked into its
-/// cache (`%LOCALAPPDATA%\windows-reactor-setup\temp\v1\Microsoft.WindowsAppSDK.Runtime-<version>\.msix_extract-<arch>`).
+/// Resource.dll beside the exe, and the runtime's file list leaves it out (WindowsAppSDK#6071). It is in the runtime
+/// package windows-reactor-setup has just unpacked into its cache
+/// (`%LOCALAPPDATA%\windows-reactor-setup\temp\v1\Microsoft.WindowsAppSDK.Runtime-<version>\.msix_extract-<arch>`).
 fn copy_insights_resource(profile_dir: &Path) {
     const NAME: &str = "Microsoft.WindowsAppRuntime.Insights.Resource.dll";
     let arch = match env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
@@ -101,8 +101,8 @@ fn copy_insights_resource(profile_dir: &Path) {
     fs::copy(&source, profile_dir.join(NAME)).unwrap();
 }
 
-/// Every `Strings\<tag>\Resources.resw` becomes a sorted (key, text) table in `strings.rs`, keyed as the C# app's
-/// ResourceLoader read them (`Nav_Dashboard.Content` → `Nav_Dashboard/Content`).
+/// Every `Strings\<tag>\Resources.resw` becomes a sorted (key, text) table in `strings.rs`, keyed as `ResourceLoader`
+/// reads them (`Nav_Dashboard.Content` → `Nav_Dashboard/Content`).
 fn compile_strings(crate_dir: &Path, out_dir: &Path) {
     let strings = crate_dir.join("Strings");
     println!("cargo:rerun-if-changed=Strings");
@@ -174,6 +174,6 @@ fn unescape(text: &str) -> String {
         rest = &rest[semi + 1..];
     }
     result.push_str(rest);
-    // XML normalizes line breaks to \n; the C# app's strings carried \r\n from the file, which WinUI renders the same.
+    // XML normalizes line breaks to \n; raw .resw slices keep \r\n from disk, which WinUI renders the same.
     result.replace("\r\n", "\n")
 }

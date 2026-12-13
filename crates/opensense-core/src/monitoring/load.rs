@@ -50,34 +50,45 @@ impl PdhQuery {
         (result == 0 && is_valid(value.CStatus)).then_some(unsafe { value.Anonymous.doubleValue })
     }
 
-    /// All instances of a wildcard counter, e.g. `\GPU Engine(*)\Utilization Percentage`.
-    fn values(counter: PDH_HCOUNTER) -> Vec<(String, f64)> {
-        let mut result = Vec::new();
-        let (mut size, mut count) = (0u32, 0u32);
-        // SAFETY: the size query, then a buffer of that size; the items point into the buffer.
+    /// Reads all instances of a wildcard counter into `scratch` (reusing the buffer across ticks) and calls `visit`
+    /// with each valid item's wide instance name and formatted double value.
+    fn visit_values(counter: PDH_HCOUNTER, scratch: &mut Vec<u64>, mut visit: impl FnMut(&[u16], f64)) {
+        // SAFETY: `scratch` provides 8-byte-aligned storage for PDH_FMT_COUNTERVALUE_ITEM_W items and their trailing
+        // wide names; we retry up to 4 times if PDH grows the required buffer size.
         unsafe {
-            if PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, &mut size, &mut count, None) != PDH_MORE_DATA
-                || size == 0
-            {
-                return result;
-            }
-            // u64 elements keep the items aligned.
-            let mut buffer = vec![0u64; (size as usize).div_ceil(8)];
-            let items = buffer.as_mut_ptr().cast::<PDH_FMT_COUNTERVALUE_ITEM_W>();
-            if PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, &mut size, &mut count, Some(items)) != 0 {
-                return result;
-            }
-            for i in 0..count as usize {
-                let item = &*items.add(i);
-                if is_valid(item.FmtValue.CStatus) {
-                    result.push((
-                        item.szName.to_string().unwrap_or_default(),
-                        item.FmtValue.Anonymous.doubleValue,
-                    ));
+            let mut size = (scratch.len() * size_of::<u64>()).min(u32::MAX as usize) as u32;
+            let mut count = 0u32;
+            for _ in 0..4 {
+                let items = if size == 0 {
+                    None
+                } else {
+                    Some(scratch.as_mut_ptr().cast::<PDH_FMT_COUNTERVALUE_ITEM_W>())
+                };
+                let status = PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, &mut size, &mut count, items);
+                if status == 0 {
+                    let max_items = (scratch.len() * size_of::<u64>()) / size_of::<PDH_FMT_COUNTERVALUE_ITEM_W>();
+                    if items.is_none() || (count as usize) > max_items {
+                        return;
+                    }
+                    let items = scratch.as_ptr().cast::<PDH_FMT_COUNTERVALUE_ITEM_W>();
+                    for i in 0..count as usize {
+                        let item = &*items.add(i);
+                        if is_valid(item.FmtValue.CStatus) && !item.szName.is_null() {
+                            visit(item.szName.as_wide(), item.FmtValue.Anonymous.doubleValue);
+                        }
+                    }
+                    return;
                 }
+                if status != PDH_MORE_DATA || size == 0 {
+                    return;
+                }
+                let words = (size as usize).div_ceil(size_of::<u64>());
+                if scratch.len() < words {
+                    scratch.resize(words, 0);
+                }
+                size = (scratch.len() * size_of::<u64>()).min(u32::MAX as usize) as u32;
             }
         }
-        result
     }
 }
 
@@ -93,17 +104,39 @@ fn is_valid(status: u32) -> bool {
     status <= 1
 }
 
-/// The `luid_0x00000000_0x0000D1A2` part of a "GPU Engine" instance name.
+fn ascii_lower_u16(c: u16) -> u16 {
+    if (b'A' as u16..=b'Z' as u16).contains(&c) {
+        c + 32
+    } else {
+        c
+    }
+}
+
+fn contains_ascii_ignore_case_u16(haystack: &[u16], needle_lower: &[u16]) -> bool {
+    if needle_lower.is_empty() || haystack.len() < needle_lower.len() {
+        return false;
+    }
+    haystack
+        .windows(needle_lower.len())
+        .any(|w| w.iter().zip(needle_lower).all(|(&a, &b)| ascii_lower_u16(a) == b))
+}
+
+/// The `luid_0x00000000_0x0000D1A2` part of a "GPU Engine" instance name (ASCII case-insensitive).
 fn luid(instance: &str) -> Option<&str> {
     let bytes = instance.as_bytes();
-    let mut from = 0;
-    while let Some(at) = instance[from..].find("luid_0x").map(|i| i + from) {
-        let candidate = bytes.get(at..at + 26)?;
+    if bytes.len() < 26 {
+        return None;
+    }
+    for at in 0..=bytes.len() - 26 {
+        let candidate = &bytes[at..at + 26];
         let hex = |range: std::ops::Range<usize>| candidate[range].iter().all(u8::is_ascii_hexdigit);
-        if hex(7..15) && &candidate[15..18] == b"_0x" && hex(18..26) {
-            return Some(&instance[at..at + 26]);
+        if candidate[..7].eq_ignore_ascii_case(b"luid_0x")
+            && hex(7..15)
+            && candidate[15..18].eq_ignore_ascii_case(b"_0x")
+            && hex(18..26)
+        {
+            return instance.get(at..at + 26);
         }
-        from = at + 1;
     }
     None
 }
@@ -112,6 +145,7 @@ struct Counters {
     query: PdhQuery,
     cpu: Option<PDH_HCOUNTER>,
     gpu_3d: Option<PDH_HCOUNTER>,
+    scratch: Vec<u64>,
 }
 
 // SAFETY: see PdhQuery; the counters belong to the query.
@@ -120,6 +154,8 @@ unsafe impl Send for Counters {}
 pub struct PdhLoadMonitor {
     counters: Mutex<Counters>,
     discrete: Option<GpuAdapter>,
+    /// Precomputed ASCII-lowercased UTF-16 LUID pattern for zero-allocation matching on every tick.
+    discrete_luid_utf16: Option<Vec<u16>>,
     cpu_name: Option<String>,
 }
 
@@ -131,6 +167,9 @@ impl PdhLoadMonitor {
             .or_else(|| query.add(r"\Processor(_Total)\% Processor Time"));
         let gpu_3d = query.add(r"\GPU Engine(*engtype_3D)\Utilization Percentage");
         let discrete = adapters::find_discrete(&adapters::enumerate()).cloned();
+        let discrete_luid_utf16 = discrete
+            .as_ref()
+            .map(|gpu| gpu.counter_luid().encode_utf16().map(ascii_lower_u16).collect());
         let cpu_name = LOCAL_MACHINE
             .open(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0")
             .and_then(|key| key.get_string("ProcessorNameString"))
@@ -138,27 +177,40 @@ impl PdhLoadMonitor {
             .map(|name| name.trim().to_owned());
         query.collect(); // rate counters need a baseline sample
         Some(PdhLoadMonitor {
-            counters: Mutex::new(Counters { query, cpu, gpu_3d }),
+            counters: Mutex::new(Counters {
+                query,
+                cpu,
+                gpu_3d,
+                scratch: Vec::new(),
+            }),
             discrete,
+            discrete_luid_utf16,
             cpu_name,
         })
     }
 
-    fn sample_gpu(&self, counter: Option<PDH_HCOUNTER>) -> Option<f64> {
+    fn sample_gpu(&self, counter: Option<PDH_HCOUNTER>, scratch: &mut Vec<u64>) -> Option<f64> {
         let counter = counter?;
-        let mut per_adapter: HashMap<String, f64> = HashMap::new();
-        for (instance, value) in PdhQuery::values(counter) {
-            if let Some(luid) = luid(&instance) {
-                *per_adapter.entry(luid.to_owned()).or_default() += value;
-            }
+        if let Some(pattern) = self.discrete_luid_utf16.as_deref() {
+            let mut load = 0.0;
+            PdhQuery::visit_values(counter, scratch, |name, value| {
+                if contains_ascii_ignore_case_u16(name, pattern) {
+                    load += value;
+                }
+            });
+            return Some(load.clamp(0.0, 100.0));
         }
+        let mut per_adapter: HashMap<String, f64> = HashMap::new();
+        PdhQuery::visit_values(counter, scratch, |name, value| {
+            let instance = String::from_utf16_lossy(name);
+            if let Some(luid) = luid(&instance) {
+                *per_adapter.entry(luid.to_ascii_lowercase()).or_default() += value;
+            }
+        });
         if per_adapter.is_empty() {
             return Some(0.0);
         }
-        let load = match &self.discrete {
-            Some(gpu) => per_adapter.get(&gpu.counter_luid()).copied().unwrap_or(0.0),
-            None => per_adapter.values().copied().fold(f64::MIN, f64::max),
-        };
+        let load = per_adapter.values().copied().fold(f64::MIN, f64::max);
         Some(load.clamp(0.0, 100.0))
     }
 }
@@ -173,11 +225,12 @@ impl LoadMonitor for PdhLoadMonitor {
     }
 
     fn sample(&self) -> (Option<f64>, Option<f64>) {
-        let counters = self.counters.lock().unwrap_or_else(|p| p.into_inner());
+        let mut counters = crate::lock(&self.counters);
         if !counters.query.collect() {
             return (None, None);
         }
         let cpu = counters.cpu.and_then(PdhQuery::value).map(|v| v.clamp(0.0, 100.0));
-        (cpu, self.sample_gpu(counters.gpu_3d))
+        let gpu = self.sample_gpu(counters.gpu_3d, &mut counters.scratch);
+        (cpu, gpu)
     }
 }

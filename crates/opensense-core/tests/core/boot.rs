@@ -1,5 +1,4 @@
-//! C#'s BootTests: reading boot pictures, Acer's rules for them, the `\EFI\OEM` folder and the engine's startup
-//! settings.
+//! Reading boot pictures, Acer's rules for them, the `\EFI\OEM` folder and the engine's startup settings.
 
 use std::sync::Arc;
 use std::sync::Mutex;

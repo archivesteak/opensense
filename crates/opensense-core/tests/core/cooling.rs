@@ -1,4 +1,4 @@
-//! C#'s CoolingTests: fans beyond the AN515-57's two, Dust Defender, and a 2024 Predator over the wire.
+//! Fans beyond the AN515-57's two, Dust Defender, and a 2024 Predator over the wire.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -375,7 +375,7 @@ fn the_gpu_switch_stays_when_the_bios_lists_automatic_selection_too() {
         Some(GpuMode::Automatic),
         h.service().get_snapshot().unwrap().firmware.unwrap().gpu_mode
     );
-    // A value with no name: C#'s engine took it as a GpuMode and refused it; here it isn't a GpuMode at all.
+    // A value with no name isn't a GpuMode at all.
     assert!(!matches!(
         h.client.call::<bool>("SetGpuModeAsync", vec![json!(9)]),
         Ok(true)

@@ -84,15 +84,20 @@ impl SingleInstance {
             lpSecurityDescriptor: d.0.0,
             bInheritHandle: false.into(),
         });
-        let activate = unsafe {
+        let activate = match unsafe {
             CreateEventW(
                 attributes.as_ref().map(|a| a as *const _),
                 false,
                 false,
                 &event_name("Activate"),
             )
-        }
-        .ok()?;
+        } {
+            Ok(handle) => handle,
+            Err(error) => {
+                log::error!("Could not create single-instance Activate event: {error}");
+                return None;
+            }
+        };
         if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
             unsafe {
                 let _ = SetEvent(activate);
@@ -100,16 +105,34 @@ impl SingleInstance {
             }
             return None;
         }
-        let exit = unsafe {
+        let exit = match unsafe {
             CreateEventW(
                 attributes.as_ref().map(|a| a as *const _),
                 false,
                 false,
                 &event_name("Exit"),
             )
-        }
-        .unwrap_or_default();
-        let stop = unsafe { CreateEventW(None, true, false, None) }.unwrap_or_default();
+        } {
+            Ok(handle) => handle,
+            Err(error) => {
+                log::error!("Could not create single-instance Exit event: {error}");
+                unsafe {
+                    let _ = CloseHandle(activate);
+                }
+                return None;
+            }
+        };
+        let stop = match unsafe { CreateEventW(None, true, false, None) } {
+            Ok(handle) => handle,
+            Err(error) => {
+                log::error!("Could not create single-instance Stop event: {error}");
+                unsafe {
+                    let _ = CloseHandle(activate);
+                    let _ = CloseHandle(exit);
+                }
+                return None;
+            }
+        };
         Some(SingleInstance {
             activate,
             exit,

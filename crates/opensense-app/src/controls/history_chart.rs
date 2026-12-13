@@ -1,17 +1,17 @@
 //! Area chart of recent temperatures (newest on the right), coloured by height on the temperature scale, with an
-//! optional faint second series (C#'s `HistoryChart`).
+//! optional faint second series.
 
 use crate::controls::canvas::{Brush, Color, Drawing, Painter, Palette, Path, Stroke};
-use crate::format::{HistoryBuffer, temperature_scale};
+use crate::format::{HistoryBuffer, HistorySeries, temperature_scale};
 
 const MINIMUM: f64 = 25.0;
 const MAXIMUM: f64 = 100.0;
 
 #[derive(Clone, PartialEq)]
 pub struct HistoryChart {
-    pub series: HistoryBuffer,
+    pub series: HistorySeries,
     /// Drawn as a thin line on a 0–100 scale (e.g. load %).
-    pub secondary: Option<HistoryBuffer>,
+    pub secondary: Option<HistorySeries>,
 }
 
 impl Drawing for HistoryChart {
@@ -24,20 +24,24 @@ impl Drawing for HistoryChart {
             painter.line(0.0, y, w, y, palette.grid_line(), 1.0);
         }
 
-        if let Some(secondary) = self.secondary.as_ref().filter(|s| s.len() > 1)
-            && let Some(line) = path(painter, secondary, w, h, 0.0, 100.0, false)
-        {
-            painter.stroke_path(&line, palette.text_tertiary(), 1.2, Stroke::Plain);
+        if let Some(secondary) = &self.secondary {
+            let secondary = secondary.borrow();
+            if secondary.len() > 1
+                && let Some(line) = path(painter, &secondary, w, h, 0.0, 100.0, false)
+            {
+                painter.stroke_path(&line, palette.text_tertiary(), 1.2, Stroke::Plain);
+            }
         }
 
-        if self.series.len() <= 1 {
+        let series = self.series.borrow();
+        if series.len() <= 1 {
             return;
         }
-        if let Some(area) = path(painter, &self.series, w, h, MINIMUM, MAXIMUM, true) {
+        if let Some(area) = path(painter, &series, w, h, MINIMUM, MAXIMUM, true) {
             let fill = gradient(painter, h, 0x55, true);
             painter.fill_path_with(&area, &fill);
         }
-        if let Some(line) = path(painter, &self.series, w, h, MINIMUM, MAXIMUM, false) {
+        if let Some(line) = path(painter, &series, w, h, MINIMUM, MAXIMUM, false) {
             let stroke = gradient(painter, h, 0xFF, false);
             painter.stroke_path_with(&line, &stroke, 2.0, Stroke::RoundJoin);
         }
@@ -46,7 +50,7 @@ impl Drawing for HistoryChart {
 
 /// Top-to-bottom brush following the temperature scale by height, so the line shifts smoothly from cool to hot colours
 /// as it rises. With `fade` it also fades out towards the bottom (for the area under the line).
-fn gradient(painter: &Painter, h: f32, alpha: u8, fade: bool) -> Brush {
+fn gradient(painter: &mut Painter, h: f32, alpha: u8, fade: bool) -> Brush {
     const SAMPLES: usize = 12;
     let stops: Vec<(f32, Color)> = (0..=SAMPLES)
         .map(|i| {
@@ -64,7 +68,15 @@ fn gradient(painter: &Painter, h: f32, alpha: u8, fade: bool) -> Brush {
 }
 
 /// The series' path; gaps (no reading) break the line.
-fn path(painter: &Painter, buffer: &HistoryBuffer, w: f32, h: f32, min: f64, max: f64, close: bool) -> Option<Path> {
+fn path(
+    painter: &mut Painter,
+    buffer: &HistoryBuffer,
+    w: f32,
+    h: f32,
+    min: f64,
+    max: f64,
+    close: bool,
+) -> Option<Path> {
     let mut builder = painter.path();
     let step = w / (buffer.capacity() - 1) as f32;
     let offset = (buffer.capacity() - buffer.len()) as f32 * step;

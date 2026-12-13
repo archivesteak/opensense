@@ -6,13 +6,11 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 use opensense_contract::monitoring::{ChipSensor, SensorProblem, SensorStatus, ThermalLimits, plausible_temperature};
-use windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_ABANDONED, WAIT_OBJECT_0};
-use windows::Win32::System::Threading::{CreateMutexW, ReleaseMutex, WaitForSingleObject};
-use windows::core::w;
 
 use super::TemperatureSensor;
 use super::pawnio::{Fail, PawnIOModule};
 use crate::error::Result;
+use crate::named_mutex::NamedMutex;
 
 #[cfg(target_arch = "x86_64")]
 fn cpuid(leaf: u32) -> (u32, u32, u32, u32) {
@@ -75,13 +73,13 @@ impl IntelPackageSensor {
     #[cfg(target_arch = "x86_64")]
     fn try_open(fail: Fail) -> Option<IntelPackageSensor> {
         // CPUID.06H:EAX[6]: package thermal management, i.e. IA32_PACKAGE_THERM_STATUS exists.
-        if cpuid(6).0 & (1 << 6) == 0 {
+        if cpuid(0).0 < 6 || cpuid(6).0 & (1 << 6) == 0 {
             fail(SensorProblem::NoPackageSensor, None);
             return None;
         }
         let module = PawnIOModule::try_open("IntelMSR", fail)?;
         let tj_max = module
-            .call("ioctl_read_msr", TEMPERATURE_TARGET)
+            .call(c"ioctl_read_msr", TEMPERATURE_TARGET)
             .map_or(0, |t| ((t >> 16) & 0xFF) as i32);
         if !(60..=130).contains(&tj_max) {
             fail(SensorProblem::ImplausibleTjMax, Some(tj_max.to_string()));
@@ -106,9 +104,9 @@ impl IntelPackageSensor {
     }
 
     fn read_celsius(&self) -> Option<f64> {
-        let status = self.module.call("ioctl_read_msr", PACKAGE_THERM_STATUS)?;
-        if let Some(target) = self.module.call("ioctl_read_msr", TEMPERATURE_TARGET) {
-            *self.limit.lock().unwrap_or_else(|p| p.into_inner()) = Some(self.tj_max - ((target >> 24) & 0x3F) as i32);
+        let status = self.module.call(c"ioctl_read_msr", PACKAGE_THERM_STATUS)?;
+        if let Some(target) = self.module.call(c"ioctl_read_msr", TEMPERATURE_TARGET) {
+            *crate::lock(&self.limit) = Some(self.tj_max - ((target >> 24) & 0x3F) as i32);
         }
         let celsius = self.tj_max - ((status >> 16) & 0x7F) as i32;
         (celsius > 0).then_some(celsius as f64)
@@ -125,7 +123,7 @@ impl TemperatureSensor for IntelPackageSensor {
     }
 
     fn limit(&self) -> Option<i32> {
-        *self.limit.lock().unwrap_or_else(|p| p.into_inner())
+        *crate::lock(&self.limit)
     }
 }
 
@@ -146,25 +144,11 @@ struct Glitches {
     note: Option<String>,
 }
 
-/// The `Global\Access_PCI` mutex monitoring tools serialise SMN reads on.
-struct PciLock(HANDLE);
-
-// SAFETY: a mutex handle may be waited on and released from any thread (each wait is released on the same thread).
-unsafe impl Send for PciLock {}
-unsafe impl Sync for PciLock {}
-
-impl Drop for PciLock {
-    fn drop(&mut self) {
-        // SAFETY: opened by try_open, closed once.
-        let _ = unsafe { CloseHandle(self.0) };
-    }
-}
-
 /// AMD Zen (families 17h–1Ah): Tctl from the SMU's THM_TCON_CUR_TMP register, decoded like Linux k10temp. Ryzen laptop
 /// chips report Tctl = Tdie (the +10/+20/+27 °C offsets only exist on some desktop parts).
 struct AmdTctlSensor {
     module: PawnIOModule,
-    pci_lock: PciLock,
+    pci_lock: NamedMutex,
     glitches: Mutex<Glitches>,
 }
 
@@ -173,9 +157,8 @@ impl AmdTctlSensor {
         // The module itself refuses to load outside families 17h–1Ah.
         let module = PawnIOModule::try_open("AMDFamily17", fail)?;
         // SMN reads go through a shared PCI index/data pair; monitoring tools serialise on this mutex.
-        // SAFETY: plain call; the handle is owned by PciLock.
-        let lock = match unsafe { CreateMutexW(None, false, w!("Global\\Access_PCI")) } {
-            Ok(handle) => PciLock(handle),
+        let lock = match NamedMutex::open("Global\\Access_PCI") {
+            Ok(lock) => lock,
             Err(e) => {
                 fail(SensorProblem::PciLockUnavailable, Some(e.message()));
                 return None;
@@ -194,29 +177,19 @@ impl AmdTctlSensor {
     }
 
     fn read_register(&self) -> Option<u32> {
-        self.module.call("ioctl_read_smn", THM_TCON_CUR_TMP).map(|v| v as u32)
+        self.module.call(c"ioctl_read_smn", THM_TCON_CUR_TMP).map(|v| v as u32)
     }
 
     fn read_celsius(&self) -> Option<f64> {
-        // SAFETY: waiting on and releasing our own mutex handle.
-        let wait = unsafe { WaitForSingleObject(self.pci_lock.0, 100) };
-        // An abandoned mutex is ours now: the previous owner died.
-        if wait != WAIT_OBJECT_0 && wait != WAIT_ABANDONED {
-            return None;
+        let _guard = self.pci_lock.lock(100)?;
+        let raw = self.read_register()?;
+        let mut glitches = crate::lock(&self.glitches);
+        glitches.reads += 1;
+        let celsius = decode(raw);
+        if celsius > 0.0 && plausible_temperature(Some(celsius)).is_none() {
+            self.note_glitch(&mut glitches, raw);
         }
-        let result = (|| {
-            let raw = self.read_register()?;
-            let mut glitches = self.glitches.lock().unwrap_or_else(|p| p.into_inner());
-            glitches.reads += 1;
-            let celsius = decode(raw);
-            if celsius > 0.0 && plausible_temperature(Some(celsius)).is_none() {
-                self.note_glitch(&mut glitches, raw);
-            }
-            (celsius > 0.0).then_some(celsius)
-        })();
-        // SAFETY: held since the wait above.
-        let _ = unsafe { ReleaseMutex(self.pci_lock.0) };
-        result
+        (celsius > 0.0).then_some(celsius)
     }
 
     /// A bus read that gave back something that cannot be a temperature, e.g. all ones: 0xFFFFFFFF decodes to 206.9 °C.
@@ -258,7 +231,7 @@ impl TemperatureSensor for AmdTctlSensor {
     }
 
     fn take_glitch_note(&self) -> Option<String> {
-        self.glitches.lock().unwrap_or_else(|p| p.into_inner()).note.take()
+        crate::lock(&self.glitches).note.take()
     }
 }
 
@@ -272,7 +245,7 @@ pub fn decode(raw: u32) -> f64 {
     celsius
 }
 
-/// .NET's `0.#`: one decimal at most, halves away from zero.
+/// One decimal at most, halves away from zero.
 fn one_decimal(value: f64) -> String {
     let rounded = (value * 10.0).round() / 10.0;
     if rounded.fract() == 0.0 {

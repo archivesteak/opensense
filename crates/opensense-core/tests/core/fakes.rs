@@ -1,4 +1,4 @@
-//! Scriptable firmware and the other fakes the engine's parts are tested with (C#'s FakeFirmware.cs).
+//! Scriptable firmware and the other fakes the engine's parts are tested with.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -22,7 +22,6 @@ pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|p| p.into_inner())
 }
 
-/// Outputs of a named call.
 pub fn outputs(values: &[(&str, WmiValue)]) -> WmiOutputs {
     WmiOutputs::new(values.iter().map(|(n, v)| ((*n).to_owned(), v.clone())))
 }
@@ -324,13 +323,8 @@ impl WmiTransport for FakeFirmware {
     fn read_strings(&self, _class: &str, _property: &str) -> Result<Vec<String>> {
         Ok(Vec::new())
     }
-
-    fn has_array_input(&self, _class: &str, method: &str) -> Result<bool> {
-        Ok(method == "SetGamingKBBacklight")
-    }
 }
 
-/// An integer argument of a named call.
 pub fn integer(args: &BTreeMap<String, WmiValue>, name: &str) -> u64 {
     match args.get(name) {
         Some(WmiValue::Integer(value)) => *value,
@@ -338,7 +332,6 @@ pub fn integer(args: &BTreeMap<String, WmiValue>, name: &str) -> u64 {
     }
 }
 
-/// A text argument of a named call.
 pub fn text<'a>(args: &'a BTreeMap<String, WmiValue>, name: &str) -> &'a str {
     match args.get(name) {
         Some(WmiValue::Text(value)) => value,
@@ -570,7 +563,6 @@ impl GpuPowerState for FakeGpuPowerState {
     }
 }
 
-/// What [`FakeGpuClocks`] holds and was asked.
 pub struct GpuClocksState {
     pub offsets: ClockOffsets,
     pub limits: GpuClockLimits,

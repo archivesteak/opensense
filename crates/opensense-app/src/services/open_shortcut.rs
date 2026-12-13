@@ -1,6 +1,5 @@
-//! The key or key combination chosen in Settings to open OpenSense from anywhere (C#'s `OpenShortcut`). It is a
-//! system-wide hot key (RegisterHotKey), so the app in front does not also react to it. Calls the handler on the UI
-//! thread.
+//! The key or key combination chosen in Settings to open OpenSense from anywhere. It is a system-wide hot key
+//! (RegisterHotKey), so the app in front does not also react to it. Calls the handler on the UI thread.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -128,7 +127,7 @@ fn key_name(key: u32) -> String {
     }
 }
 
-/// .NET's VirtualKey enum names, which the C# app showed for keys without a layout name.
+/// Fallback key names (matching .NET's VirtualKey enum) for keys without a layout name.
 fn virtual_key_name(key: u32) -> String {
     match key {
         0x30..=0x39 => format!("Number{}", key - 0x30),

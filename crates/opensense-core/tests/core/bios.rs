@@ -1,4 +1,4 @@
-//! C#'s BiosSettingsTests: the BIOS's list and answers, and the engine's BIOS settings behind the real JSON-RPC stack on a
+//! The BIOS's list and answers, and the engine's BIOS settings behind the real JSON-RPC stack on a
 //! laptop whose BIOS has the interface.
 
 use opensense_contract::bios::{self, BiosAccess, BiosChangeResult, BiosRisk, BiosSettingKind};

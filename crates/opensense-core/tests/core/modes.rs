@@ -1,5 +1,5 @@
-//! C#'s OperatingModeTests and ModePolicyTests: which modes are offered, how they are written, and what the power supply
-//! and the Mode key do to them (the policy, the control loop, and the key end to end over JSON-RPC).
+//! Which modes are offered, how they are written, and what the power supply and the Mode key do to them (the policy,
+//! the control loop, and the key end to end over JSON-RPC).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -50,8 +50,8 @@ fn overrides(operating_modes: bool) -> CapabilityOverrides {
     }
 }
 
-// ---- OperatingModeTests: firmware that lists operating modes but also has CoolBoost (the AN515-57 generation) uses
-// CoolBoost, as NitroSense does, even when NitroSense is not installed; the user can switch between them either way.
+// Firmware that lists operating modes but also has CoolBoost (the AN515-57 generation) uses CoolBoost, as
+// NitroSense does, even when NitroSense is not installed; the user can switch between them either way.
 
 #[test]
 fn coolboost_firmware_keeps_listed_modes_off_without_nitrosense() {
@@ -171,8 +171,6 @@ fn balanced_is_set_alone() {
 
     assert_eq!(vec![misc(Balanced)], firmware.state().writes());
 }
-
-// ---- OperatingModePolicyTests
 
 const PREDATOR: [OperatingMode; 5] = [Eco, Quiet, Balanced, Performance, Turbo];
 const NITRO: [OperatingMode; 3] = [Quiet, Balanced, Performance];
@@ -352,8 +350,6 @@ fn the_key_changes_the_battery_mode_on_battery_and_the_ac_mode_otherwise() {
     assert_eq!(None, on_ac.battery_operating_mode);
 }
 
-// ---- PowerLimitControlTests
-
 struct Loop {
     service: Arc<FanControlService>,
     firmware: Arc<FakeFirmware>,
@@ -509,9 +505,6 @@ fn the_key_press_is_worked_out_on_the_control_thread_from_the_mode_in_force() {
     assert_eq!(Ok(press(Balanced, Quiet, PowerLimit::Battery)), on_battery.wait());
 }
 
-// ---- ModeKeyIpcTests: the Mode key end to end: firmware event, engine, settings, notice, capability, over the real
-// JSON-RPC stack.
-
 #[test]
 fn the_mode_key_switches_the_mode_says_so_and_shows_it_has_a_key() {
     let h = Harness::start(SimulatedMachine::new(SimulatedModel::Predator2024));
@@ -555,8 +548,7 @@ fn the_mode_key_switches_the_mode_says_so_and_shows_it_has_a_key() {
     assert!(state.contains("\"ModeKeySeen\": true"), "{state}");
 }
 
-// ---- HidModeKeyTests: Acer's 0x0088/0x0001 OEM HID hotkey collection (Predator PHN16-I71 1025:1825, PHN16-73
-// 1025:174B; issue #31).
+// Acer's 0x0088/0x0001 OEM HID hotkey collection (Predator PHN16-I71 1025:1825, PHN16-73 1025:174B; issue #31).
 
 #[test]
 fn hid_hotkey_matcher_and_decoder_recognize_acer_mode_key_presses_only() {

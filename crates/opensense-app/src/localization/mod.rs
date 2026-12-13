@@ -1,5 +1,5 @@
-//! Text from `Strings\<language>\Resources.resw` (compiled into the exe by build.rs) in the app's language. Keys are
-//! the C# app's: a property string such as `Nav_Dashboard.Content` reads here as `Nav_Dashboard/Content`.
+//! Text from `Strings\<language>\Resources.resw` (compiled into the exe by build.rs) in the app's language. A
+//! property string such as `Nav_Dashboard.Content` reads here as `Nav_Dashboard/Content`.
 
 pub mod language;
 pub mod names;
@@ -56,7 +56,7 @@ pub fn format(key: &str, args: &[&dyn Display]) -> String {
     fill(get(key), args)
 }
 
-/// Fills `{0}`, `{1}`… (and `{{`/`}}`) as string.Format did; the app formats numbers before passing them.
+/// Fills `{0}`, `{1}`… (and `{{`/`}}`); the app formats numbers before passing them.
 pub fn fill(template: &str, args: &[&dyn Display]) -> String {
     let mut result = String::with_capacity(template.len() + 16);
     let mut chars = template.chars().peekable();

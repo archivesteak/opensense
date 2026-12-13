@@ -1,6 +1,6 @@
-//! The BIOS's own settings (Acer's settings interface, from the 2025 Predators on), on the System page once the user has
-//! allowed changing them in Settings (C#'s `BiosSettingsViewModel`). The engine keeps and checks that permission; this
-//! only shows what it will take.
+//! The BIOS's own settings (Acer's settings interface, from the 2025 Predators on), on the System page once the
+//! user has allowed changing them in Settings. The engine keeps and checks that permission; this only shows what it
+//! will take.
 
 use opensense_contract::bios::{self, BiosChangeResult, BiosRisk, BiosSetting, BiosSettingKind};
 

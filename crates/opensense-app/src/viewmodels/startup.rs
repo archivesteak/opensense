@@ -1,5 +1,4 @@
-//! What the laptop shows at power-on: the firmware's boot animation and sound, and a custom boot logo (C#'s
-//! `StartupViewModel`).
+//! What the laptop shows at power-on: the firmware's boot animation and sound, and a custom boot logo.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -165,11 +164,12 @@ impl Model {
                 return;
             }
         };
+        let bytes: Arc<[u8]> = Arc::from(bytes);
         // The firmware shows the logo as part of its boot animation.
         let turn_on_animation = self.startup.boot_animation_available && !self.startup.boot_animation;
         self.dialogs.ask(
             DialogKind::BootLogo {
-                picture: bytes.clone(),
+                picture: Arc::clone(&bytes),
                 turn_on_animation,
             },
             move |model, answer| {
@@ -178,7 +178,7 @@ impl Model {
                 }
                 model.startup.busy = true;
                 let screen = model.startup.screen;
-                model.session.set_boot_logo(bytes.clone(), move |result| {
+                model.session.set_boot_logo(Arc::clone(&bytes), move |result| {
                     post(move |model| {
                         if result != BootLogoResult::Done {
                             model.startup.busy = false;

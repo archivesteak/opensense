@@ -15,7 +15,6 @@ serde.workspace = true
 serde_json = { workspace = true, features = ["preserve_order"] }
 jiff.workspace = true
 base64.workspace = true
-regex.workspace = true
 windows-registry.workspace = true
 
 [dependencies.windows]

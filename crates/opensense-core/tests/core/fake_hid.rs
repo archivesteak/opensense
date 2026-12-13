@@ -1,5 +1,5 @@
-//! HID devices the tests put on the machine (C#'s FakeHid.cs). Each fake is shared between the test and the handles the
-//! engine opens on it, so its state sits behind a lock.
+//! HID devices the tests put on the machine. Each fake is shared between the test and the handles the engine opens
+//! on it, so its state sits behind a lock.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -23,7 +23,6 @@ pub trait SharedHid: Send + Sync {
     }
 }
 
-/// A handle the engine opened on a fake.
 struct Opened {
     device: Arc<dyn SharedHid>,
     info: HidDeviceInfo,
@@ -94,7 +93,6 @@ fn status_kind(value: u8) -> Option<EcHidStatus> {
     .find(|s| *s as u8 == value)
 }
 
-/// HID devices the test puts on the machine.
 #[derive(Default)]
 pub struct FakeHidBus {
     devices: Mutex<Vec<Arc<dyn SharedHid>>>,
@@ -155,7 +153,6 @@ impl HidBus for FakeHidBus {
     }
 }
 
-/// What the embedded controller's HID interface answers; see [`FakeEcHid`].
 pub struct EcHidState {
     answer: Option<Vec<u8>>,
     pub version: EcHidVersion,
@@ -342,7 +339,6 @@ impl SharedHid for FakeEcHid {
     }
 }
 
-/// What the lighting interface holds; see [`FakeKyd100`].
 #[derive(Default)]
 pub struct Kyd100State {
     selected: u8,
@@ -466,7 +462,6 @@ impl SharedHid for FakeKyd100 {
     }
 }
 
-/// What a per-key USB keyboard holds; see [`FakeUsbKeyboard`].
 pub struct UsbKeyboardState {
     asked: u8,
     /// The commands' eight bytes, in order.
@@ -577,7 +572,6 @@ impl SharedHid for FakeUsbKeyboard {
     }
 }
 
-/// The reports a [`FakeHidDevice`] was sent.
 #[derive(Default)]
 pub struct HidDeviceState {
     pub features: Vec<Vec<u8>>,

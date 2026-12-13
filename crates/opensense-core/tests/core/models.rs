@@ -1,5 +1,4 @@
-//! C#'s model tests: Helios700Tests, NitroLiteTests, NitroV15Tests, V16ProtocolTests, AcerModelProfileTests and
-//! ModelDetectionTests. What a model's reviewed BIOS does, and what the catalog and the probe make of a model name.
+//! What a model's reviewed BIOS does, and what the catalog and the probe make of a model name.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -52,10 +51,9 @@ fn controller(device: AcerDevice, caps: DeviceCapabilities, profile: ControlProf
     )
 }
 
-// ---- Helios700Tests: the PH717-71's BIOS answers keyboard settings it has nothing behind: its auto-off function keeps a
-// flag nothing reads (and ignores the brightness), overdrive reads 0 unhandled, and its EC's Windows key lock only reaches
-// a PS/2 keyboard, while the laptop's is a USB one. Issue #8: the brightness light that came from them refused every
-// change.
+// The PH717-71's BIOS answers keyboard settings it has nothing behind: its auto-off function keeps a flag nothing
+// reads (and ignores the brightness), overdrive reads 0 unhandled, and its EC's Windows key lock only reaches a PS/2
+// keyboard, while the laptop's is a USB one. Issue #8: the brightness light that came from them refused every change.
 
 #[test]
 fn its_bios_offers_no_keyboard_setting_it_has_nothing_behind() {
@@ -84,9 +82,9 @@ fn its_bios_offers_no_keyboard_setting_it_has_nothing_behind() {
     assert!(caps.fixed_fan_speeds);
 }
 
-// ---- NitroLiteTests: the NL16-71G's APGeAction function 7 is the operating mode, as its own answer says, and its
-// battery-boost flag a constant 0. The Aspire A14-51GM is built from the same BIOS: what holds for one holds for the
-// other, without a profile.
+// The NL16-71G's APGeAction function 7 is the operating mode, as its own answer says, and its battery-boost flag a
+// constant 0. The Aspire A14-51GM is built from the same BIOS: what holds for one holds for the other, without a
+// profile.
 
 #[test]
 fn modes_go_through_function_7_and_are_not_held_back_on_ac() {
@@ -141,12 +139,12 @@ fn modes_go_through_function_7_and_are_not_held_back_on_ac() {
     }
 }
 
-// ---- NitroV15Tests: the ANV15-51 and ANV15-52 share the same BIOS package, which holds two boards. ZYP: misc 0x0B
-// modes, fan speeds that are duties, keyboard methods and function 7 that are stubs. ZYQ: the EC HID interface's modes
-// and brightness, fan speeds that are boosts, a misc 9 that can list GPU modes misc 2 can't set, and cached EC HID
-// power-status bytes whose ModeLimit stays stuck at 1 after unplugging and replugging the adapter. Generic detection
-// gave ZYP a dead CoolBoost and brightness slider instead of its modes, and treated its duties as boosts (a fan slowed
-// down near the limit).
+// The ANV15-51 and ANV15-52 share the same BIOS package, which holds two boards. ZYP: misc 0x0B modes, fan speeds
+// that are duties, keyboard methods and function 7 that are stubs. ZYQ: the EC HID interface's modes and brightness,
+// fan speeds that are boosts, a misc 9 that can list GPU modes misc 2 can't set, and cached EC HID power-status bytes
+// whose ModeLimit stays stuck at 1 after unplugging and replugging the adapter. Generic detection gave ZYP a dead
+// CoolBoost and brightness slider instead of its modes, and treated its duties as boosts (a fan slowed down near the
+// limit).
 
 const NITRO_V15_MODELS: [&str; 2] = ["Nitro ANV15-51", "Nitro ANV15-52"];
 
@@ -394,8 +392,6 @@ fn zyq_recovers_performance_and_turbo_after_unplugging_and_replugging_the_adapte
     }
 }
 
-// ---- V16ProtocolTests
-
 #[test]
 fn absolute_profiles_write_only_the_requested_mode() {
     for model in [
@@ -534,10 +530,6 @@ impl WmiTransport for OutputsTransport {
     fn read_strings(&self, _class: &str, _property: &str) -> Result<Vec<String>> {
         Ok(Vec::new())
     }
-
-    fn has_array_input(&self, _class: &str, _method: &str) -> Result<bool> {
-        Ok(false)
-    }
 }
 
 fn answering(outputs: WmiOutputs) -> AcerDevice {
@@ -575,8 +567,6 @@ fn ac_source_four_is_preserved_without_turning_it_into_adapter_one() {
     assert_eq!(4, change.value);
     assert_eq!("AcAdapter 080400", change.to_string());
 }
-
-// ---- AcerModelProfileTests
 
 #[test]
 fn full_dmi_names_match_their_owned_model_defaults() {
@@ -663,7 +653,7 @@ fn measured_legacy_timeout_candidate_and_two_gpu_fan_model_are_preserved() {
     assert_eq!(None, dual_gpu.keyboard_layout);
 }
 
-/// C#'s test ran under the Turkish culture, whose dotless i broke case-insensitive matching; Rust's matching has no
+/// Locale-sensitive matching (such as Turkish culture's dotless `i`) broke case-insensitive matching; Rust's has no
 /// culture, which this keeps checked.
 #[test]
 fn matching_is_independent_of_current_culture() {
@@ -674,8 +664,6 @@ fn matching_is_independent_of_current_culture() {
             .as_deref()
     );
 }
-
-// ---- ModelDetectionTests
 
 fn smbios(records: Vec<AcerSmbiosRecord>, functions: Vec<AcerSmbiosRecord>) -> AcerSmbios {
     AcerSmbios::new(None, None, records, functions)
@@ -772,10 +760,6 @@ impl WmiTransport for TimeoutFirmware {
 
     fn read_strings(&self, class: &str, property: &str) -> Result<Vec<String>> {
         self.base.read_strings(class, property)
-    }
-
-    fn has_array_input(&self, class: &str, method: &str) -> Result<bool> {
-        self.base.has_array_input(class, method)
     }
 }
 
@@ -916,7 +900,7 @@ fn an_an515_45_offers_only_the_effects_its_controller_has() {
     assert_eq!(keyboard_protocol::ZONED_EFFECTS.to_vec(), an515_57.keyboard.effects);
 }
 
-// ---- PredatorPhn16Tests: reviewed 2025/2026 Predators (PHN16-73 V1.28, PHN16-I71 V1.02).
+// Reviewed 2025/2026 Predators (PHN16-73 V1.28, PHN16-I71 V1.02).
 
 #[test]
 fn phn16_i71_and_phn16_73_profiles_match_their_reviewed_bios() {
@@ -986,4 +970,126 @@ fn phn16_i71_and_phn16_73_profiles_match_their_reviewed_bios() {
             "{model}"
         );
     }
+}
+
+// Reviewed PH18-71 (BIOS V1.16; V1.18 is a Windows-Update-only Secure Boot update, issue #11).
+
+#[test]
+fn ph18_71_profile_and_probe_match_reviewed_bios() {
+    const MODEL: &str = "Predator PH18-71";
+    for bios in ["V1.16", "V1.18"] {
+        let profile = AcerFirmwareProfile::for_model(Some(MODEL), Some(bios), false);
+        assert_eq!(Some("PH18-71"), profile.model_code.as_deref());
+        assert_eq!(Some(false), profile.wmi_cool_boost_supported);
+        assert_eq!(Some(true), profile.wmi_operating_modes_supported);
+        assert!(!profile.requires_balanced_mode_reset);
+        assert!(profile.fan_boost_readback_reliable);
+        assert!(profile.fixed_fan_speeds);
+        assert_eq!(30, profile.minimum_fixed_fan_speed);
+        assert!(!profile.supports_fn_lock_probe);
+        assert_eq!(EcKeyboardControl::Default, profile.keyboard_control);
+        assert_eq!(Some(true), profile.keyboard_zone_switches);
+        assert_eq!(Some(false), profile.wmi_windows_key_supported);
+        assert_eq!(None, profile.wmi_lcd_overdrive_supported);
+        assert_eq!(None, profile.wmi_backlight_timeout_supported);
+        assert_eq!(16, profile.bios_password_max_length);
+    }
+
+    let firmware = FakeFirmware::with(|s| {
+        s.supports_modes = true;
+        s.mode_mask = 0x73;
+        // Function 7 sub-function 2 answers status 0 / value 0 (a dead stub in SMM).
+        s.supports_cool_boost = true;
+        s.supports_backlight_hotkey = true;
+        s.profile = Some(0x1_0000_0100_0000);
+        s.gpu_modes = Some(7);
+        s.gpu_mode = 2;
+    });
+    let per_key_smbios = AcerSmbios::new(
+        Some(2),
+        Some(0x59),
+        vec![
+            AcerSmbiosRecord::new(0x08, 0),
+            AcerSmbiosRecord::new(0x0A, 2),
+            AcerSmbiosRecord::new(0x0D, 1),
+            AcerSmbiosRecord::new(0x0F, 1),
+            AcerSmbiosRecord::new(0x17, 1),
+        ],
+        vec![record(0x84, 8, 2)],
+    );
+    let device = profiled(&firmware, MODEL, Some("V1.18"));
+    let caps = probe(&device, Some(&per_key_smbios), Some(MODEL), None).unwrap();
+
+    assert_eq!(
+        vec![
+            OperatingMode::Quiet,
+            OperatingMode::Balanced,
+            OperatingMode::Performance,
+            OperatingMode::Turbo,
+            OperatingMode::Eco,
+        ],
+        caps.operating_modes
+    );
+    assert!(!caps.cool_boost);
+    assert!(
+        !CapabilityOverrides {
+            operating_modes: Some(false),
+            ..Default::default()
+        }
+        .apply(&caps)
+        .cool_boost
+    );
+    assert!(caps.fixed_fan_speeds);
+    assert_eq!(30, caps.minimum_fixed_fan_speed);
+    assert!(caps.gpu_mode_switch && caps.gpu_mode_automatic);
+    assert!(!caps.keyboard.rgb_backlight);
+    assert!(!caps.keyboard.windows_key);
+    assert!(caps.keyboard.lcd_overdrive);
+    assert!(caps.keyboard.backlight_auto_off());
+
+    // Direct mode write: switching to Turbo does not reset through Balanced first.
+    firmware.state().calls.clear();
+    assert!(device.set_operating_mode(OperatingMode::Turbo).unwrap());
+    assert_eq!(
+        vec![(
+            "SetGamingMiscSetting".to_owned(),
+            acer_protocol::misc_set_input(MiscSetting::OperatingMode, OperatingMode::Turbo as u8)
+        )],
+        firmware.state().writes()
+    );
+
+    // Fixed fan speeds with a 30 % floor: a 10 % manual target goes out as 30 %, speed before behaviour.
+    {
+        let mut s = firmware.state();
+        s.cpu_temp = Some(50);
+        s.gpu_temp = 50;
+        s.calls.clear();
+    }
+    let fan_profile = ControlProfile {
+        mode: FanControlMode::Custom,
+        manual: BTreeMap::from([
+            (FanId::Cpu, crate::control::fixed(10)),
+            (FanId::Gpu, crate::control::fixed(10)),
+        ]),
+        ..Default::default()
+    };
+    controller(device.clone(), caps.clone(), fan_profile).tick().unwrap();
+    let writes = firmware.state().writes();
+    let speed_pos = writes.iter().position(|(m, _)| m == "SetGamingFanSpeed").unwrap();
+    let behavior_pos = writes.iter().position(|(m, _)| m == "SetGamingFanBehavior").unwrap();
+    assert!(speed_pos < behavior_pos, "expected speeds before behaviour: {writes:?}");
+    assert_eq!(Some(&30), firmware.state().speed.get(&1));
+    assert_eq!(Some(&30), firmware.state().speed.get(&4));
+
+    // A 4-zone EC RGB SKU (SMBIOS 0x08 = 4) keeps EC RGB and zone switches (EC 0x0F4C).
+    let four_zone_smbios = AcerSmbios::new(
+        Some(2),
+        Some(0x59),
+        vec![AcerSmbiosRecord::new(0x08, 4), AcerSmbiosRecord::new(0x0A, 2)],
+        vec![record(0x84, 8, 2)],
+    );
+    let four_zone = probe(&device, Some(&four_zone_smbios), Some(MODEL), None).unwrap();
+    assert!(four_zone.keyboard.rgb_backlight);
+    assert_eq!(4, four_zone.keyboard.zones);
+    assert!(four_zone.keyboard.zone_switches);
 }

@@ -1,5 +1,4 @@
-//! C#'s KeyboardAnimationTests: the zoned keyboard's effects as the AN515-57's controller runs them, with values worked
-//! out by hand.
+//! The zoned keyboard's effects as the AN515-57's controller runs them, with values worked out by hand.
 
 use std::collections::BTreeMap;
 

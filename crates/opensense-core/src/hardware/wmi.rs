@@ -5,21 +5,17 @@ use std::fmt;
 use std::sync::Mutex;
 
 use windows::Win32::Foundation::E_ACCESSDENIED;
-use windows::Win32::System::Com::{
-    CLSCTX_INPROC_SERVER, CoCreateInstance, CoSetProxyBlanket, EOAC_NONE, RPC_C_AUTHN_LEVEL_CALL,
-    RPC_C_IMP_LEVEL_IMPERSONATE,
-};
-use windows::Win32::System::Rpc::{RPC_C_AUTHN_WINNT, RPC_C_AUTHZ_NONE};
 use windows::Win32::System::Wmi::{
     CIM_FLAG_ARRAY, CIM_SINT8, CIM_SINT16, CIM_SINT32, CIM_SINT64, CIM_STRING, CIM_UINT8, CIM_UINT16, CIM_UINT32,
-    CIM_UINT64, CIMTYPE_ENUMERATION, IEnumWbemClassObject, IWbemClassObject, IWbemLocator, IWbemServices,
-    WBEM_E_ACCESS_DENIED, WBEM_E_INVALID_CLASS, WBEM_E_NOT_FOUND, WBEM_FLAG_FORWARD_ONLY, WBEM_FLAG_NONSYSTEM_ONLY,
-    WBEM_FLAG_RETURN_IMMEDIATELY, WBEM_GENERIC_FLAG_TYPE, WBEM_INFINITE, WbemLocator,
+    CIM_UINT64, CIMTYPE_ENUMERATION, IEnumWbemClassObject, IWbemClassObject, IWbemServices, WBEM_E_ACCESS_DENIED,
+    WBEM_E_INVALID_CLASS, WBEM_E_NOT_FOUND, WBEM_FLAG_FORWARD_ONLY, WBEM_FLAG_RETURN_IMMEDIATELY,
+    WBEM_GENERIC_FLAG_TYPE, WBEM_INFINITE,
 };
-use windows::core::{BSTR, HRESULT, PCWSTR};
+use windows::core::{BSTR, HRESULT, HSTRING, PCWSTR};
 
 use crate::com::{Variant, in_mta};
 use crate::error::{Error, Result};
+use crate::wmi_query;
 
 /// The result of a WMI call whose parameters include byte arrays.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -135,7 +131,7 @@ impl fmt::Display for WmiOutputs {
     }
 }
 
-/// Upper-case hex without separators (.NET's `Convert.ToHexString`).
+/// Upper-case hex without separators.
 pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02X}")).collect()
 }
@@ -157,16 +153,13 @@ pub trait WmiTransport: Send + Sync {
     /// The string property `property` of every instance of a data class, in instance order (a class with one string per
     /// setting, such as `ListBIOSSettings`). Empty when the class is missing.
     fn read_strings(&self, class: &str, property: &str) -> Result<Vec<String>>;
-
-    /// Whether the method's input parameter is declared as an array (firmware-version dependent for some methods).
-    fn has_array_input(&self, class: &str, method: &str) -> Result<bool>;
 }
 
 pub fn access_denied() -> Error {
     Error::AccessDenied("Administrator rights are required to access the Acer firmware interface.".to_owned())
 }
 
-/// ManagementStatus names for the codes the C# messages showed.
+/// Human-readable WMI status names for common `WBEM_E_*` HRESULT codes.
 fn status_name(code: HRESULT) -> String {
     match code.0 as u32 {
         0x8004_1001 => "Failed".to_owned(),
@@ -327,12 +320,21 @@ fn kind(value: &WmiValue) -> &'static str {
     }
 }
 
+/// Cached signature of one WMI method so 1 Hz calls avoid per-call `GetMethod` and parameter enumeration.
+struct MethodSignature {
+    method_bstr: BSTR,
+    /// Input signature class object and its declared parameters (with pre-encoded UTF-16 names),
+    /// or `None` when the method takes no inputs.
+    input: Option<(IWbemClassObject, Vec<(HSTRING, Parameter)>)>,
+}
+
 /// The COM objects, used in the multithreaded apartment only (see [`in_mta`]).
 struct Connection {
     services: IWbemServices,
     /// Each class's first instance's path, or None when the class isn't there.
     instances: HashMap<String, Option<BSTR>>,
     classes: HashMap<String, IWbemClassObject>,
+    methods: HashMap<String, HashMap<String, MethodSignature>>,
 }
 
 // SAFETY: WMI's proxies live in the multithreaded apartment, where any of its threads may call them; every use goes
@@ -345,6 +347,15 @@ pub struct WindowsWmi {
     connection: Mutex<Option<Connection>>,
 }
 
+impl Drop for WindowsWmi {
+    fn drop(&mut self) {
+        let conn = self.connection.get_mut().unwrap_or_else(|p| p.into_inner()).take();
+        if let Some(conn) = conn {
+            in_mta(move || drop(conn));
+        }
+    }
+}
+
 impl WindowsWmi {
     pub fn new() -> Self {
         WindowsWmi::default()
@@ -352,7 +363,7 @@ impl WindowsWmi {
 
     fn with<T: Send>(&self, work: impl FnOnce(&mut Connection) -> Result<T> + Send) -> Result<T> {
         in_mta(|| {
-            let mut guard = self.connection.lock().unwrap_or_else(|p| p.into_inner());
+            let mut guard = crate::lock(&self.connection);
             if guard.is_none() {
                 *guard = Some(connect().map_err(|e| {
                     if is_access_denied(&e) {
@@ -368,56 +379,13 @@ impl WindowsWmi {
 }
 
 fn connect() -> windows::core::Result<Connection> {
-    // SAFETY: plain COM calls in the MTA.
-    unsafe {
-        let locator: IWbemLocator = CoCreateInstance(&WbemLocator, None, CLSCTX_INPROC_SERVER)?;
-        let services = locator.ConnectServer(
-            &BSTR::from("ROOT\\WMI"),
-            &BSTR::new(),
-            &BSTR::new(),
-            &BSTR::new(),
-            0,
-            &BSTR::new(),
-            None,
-        )?;
-        CoSetProxyBlanket(
-            &services,
-            RPC_C_AUTHN_WINNT,
-            RPC_C_AUTHZ_NONE,
-            None,
-            RPC_C_AUTHN_LEVEL_CALL,
-            RPC_C_IMP_LEVEL_IMPERSONATE,
-            None,
-            EOAC_NONE,
-        )?;
-        Ok(Connection {
-            services,
-            instances: HashMap::new(),
-            classes: HashMap::new(),
-        })
-    }
-}
-
-/// Every non-system property of `object` with its value and CIM type, in order.
-fn properties(object: &IWbemClassObject) -> windows::core::Result<Vec<(String, Variant, i32)>> {
-    let mut found = Vec::new();
-    // SAFETY: enumeration of a live object; each name and value is owned by the loop.
-    unsafe {
-        object.BeginEnumeration(WBEM_FLAG_NONSYSTEM_ONLY.0)?;
-        loop {
-            let mut name = BSTR::new();
-            let mut value = Variant::default();
-            let mut cim_type = 0i32;
-            object.Next(0, &mut name, &mut value.0, &mut cim_type, std::ptr::null_mut())?;
-            // WBEM_S_NO_MORE_DATA is a success code: the end shows as no name.
-            if name.is_empty() {
-                break;
-            }
-            found.push((String::from_utf16_lossy(&name), value, cim_type));
-        }
-        let _ = object.EndEnumeration();
-    }
-    Ok(found)
+    let services = wmi_query::connect("ROOT\\WMI")?;
+    Ok(Connection {
+        services,
+        instances: HashMap::new(),
+        classes: HashMap::new(),
+        methods: HashMap::new(),
+    })
 }
 
 fn query(services: &IWbemServices, text: &str) -> windows::core::Result<IEnumWbemClassObject> {
@@ -432,19 +400,9 @@ fn query(services: &IWbemServices, text: &str) -> windows::core::Result<IEnumWbe
     }
 }
 
-/// The next object of a query, None at its end.
-fn next(objects: &IEnumWbemClassObject) -> windows::core::Result<Option<IWbemClassObject>> {
-    let mut found = [None];
-    let mut returned = 0u32;
-    // SAFETY: one slot for one object.
-    let status = unsafe { objects.Next(WBEM_INFINITE, &mut found, &mut returned) };
-    status.ok()?;
-    Ok(if returned == 0 { None } else { found[0].take() })
-}
-
 fn get_text(object: &IWbemClassObject, name: &str) -> Option<String> {
     let mut value = Variant::default();
-    let name = windows::core::HSTRING::from(name);
+    let name = HSTRING::from(name);
     // SAFETY: reading a property into an owned VARIANT.
     unsafe { object.Get(PCWSTR(name.as_ptr()), 0, &mut value.0, None, None).ok()? };
     value.text()
@@ -456,7 +414,9 @@ impl Connection {
         if let Some(cached) = self.instances.get(class) {
             return Ok(cached.clone());
         }
-        let found = match query(&self.services, &format!("SELECT * FROM {class}")).and_then(|objects| next(&objects)) {
+        let found = match query(&self.services, &format!("SELECT * FROM {class}"))
+            .and_then(|objects| wmi_query::next(&objects, WBEM_INFINITE))
+        {
             Ok(object) => object.and_then(|o| get_text(&o, "__PATH")).map(BSTR::from),
             Err(e) if is_access_denied(&e) => return Err(access_denied()),
             Err(e) if is_missing(&e) => None,
@@ -491,27 +451,36 @@ impl Connection {
         Ok(object)
     }
 
-    /// A fresh instance of the method's input parameters (None when it takes none) and their declarations.
-    fn method_parameters(
-        &mut self,
-        class: &str,
-        method: &str,
-    ) -> windows::core::Result<Option<(IWbemClassObject, Vec<Parameter>)>> {
+    /// Populates the cached signature for `(class, method)` if not already cached.
+    fn ensure_method(&mut self, class: &str, method: &str) -> windows::core::Result<()> {
+        if self.methods.get(class).is_some_and(|m| m.contains_key(method)) {
+            return Ok(());
+        }
         let definition = self.class(class)?;
         let mut input = None;
-        let name = windows::core::HSTRING::from(method);
+        let name = HSTRING::from(method);
         // SAFETY: plain COM calls; the signature objects are owned.
-        unsafe {
+        let cached_input = unsafe {
             definition.GetMethod(PCWSTR(name.as_ptr()), 0, &mut input, std::ptr::null_mut())?;
-            let Some(signature) = input else {
-                return Ok(None);
-            };
-            let parameters = properties(&signature)?
-                .into_iter()
-                .map(|(name, _, cim_type)| Parameter { name, cim_type })
-                .collect();
-            Ok(Some((signature.SpawnInstance(0)?, parameters)))
-        }
+            match input {
+                Some(signature) => {
+                    let parameters = wmi_query::properties(&signature)?
+                        .into_iter()
+                        .map(|(name, _, cim_type)| (HSTRING::from(&name), Parameter { name, cim_type }))
+                        .collect();
+                    Some((signature, parameters))
+                }
+                None => None,
+            }
+        };
+        self.methods.entry(class.to_owned()).or_default().insert(
+            method.to_owned(),
+            MethodSignature {
+                method_bstr: BSTR::from(method),
+                input: cached_input,
+            },
+        );
+        Ok(())
     }
 
     /// Calls `method` on the class's instance with what `fill` puts in, returning every output with its CIM type.
@@ -519,7 +488,7 @@ impl Connection {
         &mut self,
         class: &str,
         method: &str,
-        fill: impl FnOnce(Option<&IWbemClassObject>, &[Parameter]) -> Result<()>,
+        fill: impl FnOnce(Option<&IWbemClassObject>, &[(HSTRING, Parameter)]) -> Result<()>,
     ) -> Result<Vec<(String, Cim)>> {
         let path = self
             .instance(class)?
@@ -531,22 +500,27 @@ impl Connection {
                 Error::wmi(format!("{class}.{method} failed: {}", status_name(e.code())))
             }
         };
-        let parameters = self.method_parameters(class, method).map_err(failed)?;
-        let (input, declared) = match &parameters {
-            Some((input, declared)) => (Some(input), declared.as_slice()),
+        self.ensure_method(class, method).map_err(failed)?;
+        let sig = &self.methods[class][method];
+        let (input, declared) = match &sig.input {
+            Some((signature, declared)) => {
+                // SAFETY: `signature` is a valid cached WMI input class object in the MTA.
+                let instance = unsafe { signature.SpawnInstance(0) }.map_err(failed)?;
+                (Some(instance), declared.as_slice())
+            }
             None => (None, &[][..]),
         };
-        fill(input, declared)?;
+        fill(input.as_ref(), declared)?;
         let mut output = None;
         // SAFETY: plain COM call with an out slot.
         unsafe {
             self.services
                 .ExecMethod(
                     &path,
-                    &BSTR::from(method),
+                    &sig.method_bstr,
                     WBEM_GENERIC_FLAG_TYPE(0),
                     None,
-                    input,
+                    input.as_ref(),
                     Some(&mut output),
                     None,
                 )
@@ -555,7 +529,7 @@ impl Connection {
         let Some(output) = output else {
             return Ok(Vec::new());
         };
-        let values = properties(&output).map_err(failed)?;
+        let values = wmi_query::properties(&output).map_err(failed)?;
         Ok(values
             .into_iter()
             .map(|(name, value, cim_type)| (name, from_variant(&value, cim_type)))
@@ -563,10 +537,9 @@ impl Connection {
     }
 }
 
-fn put(input: &IWbemClassObject, name: &str, value: &Variant) -> Result<()> {
-    let wide = windows::core::HSTRING::from(name);
+fn put(input: &IWbemClassObject, wide_name: &HSTRING, name: &str, value: &Variant) -> Result<()> {
     // SAFETY: the value is a valid VARIANT for the call's duration.
-    unsafe { input.Put(PCWSTR(wide.as_ptr()), 0, &value.0, 0) }
+    unsafe { input.Put(PCWSTR(wide_name.as_ptr()), 0, &value.0, 0) }
         .map_err(|e| Error::wmi(format!("{} could not be set: {}", name, status_name(e.code()))))
 }
 
@@ -578,17 +551,17 @@ impl WmiTransport for WindowsWmi {
     fn invoke(&self, class: &str, method: &str, input: u64) -> Result<u64> {
         self.with(|c| {
             let outputs = c.call(class, method, |parameters, declared| {
-                let (Some(parameters), [parameter]) = (parameters, declared) else {
+                let (Some(parameters), [(wide_name, parameter)]) = (parameters, declared) else {
                     return Err(Error::wmi(format!("{class}.{method} does not take one value.")));
                 };
-                // As the C# transport did: the input is cut to the parameter's width.
+                // The input is cut to the parameter's width.
                 let value = match parameter.base() {
                     CIM_UINT8 => Variant::from_u8(input as u8),
                     CIM_UINT16 => Variant::from_i32(input as u16 as i32),
                     CIM_UINT32 => Variant::from_i32(input as u32 as i32),
                     _ => Variant::from_text(&input.to_string()),
                 };
-                put(parameters, &parameter.name, &value)
+                put(parameters, wide_name, &parameter.name, &value)
             })?;
             let scalars: Vec<(String, Cim)> = outputs
                 .into_iter()
@@ -602,11 +575,13 @@ impl WmiTransport for WindowsWmi {
         self.with(|c| {
             let outputs = c.call(class, method, |parameters, declared| {
                 match (input, parameters, declared) {
-                    (Some(bytes), Some(parameters), [parameter]) => {
-                        put(parameters, &parameter.name, &Variant::from_bytes(bytes))
+                    (Some(bytes), Some(parameters), [(wide_name, parameter)]) => {
+                        put(parameters, wide_name, &parameter.name, &Variant::from_bytes(bytes))
                     }
-                    (Some(_), Some(_), _) => Err(Error::wmi(format!("{class}.{method} does not take one value."))),
-                    _ => Ok(()),
+                    (Some(_), Some(_), _) | (Some(_), None, _) => {
+                        Err(Error::wmi(format!("{class}.{method} does not take one value.")))
+                    }
+                    (None, _, _) => Ok(()),
                 }
             })?;
             let mut data = None;
@@ -630,23 +605,29 @@ impl WmiTransport for WindowsWmi {
         self.with(|c| {
             let outputs = c.call(class, method, |parameters, declared| {
                 for argument in inputs {
-                    let parameter = declared
+                    let (wide_name, parameter) = declared
                         .iter()
-                        .find(|p| p.name.eq_ignore_ascii_case(&argument.name))
+                        .find(|(_, p)| p.name.eq_ignore_ascii_case(&argument.name))
                         .ok_or_else(|| Error::wmi(format!("{class}.{method} has no parameter {}.", argument.name)))?;
                     let parameters = parameters.expect("a declared parameter has an input object");
-                    put(parameters, &parameter.name, &parameter.to_variant(&argument.value)?)?;
+                    put(
+                        parameters,
+                        wide_name,
+                        &parameter.name,
+                        &parameter.to_variant(&argument.value)?,
+                    )?;
                 }
                 Ok(())
             })?;
             Ok(WmiOutputs::new(
                 outputs
                     .into_iter()
-                    .filter(|(n, _)| n != "ReturnValue")
+                    .filter(|(n, _)| !n.eq_ignore_ascii_case("ReturnValue"))
                     .filter_map(|(name, value)| match value {
                         Cim::Text(text) => Some((name, WmiValue::Text(text))),
                         Cim::Bytes(bytes) => Some((name, WmiValue::Bytes(bytes))),
                         Cim::Unsigned(value) => Some((name, WmiValue::Integer(value))),
+                        Cim::Signed(value) if value >= 0 => Some((name, WmiValue::Integer(value as u64))),
                         _ => None,
                     }),
             ))
@@ -658,7 +639,7 @@ impl WmiTransport for WindowsWmi {
             let read = || -> windows::core::Result<Vec<(usize, String)>> {
                 let objects = query(&c.services, &format!("SELECT InstanceName, {property} FROM {class}"))?;
                 let mut found = Vec::new();
-                while let Some(object) = next(&objects)? {
+                while let Some(object) = wmi_query::next(&objects, WBEM_INFINITE)? {
                     found.push((
                         instance_index(get_text(&object, "InstanceName").as_deref()),
                         get_text(&object, property).unwrap_or_default(),
@@ -678,19 +659,6 @@ impl WmiTransport for WindowsWmi {
                     "{class}.{property} could not be read: {}",
                     status_name(e.code())
                 ))),
-            }
-        })
-    }
-
-    fn has_array_input(&self, class: &str, method: &str) -> Result<bool> {
-        self.with(|c| {
-            if c.instance(class)?.is_none() {
-                return Ok(false);
-            }
-            match c.method_parameters(class, method) {
-                Ok(parameters) => Ok(parameters.is_some_and(|(_, declared)| declared.iter().any(Parameter::is_array))),
-                Err(e) if is_access_denied(&e) => Err(access_denied()),
-                Err(e) => Err(Error::wmi(format!("{class}.{method}: {}", status_name(e.code())))),
             }
         })
     }

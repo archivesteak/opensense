@@ -1,6 +1,6 @@
-//! Tiles in equal columns that fill the width, as many as fit (C#'s `TileGrid` panel). windows-reactor has no custom
-//! panels, so the columns come from the page's width and the tiles go into a grid of that many star columns; rows take
-//! the tallest tile's height.
+//! Tiles in equal columns that fill the width, as many as fit. windows-reactor has no custom panels, so the columns
+//! come from the page's width and the tiles go into a grid of that many star columns; rows take the tallest tile's
+//! height.
 
 use windows_reactor::{Border, Grid, GridLength, KeyedView, View, keyed};
 

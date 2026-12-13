@@ -1,5 +1,4 @@
-//! C#'s FoundationTests: named WMI outputs and firmware events. (Its parameter conversions are private to the WMI
-//! transport in Rust: they are tested there.)
+//! Named WMI outputs and firmware events.
 
 use opensense_contract::ipc::OpenSenseService;
 use opensense_core::engine::OpenSenseEngine;

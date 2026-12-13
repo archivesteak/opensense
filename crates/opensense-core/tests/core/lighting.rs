@@ -1,6 +1,6 @@
-//! C#'s LightingTests: the lighting service over the embedded controller's keyboard, light bars and logo (what goes out,
-//! what is read back, what is refused, resume), their encodings, detection, a Predator's lights over JSON-RPC, the
-//! keyboard's zone count, and adapting settings from one light to another.
+//! The lighting service over the embedded controller's keyboard, light bars and logo (what goes out, what is read
+//! back, what is refused, resume), their encodings, detection, a Predator's lights over JSON-RPC, the keyboard's
+//! zone count, and adapting settings from one light to another.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -49,8 +49,6 @@ fn notices_of(service: &LightingService) -> Arc<Mutex<Vec<ControlNotice>>> {
 fn apply(service: &Arc<LightingService>, config: LightingConfig) {
     service.apply(config).wait_timeout(WAIT).expect("applied").unwrap();
 }
-
-// ---- LightingServiceTests
 
 fn keyboard_caps() -> KeyboardCapabilities {
     KeyboardCapabilities {
@@ -291,8 +289,6 @@ fn an_effect_the_light_lacks_is_refused_with_a_notice() {
     assert_eq!(Some(LightingLocation::Keyboard), notices[0].light);
 }
 
-// ---- LightBarProtocolTests
-
 #[test]
 fn layout_counts_zone_fields_that_are_not_11() {
     // 16-byte form (interface 2.91): no front/left/right bar, a rear bar of seven zones (the eighth field reads 11).
@@ -367,8 +363,6 @@ fn logo_colour_then_behaviour() {
     assert_eq!(0x0003_0001u64, logo_protocol::behavior_input(LogoBehavior::Breathing));
     assert_eq!(0x0004_0001u64, logo_protocol::behavior_input(LogoBehavior::Neon));
 }
-
-// ---- LightBarBackendTests
 
 struct Predator {
     service: Arc<LightingService>,
@@ -577,8 +571,6 @@ fn detection_finds_the_predators_lights_and_none_on_an_an515_57() {
     );
 }
 
-// ---- PredatorLightingIpcTests
-
 #[test]
 fn every_light_crosses_the_wire_and_is_applied() {
     let h = Harness::start(SimulatedMachine::new(SimulatedModel::Predator2024));
@@ -625,8 +617,6 @@ fn every_light_crosses_the_wire_and_is_applied() {
     assert_eq!(LightingEffect::Neon, settings.get("Logo").unwrap().effect);
 }
 
-// ---- KeyboardZoneTests
-
 fn probe_records(records: &[AcerSmbiosRecord]) -> DeviceCapabilities {
     let laptop = SimulatedTransport::new(SimulatedModel::Predator2024, 1, None);
     let smbios = AcerSmbios::new(Some(2), Some(0x5B), records.to_vec(), Vec::new());
@@ -652,8 +642,6 @@ fn the_zone_count_is_the_one_the_bios_names() {
             .any(|l| l.backend == LightingBackendKind::EcKeyboard)
     );
 }
-
-// ---- LightingSettingsTests
 
 fn logo() -> LightingDeviceInfo {
     LightingDeviceInfo {
@@ -718,7 +706,6 @@ fn adapting_static_zones_uses_the_first_lit_zone_when_the_counts_differ() {
     assert_eq!(vec![ZoneSetting::new(true, "#FF0000")], adapted.zones);
 }
 
-/// C# compared records' zone lists by reference and needed `SameAs`; here equality is by contents.
 #[test]
 fn settings_compare_by_zone_contents() {
     let a = LightingSettings::default();

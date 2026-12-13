@@ -292,8 +292,11 @@ pub fn update(device: &HidDeviceInfo, id: Kyd100Light, update: &Kyd100Update) ->
     let mut offset = 2;
     for (usage, value) in UPDATE_USAGES.iter().zip(values) {
         let width = width(device, UPDATE_REPORT, *usage);
-        if width == 0 || offset + width > report.len() {
+        if width == 0 {
             continue;
+        }
+        if offset + width > report.len() {
+            break;
         }
         write(&mut report[offset..offset + width], value);
         offset += width;
@@ -330,7 +333,13 @@ pub struct Kyd100Device {
 impl Kyd100Device {
     /// Opens the interface; None when the laptop has none. `sleep` waits between reports (tests pass a no-op).
     pub fn open(bus: Arc<dyn HidBus>, sleep: Option<Sleep>) -> Option<Kyd100Device> {
-        let channel = HidChannel::open(bus, Arc::new(matches))?;
+        let devices = bus.enumerate();
+        Self::open_from(bus, &devices, sleep)
+    }
+
+    /// Opens the interface from a pre-enumerated HID snapshot.
+    pub fn open_from(bus: Arc<dyn HidBus>, devices: &[HidDeviceInfo], sleep: Option<Sleep>) -> Option<Kyd100Device> {
+        let channel = HidChannel::open_from(bus, devices, Arc::new(matches))?;
         Some(Kyd100Device {
             channel: Mutex::new(channel),
             sleep: sleep.unwrap_or_else(|| Arc::new(std::thread::sleep)),

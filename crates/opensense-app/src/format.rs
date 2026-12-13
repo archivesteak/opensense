@@ -1,12 +1,13 @@
-//! Numbers as the user's regional format writes them (C#'s `Units`, which used the current culture), the temperature
-//! colour scale, and the graphs' sample history.
+//! Numbers as the user's regional format writes them, the temperature colour scale, and the graphs' sample history.
 
+use std::cell::{Ref, RefCell};
+use std::rc::Rc;
 use std::sync::OnceLock;
 
 use windows::Win32::Globalization::{
-    GetLocaleInfoEx, GetUserDefaultLocaleName, LOCALE_INEGNUMBER, LOCALE_IPOSITIVEPERCENT, LOCALE_RETURN_NUMBER,
-    LOCALE_SDECIMAL, LOCALE_SGROUPING, LOCALE_SNEGATIVESIGN, LOCALE_SPERCENT, LOCALE_STHOUSAND, U_ZERO_ERROR,
-    UNUM_PERCENT, unum_close, unum_formatDouble, unum_open,
+    GetLocaleInfoEx, GetUserDefaultLocaleName, LOCALE_IPOSITIVEPERCENT, LOCALE_RETURN_NUMBER, LOCALE_SDECIMAL,
+    LOCALE_SGROUPING, LOCALE_SNEGATIVESIGN, LOCALE_SPERCENT, LOCALE_STHOUSAND, U_ZERO_ERROR, UNUM_PERCENT, unum_close,
+    unum_formatDouble, unum_open,
 };
 
 use crate::controls::canvas::Color;
@@ -22,8 +23,6 @@ struct NumberFormat {
     percent: String,
     /// 0 "# %", 1 "#%", 2 "%#", 3 "% #".
     percent_pattern: u32,
-    /// 1 "-#" (the usual).
-    _negative_pattern: u32,
 }
 
 fn locale_text(kind: u32) -> String {
@@ -36,19 +35,12 @@ fn locale_text(kind: u32) -> String {
 }
 
 fn locale_number(kind: u32) -> u32 {
-    let mut buffer = [0u16; 2];
+    let mut value = 0u32;
     let length = unsafe {
-        GetLocaleInfoEx(
-            windows_core::PCWSTR::null(),
-            kind | LOCALE_RETURN_NUMBER,
-            Some(&mut buffer),
-        )
+        let buffer = std::slice::from_raw_parts_mut((&raw mut value).cast::<u16>(), 2);
+        GetLocaleInfoEx(windows_core::PCWSTR::null(), kind | LOCALE_RETURN_NUMBER, Some(buffer))
     };
-    if length == 0 {
-        1
-    } else {
-        buffer[0] as u32 | ((buffer[1] as u32) << 16)
-    }
+    if length == 0 { 1 } else { value }
 }
 
 fn number_format() -> &'static NumberFormat {
@@ -71,7 +63,6 @@ fn number_format() -> &'static NumberFormat {
                 .filter(|s| !s.is_empty())
                 .unwrap_or_else(|| "%".into()),
             percent_pattern: locale_number(LOCALE_IPOSITIVEPERCENT),
-            _negative_pattern: locale_number(LOCALE_INEGNUMBER),
         }
     })
 }
@@ -174,9 +165,9 @@ pub fn percent(value: Option<f64>) -> String {
     }
 }
 
-/// What goes before and after the number in a percentage, from ICU's percent format for the user's locale. .NET (the
-/// C# app) formats percentages with ICU's patterns and symbols on Windows, and they differ from Windows' own (ru-RU:
-/// "45 %" against "45%"). None where ICU can't be asked.
+/// What goes before and after the number in a percentage, from ICU's percent format for the user's locale. .NET
+/// formats percentages with ICU's patterns and symbols on Windows, and they differ from Windows' own (ru-RU: "45 %"
+/// against "45%"). None where ICU can't be asked.
 fn icu_percent_affixes() -> Option<(String, String)> {
     let mut name = [0u16; 85];
     let length = unsafe { GetUserDefaultLocaleName(&mut name) };
@@ -196,21 +187,25 @@ fn icu_percent_affixes() -> Option<(String, String)> {
             std::ptr::null_mut(),
             &mut status,
         );
-        if format.is_null() || status.0 > 0 {
+        if format.is_null() {
             return None;
         }
-        let length = unum_formatDouble(
-            format.cast(),
-            0.0,
-            buffer.as_mut_ptr(),
-            buffer.len() as i32,
-            std::ptr::null_mut(),
-            &mut status,
-        );
+        let length = if status.0 <= 0 {
+            unum_formatDouble(
+                format.cast(),
+                0.0,
+                buffer.as_mut_ptr(),
+                buffer.len() as i32,
+                std::ptr::null_mut(),
+                &mut status,
+            )
+        } else {
+            0
+        };
         unum_close(format);
         length
     };
-    if status.0 > 0 || length <= 0 {
+    if status.0 > 0 || length <= 0 || length as usize > buffer.len() {
         return None;
     }
     // ICU writes the locale's own zero where it has native digits; .NET writes Latin digits whatever the locale.
@@ -219,7 +214,7 @@ fn icu_percent_affixes() -> Option<(String, String)> {
     Some((text[..start].to_owned(), text[start + zero.len_utf8()..].to_owned()))
 }
 
-/// A moment in local time, as the user's short time format writes it (C#'s "t": "14:05", "2:05 PM").
+/// A moment in local time, as the user's short time format writes it ("14:05", "2:05 PM").
 pub fn short_time(instant: opensense_contract::DateTime) -> String {
     use windows::Win32::Foundation::SYSTEMTIME;
     use windows::Win32::Globalization::{GetTimeFormatEx, LOCALE_SSHORTTIME, TIME_FORMAT_FLAGS, TIME_NOSECONDS};
@@ -257,7 +252,7 @@ pub fn short_time(instant: opensense_contract::DateTime) -> String {
     String::from_utf16_lossy(&buffer[..length as usize - 1])
 }
 
-/// A moment in local time as the user's short date and time formats write it (C#'s "g": "09.12.2026 14:05").
+/// A moment in local time as the user's short date and time formats write it ("09.12.2026 14:05").
 pub fn short_date_time(instant: opensense_contract::DateTime) -> String {
     use windows::Win32::Foundation::SYSTEMTIME;
     use windows::Win32::Globalization::{DATE_SHORTDATE, GetDateFormatEx};
@@ -374,6 +369,53 @@ impl HistoryBuffer {
     pub fn get(&self, index: usize) -> Option<f64> {
         let capacity = self.values.len();
         self.values[(self.next + capacity * 2 - self.count + index) % capacity]
+    }
+}
+
+/// Owned, mutably updated history buffer paired with a monotonic sample revision so charts can share
+/// it in O(1) via [`HistorySeries`] without cloning samples or comparing 300 entries per render.
+pub struct SharedHistory {
+    buffer: Rc<RefCell<HistoryBuffer>>,
+    revision: u64,
+}
+
+impl SharedHistory {
+    pub fn new(capacity: usize) -> Self {
+        Self {
+            buffer: Rc::new(RefCell::new(HistoryBuffer::new(capacity))),
+            revision: 0,
+        }
+    }
+
+    pub fn add(&mut self, value: Option<f64>) {
+        self.buffer.borrow_mut().add(value);
+        self.revision = self.revision.wrapping_add(1);
+    }
+
+    pub fn snapshot(&self) -> HistorySeries {
+        HistorySeries {
+            buffer: Rc::clone(&self.buffer),
+            revision: self.revision,
+        }
+    }
+}
+
+/// O(1)-clonable, O(1)-comparable handle to a [`SharedHistory`] at a specific sample revision.
+#[derive(Clone, Debug)]
+pub struct HistorySeries {
+    buffer: Rc<RefCell<HistoryBuffer>>,
+    revision: u64,
+}
+
+impl PartialEq for HistorySeries {
+    fn eq(&self, other: &Self) -> bool {
+        self.revision == other.revision && Rc::ptr_eq(&self.buffer, &other.buffer)
+    }
+}
+
+impl HistorySeries {
+    pub fn borrow(&self) -> Ref<'_, HistoryBuffer> {
+        self.buffer.borrow()
     }
 }
 

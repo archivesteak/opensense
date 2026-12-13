@@ -1,8 +1,8 @@
-//! The questions the app asks in a dialog over its window (C#'s MainWindow dialogs): one at a time, each with Cancel as
-//! its close button and the C# app's titles, texts, buttons and default button. Whoever asks gets the answer back with
-//! the model.
+//! Modal dialogs over the main window: one at a time, each with Cancel as its close button. Whoever asks gets the
+//! answer back with the model.
 
 use std::collections::VecDeque;
+use std::sync::Arc;
 
 use opensense_contract::hardware::GpuMode;
 use windows_reactor::*;
@@ -37,7 +37,7 @@ pub enum DialogKind {
         user: bool,
     },
     BootLogo {
-        picture: Vec<u8>,
+        picture: Arc<[u8]>,
         turn_on_animation: bool,
     },
 }
@@ -111,7 +111,6 @@ impl Dialogs {
     }
 }
 
-/// The open dialog, for the window to show.
 pub fn view(dialog: &Dialog, cx: &mut ViewContext<MainWindow>) -> ContentDialog {
     let id = dialog.id;
     let text = |message: String| -> View { TextBlock::new().text(message).text_wrapping(TextWrapping::Wrap).into() };
@@ -264,7 +263,7 @@ pub fn view(dialog: &Dialog, cx: &mut ViewContext<MainWindow>) -> ContentDialog 
                 "BootLogo_Confirm_Message"
             });
             let preview = Image::new()
-                .source_data(EncodedImage::new(picture.clone()))
+                .source_data(EncodedImage::new(Arc::clone(picture)))
                 .max_height(240.0)
                 .horizontal_alignment(HorizontalAlignment::Left);
             (

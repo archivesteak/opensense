@@ -1,5 +1,5 @@
 //! What the engine-level tests share: a temporary folder, the engine behind the real JSON-RPC stack over an in-memory
-//! stream (C#'s `IpcTests.Serve`), and waiting for its events.
+//! stream, and waiting for its events.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -129,7 +129,6 @@ pub fn wait_for<T>(events: &Receiver<ServiceEvent>, mut pick: impl FnMut(&Servic
     }
 }
 
-/// Waits up to `timeout` for `condition`.
 pub fn spin_until(timeout: Duration, mut condition: impl FnMut() -> bool) -> bool {
     let start = Instant::now();
     loop {
@@ -143,7 +142,7 @@ pub fn spin_until(timeout: Duration, mut condition: impl FnMut() -> bool) -> boo
     }
 }
 
-/// A clock for the services' delays that only moves when the test moves it (C#'s `FakeTimeProvider`).
+/// A clock for the services' delays that only moves when the test moves it.
 pub struct FakeTime {
     elapsed: Arc<Mutex<Duration>>,
 }
@@ -187,7 +186,7 @@ impl TimeProvider for FakeTime {
     }
 }
 
-/// Made-up pictures with just the headers the boot logo checks read (C#'s `Pictures`).
+/// Made-up pictures with just the headers the boot logo checks read.
 pub mod pictures {
     pub fn gif(width: u16, height: u16) -> Vec<u8> {
         gif_version(width, height, "GIF89a")

@@ -1,9 +1,9 @@
-//! Live sensor readings for the dashboard, tray and graphs (C#'s `MonitorViewModel`).
+//! Live sensor readings for the dashboard, tray and graphs.
 
 use opensense_contract::control::Telemetry;
 use opensense_contract::hardware::{FanBehavior, FanChip, FanId, SensorId};
 
-use crate::format::{self, HistoryBuffer};
+use crate::format::{self, SharedHistory};
 use crate::localization::{self as l10n, names};
 use crate::session::Session;
 
@@ -20,7 +20,6 @@ pub struct FanReading {
     /// Boost on top of the firmware's speed (%): 100 on full speed, `None` while the firmware alone drives the fan.
     pub boost: Option<i32>,
     pub behavior_text: String,
-    pub rpm_history: HistoryBuffer,
 }
 
 impl FanReading {
@@ -31,12 +30,10 @@ impl FanReading {
 
 pub struct MonitorViewModel {
     pub fans: Vec<FanReading>,
-    pub cpu_history: HistoryBuffer,
-    pub gpu_history: HistoryBuffer,
-    pub cpu_load_history: HistoryBuffer,
-    pub gpu_load_history: HistoryBuffer,
-    /// Changes on every sample so graphs know to redraw.
-    pub revision: u64,
+    pub cpu_history: SharedHistory,
+    pub gpu_history: SharedHistory,
+    pub cpu_load_history: SharedHistory,
+    pub gpu_load_history: SharedHistory,
     pub use_fahrenheit: bool,
     pub latest: Option<Telemetry>,
     pub has_gpu: bool,
@@ -49,11 +46,10 @@ impl MonitorViewModel {
     pub fn new(use_fahrenheit: bool) -> Self {
         Self {
             fans: Vec::new(),
-            cpu_history: HistoryBuffer::new(HISTORY_LENGTH),
-            gpu_history: HistoryBuffer::new(HISTORY_LENGTH),
-            cpu_load_history: HistoryBuffer::new(HISTORY_LENGTH),
-            gpu_load_history: HistoryBuffer::new(HISTORY_LENGTH),
-            revision: 0,
+            cpu_history: SharedHistory::new(HISTORY_LENGTH),
+            gpu_history: SharedHistory::new(HISTORY_LENGTH),
+            cpu_load_history: SharedHistory::new(HISTORY_LENGTH),
+            gpu_load_history: SharedHistory::new(HISTORY_LENGTH),
             use_fahrenheit,
             latest: None,
             has_gpu: false,
@@ -119,7 +115,6 @@ impl MonitorViewModel {
                 rpm: None,
                 boost: None,
                 behavior_text: l10n::get("FanBehavior_Auto").to_owned(),
-                rpm_history: HistoryBuffer::new(HISTORY_LENGTH),
             })
             .collect();
         self.has_gpu = caps.has(SensorId::GpuTemperature)
@@ -167,9 +162,7 @@ impl MonitorViewModel {
                 }
                 _ => l10n::get("FanBehavior_Auto").to_owned(),
             };
-            fan.rpm_history.add(fan.rpm.map(f64::from));
         }
         self.latest = Some(t);
-        self.revision += 1;
     }
 }

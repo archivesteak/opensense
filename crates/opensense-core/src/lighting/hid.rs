@@ -57,8 +57,6 @@ fn usb_direction(direction: LightingDirection) -> u8 {
     }
 }
 
-// --- the embedded controller's lighting interface --------------------------------------------------------------------
-
 /// A light on the embedded controller's lighting HID interface: effects for the whole light, static colours LED by LED.
 pub struct Kyd100Lighting {
     device: Arc<Kyd100Device>,
@@ -218,8 +216,6 @@ impl WorkerLight for Kyd100Lighting {
         Ok(self.device.update(light, &update))
     }
 }
-
-// --- per-key USB keyboards -------------------------------------------------------------------------------------------
 
 /// A per-key USB keyboard: one static colour, effects, or a colour per key.
 pub struct UsbKeyboardLight {
@@ -400,8 +396,6 @@ impl WorkerLight for UsbKeyboardLight {
     }
 }
 
-// --- MagForce keys ---------------------------------------------------------------------------------------------------
-
 /// The MagForce keys' own lights (W, A, S, D), through the Sunrex keyboard they sit in.
 pub struct MagKeyLight {
     keyboard: Arc<UsbKeyboardDevice>,
@@ -516,8 +510,6 @@ impl WorkerLight for MagKeyLight {
         )))
     }
 }
-
-// --- Darfon lights ---------------------------------------------------------------------------------------------------
 
 /// A Darfon light: the cover logo (three static colours), the light bar or the InfiniteRing (one).
 pub struct DarfonLight {
@@ -641,8 +633,6 @@ impl WorkerLight for DarfonLight {
     }
 }
 
-// --- the lot ---------------------------------------------------------------------------------------------------------
-
 type Create = Box<dyn Fn(Arc<LightingWorker>, LightingDeviceInfo) -> Arc<dyn LightingBackend> + Send + Sync>;
 
 /// The lights on HID and USB devices, opened for one engine session: the embedded controller's lighting interface
@@ -717,8 +707,9 @@ impl HidLights {
         sleep: Option<Sleep>,
     ) -> HidLights {
         let mut found = HidLights::default();
+        let devices = bus.enumerate();
 
-        if let Some(kyd) = Kyd100Device::open(bus.clone(), sleep.clone()) {
+        if let Some(kyd) = Kyd100Device::open_from(bus.clone(), &devices, sleep.clone()) {
             let kyd = Arc::new(kyd);
             let info = kyd.info();
             found.paths.insert(info.path.to_lowercase());
@@ -774,7 +765,7 @@ impl HidLights {
             // Nothing opened: say what Windows does list on vendor pages, to tell a missing interface from one held by
             // another program.
             let mut vendor: Vec<String> = Vec::new();
-            for device in bus.enumerate().iter().filter(|d| d.usage_page >= 0xFF00) {
+            for device in devices.iter().filter(|d| d.usage_page >= 0xFF00) {
                 let text = device.to_string();
                 if !vendor.contains(&text) {
                     vendor.push(text);
@@ -790,9 +781,11 @@ impl HidLights {
             ));
         }
 
-        if let Some(keyboard) = UsbKeyboardDevice::open(bus.clone(), sleep.clone()) {
+        if let Some(keyboard) = UsbKeyboardDevice::open_from(bus.clone(), &devices, sleep.clone()) {
             let keyboard = Arc::new(keyboard);
-            found.paths.insert(keyboard.info().path.to_lowercase());
+            for path in keyboard.paths() {
+                found.paths.insert(path.to_lowercase());
+            }
             let usb_model = *keyboard.model();
             let windows_key = keyboard.read_windows_key_enabled();
             let auto_off = keyboard.read_auto_off();
@@ -865,7 +858,7 @@ impl HidLights {
             found.keyboard = Some(keyboard);
         }
 
-        for device in DarfonDevice::open_all(bus, sleep) {
+        for device in DarfonDevice::open_all_from(bus, &devices, sleep) {
             let device = Arc::new(device);
             found.paths.insert(device.info().path.to_lowercase());
             let parts: Vec<String> = device.model().parts.iter().map(|p| format!("{p:?}")).collect();

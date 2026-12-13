@@ -2,7 +2,7 @@
 //! changed, latest request wins, and everything again after resume. The backlight's colours are the lighting
 //! service's.
 
-use std::sync::{Arc, Mutex, MutexGuard, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
 use opensense_contract::control::{ControlNotice, KeyboardSettings, KeyboardState, NoticeKind};
@@ -13,6 +13,7 @@ use crate::error::{Error, Result};
 use crate::hardware::acer_device::AcerDevice;
 use crate::hardware::hid::usb_keyboard::UsbKeyboardDevice;
 use crate::hardware::keyboard_protocol;
+use crate::lock;
 use crate::task::{Lifetime, Task};
 use crate::time::TimeProvider;
 
@@ -20,10 +21,6 @@ const RESUME_DELAY: Duration = Duration::from_secs(6);
 const STOP_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub type NoticeHandler = Arc<dyn Fn(ControlNotice) + Send + Sync>;
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(|p| p.into_inner())
-}
 
 /// What the keyboard reports for its settings right now: the firmware, or the USB keyboard where it keeps the Windows
 /// key or auto-off itself.

@@ -1,7 +1,7 @@
-//! Starts the OpenSense window in the notification area when the user signs in (C#'s `AutostartService`). An installed
-//! copy uses the per-user Run key; fan control itself does not depend on it, the service runs from boot. A portable copy
-//! (no service) runs elevated, which a Run entry would make Windows ask about at every sign-in, so it uses a scheduled
-//! task that starts it with full rights instead ([`task`]).
+//! Starts the OpenSense window in the notification area when the user signs in. An installed copy uses the per-user Run
+//! key; fan control itself does not depend on it, the service runs from boot. A portable copy (no service) runs
+//! elevated, which a Run entry would make Windows ask about at every sign-in, so it uses a scheduled task that starts
+//! it with full rights instead ([`task`]).
 
 pub mod scheduler;
 pub mod task;

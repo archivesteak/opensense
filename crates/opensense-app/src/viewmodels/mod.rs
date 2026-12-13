@@ -1,4 +1,4 @@
-//! The pages' state and logic (C#'s view models), kept in the app's model and changed through its messages.
+//! The pages' state and logic, kept in the app's model and changed through its messages.
 
 pub mod battery;
 pub mod bios;

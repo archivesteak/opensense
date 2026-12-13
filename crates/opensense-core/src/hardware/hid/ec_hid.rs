@@ -6,14 +6,9 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use opensense_contract::hardware::{ClockOffsets, EcHidVersion, OperatingMode};
-use windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_ABANDONED, WAIT_OBJECT_0};
-use windows::Win32::System::Threading::{
-    CreateMutexW, MUTEX_MODIFY_STATE, OpenMutexW, ReleaseMutex, SYNCHRONIZATION_ACCESS_RIGHTS,
-    SYNCHRONIZATION_SYNCHRONIZE, WaitForSingleObject,
-};
-use windows::core::HSTRING;
 
 use super::bus::{HidBus, HidDevice, HidDeviceInfo};
+use crate::named_mutex::NamedMutex;
 
 /// What the interface is asked (the command's u16).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -258,10 +253,6 @@ pub fn overclock_profile_for(modes: &[OperatingMode], mode: OperatingMode, profi
     mode_value(modes, mode).filter(|&value| (value as i32) < profiles)
 }
 
-pub fn barrel_adapter(adapter: u16) -> bool {
-    adapter & 1 != 0
-}
-
 const ATTEMPTS: usize = 5;
 const VERSION_ATTEMPTS: usize = 5;
 
@@ -280,55 +271,6 @@ pub fn mutex_name() -> String {
 
 pub type Sleep = Arc<dyn Fn(Duration) + Send + Sync>;
 
-struct MachineLock(HANDLE);
-
-// SAFETY: a mutex handle may be used from any thread (ownership follows the thread that waited, which also releases).
-unsafe impl Send for MachineLock {}
-unsafe impl Sync for MachineLock {}
-
-impl Drop for MachineLock {
-    fn drop(&mut self) {
-        // SAFETY: owned handle.
-        unsafe {
-            let _ = CloseHandle(self.0);
-        }
-    }
-}
-
-impl MachineLock {
-    /// Acer's services create it (or open it) under this name; None when neither is allowed.
-    fn open() -> Option<MachineLock> {
-        let name = HSTRING::from(mutex_name());
-        // SAFETY: plain calls; the handle is owned by the result.
-        unsafe {
-            OpenMutexW(
-                SYNCHRONIZATION_ACCESS_RIGHTS(SYNCHRONIZATION_SYNCHRONIZE.0 | MUTEX_MODIFY_STATE.0),
-                false,
-                &name,
-            )
-            .or_else(|_| CreateMutexW(None, false, &name))
-            .ok()
-            .filter(|h| !h.is_invalid())
-            .map(MachineLock)
-        }
-    }
-
-    /// Whether the lock is held (and must be released).
-    fn take(&self) -> bool {
-        // SAFETY: valid handle.
-        let result = unsafe { WaitForSingleObject(self.0, LOCK_TIMEOUT_MS) };
-        // An abandoned mutex: its owner died mid-exchange; the lock is ours now.
-        result == WAIT_OBJECT_0 || result == WAIT_ABANDONED
-    }
-
-    fn release(&self) {
-        // SAFETY: held by this thread.
-        unsafe {
-            let _ = ReleaseMutex(self.0);
-        }
-    }
-}
-
 struct State {
     device: Option<Box<dyn HidDevice>>,
     info: HidDeviceInfo,
@@ -342,7 +284,8 @@ struct State {
 /// time across the machine: PredatorSense's services lock a named mutex around theirs, and this does too.
 pub struct EcHidDevice {
     bus: Arc<dyn HidBus>,
-    machine_lock: Option<MachineLock>,
+    machine_lock: Option<NamedMutex>,
+    exchange_lock: Mutex<()>,
     sleep: Sleep,
     state: Mutex<State>,
 }
@@ -356,7 +299,12 @@ impl EcHidDevice {
         let info = device.info().clone();
         Some(EcHidDevice {
             bus,
-            machine_lock: if machine_lock { MachineLock::open() } else { None },
+            machine_lock: if machine_lock {
+                NamedMutex::open(&mutex_name()).ok()
+            } else {
+                None
+            },
+            exchange_lock: Mutex::new(()),
             sleep: sleep.unwrap_or_else(|| Arc::new(std::thread::sleep)),
             state: Mutex::new(State {
                 device: Some(device),
@@ -369,7 +317,7 @@ impl EcHidDevice {
     }
 
     fn state(&self) -> std::sync::MutexGuard<'_, State> {
-        self.state.lock().unwrap_or_else(|p| p.into_inner())
+        crate::lock(&self.state)
     }
 
     pub fn info(&self) -> HidDeviceInfo {
@@ -448,7 +396,7 @@ impl EcHidDevice {
     /// Sends `request` and reads the answer 20 ms later; asks again (up to five times) while there is none, or one that
     /// is neither done nor refused. None when none came.
     pub fn exchange(&self, request: &[u8]) -> Option<EcHidReply> {
-        if self.state().disposed {
+        if request.len() < 5 {
             return None;
         }
         let command = u16::from_le_bytes([request[3], request[4]]);
@@ -456,11 +404,17 @@ impl EcHidDevice {
             if attempt > 0 {
                 (self.sleep)(RETRY_DELAY);
             }
-            let locked = self.machine_lock.as_ref().is_some_and(MachineLock::take);
-            let reply = self.once(request);
-            if locked {
-                self.machine_lock.as_ref().expect("held").release();
+            if self.state().disposed {
+                return None;
             }
+            let reply = {
+                let _exchange = crate::lock(&self.exchange_lock);
+                if self.state().disposed {
+                    return None;
+                }
+                let _machine = self.machine_lock.as_ref().and_then(|m| m.lock(LOCK_TIMEOUT_MS));
+                self.once(request)
+            };
             if let Some(reply) = reply.filter(|r| r.is_final() && r.command == command) {
                 return Some(reply);
             }
@@ -511,7 +465,7 @@ impl EcHidDevice {
         true
     }
 
-    /// Closes it for good (C#'s `Dispose`).
+    /// Closes it for good.
     pub fn close(&self) {
         let mut state = self.state();
         state.disposed = true;

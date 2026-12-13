@@ -1,4 +1,4 @@
-//! C#'s BatteryTests: the `BatteryControl` encoding, USB charging and the power service (charge limit, calibration).
+//! The `BatteryControl` encoding, USB charging and the power service (charge limit, calibration).
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;

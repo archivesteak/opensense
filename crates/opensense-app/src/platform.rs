@@ -117,7 +117,6 @@ fn service_status(name: &str) -> Option<windows::Win32::System::Services::SERVIC
     }
 }
 
-/// The service is running or on its way.
 pub fn service_running_or_starting(name: &str) -> bool {
     use windows::Win32::System::Services::{SERVICE_RUNNING, SERVICE_START_PENDING};
     matches!(service_status(name), Some(status)
@@ -185,7 +184,6 @@ pub fn open_as_user(program: &std::path::Path) -> bool {
         .is_ok()
 }
 
-/// How running this executable elevated went.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Elevated {
     Started,
@@ -228,7 +226,6 @@ pub fn open_with_shell(program: &std::path::Path, directory: Option<&std::path::
     result.0 as usize > 32
 }
 
-/// Opens a web page in the user's browser.
 pub fn open_url(url: &str) -> bool {
     use windows::Win32::UI::Shell::ShellExecuteW;
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;

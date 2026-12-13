@@ -209,16 +209,26 @@ impl DarfonDevice {
     /// Opens every Darfon light device present, greeting each as Acer's software does. `sleep` waits between reports
     /// (tests pass a no-op).
     pub fn open_all(bus: Arc<dyn HidBus>, sleep: Option<Sleep>) -> Vec<DarfonDevice> {
+        let devices = bus.enumerate();
+        Self::open_all_from(bus, &devices, sleep)
+    }
+
+    /// Opens every Darfon light device in a pre-enumerated HID snapshot.
+    pub fn open_all_from(
+        bus: Arc<dyn HidBus>,
+        enumerated: &[HidDeviceInfo],
+        sleep: Option<Sleep>,
+    ) -> Vec<DarfonDevice> {
         let sleep = sleep.unwrap_or_else(|| Arc::new(std::thread::sleep));
         let mut devices: Vec<DarfonDevice> = Vec::new();
-        for info in bus.enumerate().into_iter().filter(matches) {
+        for info in enumerated.iter().filter(|d| matches(d)) {
             if devices.iter().any(|d| d.model.product_id == info.product_id) {
                 continue;
             }
             let product = info.product_id;
             let Some(mut channel) = HidChannel::open_info(
                 bus.clone(),
-                &info,
+                info,
                 Arc::new(move |d: &HidDeviceInfo| matches(d) && d.product_id == product),
             ) else {
                 continue;

@@ -1,5 +1,5 @@
 //! The OpenSense app (WinUI 3 through windows-reactor): a client of the OpenSense service, or the engine's host in a
-//! portable copy (C#'s Program).
+//! portable copy.
 
 #![windows_subsystem = "windows"]
 

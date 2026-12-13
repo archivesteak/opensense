@@ -102,10 +102,13 @@ unsafe extern "system" fn window_proc(hwnd: HWND, message: u32, wparam: WPARAM, 
         let handler = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *const Handler;
         if message == WM_NCDESTROY {
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
-        } else if !handler.is_null()
-            && let Some(result) = (*handler)(hwnd, message, wparam, lparam)
-        {
-            return result;
+        } else if !handler.is_null() {
+            // Keep the closure alive even if handling this message drops the owning MessageWindow re-entrantly.
+            Rc::increment_strong_count(handler);
+            let handler = Rc::from_raw(handler);
+            if let Some(result) = handler(hwnd, message, wparam, lparam) {
+                return result;
+            }
         }
         DefWindowProcW(hwnd, message, wparam, lparam)
     }

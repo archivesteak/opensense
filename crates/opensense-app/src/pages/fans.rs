@@ -1,5 +1,5 @@
-//! The Fans page (C#'s FansPage): the fan mode, each fan, Auto's boost, CoolBoost, the fan table, Dust Defender, Custom's
-//! per-fan boosts and curves, and handing the fans back when OpenSense stops.
+//! The Fans page: the fan mode, each fan, Auto's boost, CoolBoost, the fan table, Dust Defender, Custom's per-fan
+//! boosts and curves, and handing the fans back when OpenSense stops.
 
 use windows_reactor::*;
 
@@ -19,7 +19,7 @@ use crate::viewmodels::monitor::FanReading;
 
 const MIN_COLUMN_WIDTH: f64 = 260.0;
 
-pub fn view(model: &Model, theme: Theme, cx: &mut ViewContext<MainWindow>) -> Vec<View> {
+pub fn view(model: &Model, theme: Theme, animate_boost: bool, cx: &mut ViewContext<MainWindow>) -> Vec<View> {
     let fans = &model.fans;
     let width = model.page_width();
     let mut children: Vec<View> = vec![
@@ -31,7 +31,12 @@ pub fn view(model: &Model, theme: Theme, cx: &mut ViewContext<MainWindow>) -> Ve
         .monitor
         .fans
         .iter()
-        .map(|fan| (format!("fan-{}", fan.id.name()), fan_tile(fan, model, theme)))
+        .map(|fan| {
+            (
+                format!("fan-{}", fan.id.name()),
+                fan_tile(fan, model, theme, animate_boost),
+            )
+        })
         .collect();
     if !tiles.is_empty() {
         children.push(tile_grid::view(tiles, width, MIN_COLUMN_WIDTH));
@@ -171,15 +176,15 @@ fn mode_card(model: &Model, theme: Theme, cx: &mut ViewContext<MainWindow>) -> V
 }
 
 /// A fan: its name and what drives it, its rotor, its speed.
-fn fan_tile(fan: &FanReading, model: &Model, theme: Theme) -> View {
+fn fan_tile(fan: &FanReading, model: &Model, theme: Theme, animate_boost: bool) -> View {
     let rotor = FanRotorInput {
         rpm: fan.rpm.unwrap_or(0),
         boost: fan.boost.map(f64::from),
         palette: theme.palette(),
         animate: model.animate(),
+        animate_boost,
     };
-    // The C# app wrote number and unit as two runs of one text on a shared baseline; here the unit's text sits lower by
-    // the difference between their baselines (measured).
+    // The unit's text sits lower by the difference between the number and unit baselines (measured).
     let speed = StackPanel::new()
         .orientation(Orientation::Horizontal)
         .horizontal_alignment(HorizontalAlignment::Center)
@@ -289,8 +294,8 @@ fn manual_card(
         .into()
 }
 
-/// The arrow keys move the fixed boost a whole step, as the C# slider's SmallChange of 10 did (WinUI's default of 1
-/// rounds back to the step it left); Home and End go to the ends.
+/// The arrow keys move the fixed boost a whole step (WinUI's default SmallChange of 1 rounds back to the step it left);
+/// Home and End go to the ends.
 fn boost_keys(index: usize, percent: f64, slider: Slider, cx: &mut ViewContext<MainWindow>) -> View {
     let sender = cx.sender();
     let step = f64::from(opensense_contract::control::fan_speed::STEP);

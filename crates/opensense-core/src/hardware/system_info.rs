@@ -56,8 +56,8 @@ impl PowerSource for SystemPowerSource {
 
 /// This process runs with administrator rights (an elevated token, or LocalSystem).
 pub fn is_elevated() -> bool {
-    let mut sid = [0u8; SECURITY_MAX_SID_SIZE as usize];
-    let mut size = sid.len() as u32;
+    let mut sid = [0u32; (SECURITY_MAX_SID_SIZE as usize).div_ceil(4)];
+    let mut size = size_of_val(&sid) as u32;
     let sid = PSID(sid.as_mut_ptr().cast());
     let mut member = BOOL(0);
     // SAFETY: the SID buffer is as large as any SID; the token is the caller's own (None).
@@ -106,7 +106,7 @@ pub fn snid(serial_number: Option<&str>) -> Option<String> {
         return None;
     }
     let middle_text: String = serial[13..18].iter().collect();
-    // .NET's AllowHexSpecifier: hex digits only, no sign or prefix.
+    // Hex digits only (no sign or prefix).
     if !middle_text.chars().all(|c| c.is_ascii_hexdigit()) {
         return None;
     }

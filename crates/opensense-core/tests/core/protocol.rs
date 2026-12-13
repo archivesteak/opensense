@@ -1,4 +1,4 @@
-//! C#'s ProtocolTests and GpuAdapterTests: the firmware's encodings, the serial number's SNID and the GPUs DXGI lists.
+//! The firmware's encodings, the serial number's SNID and the GPUs DXGI lists.
 
 use opensense_contract::hardware::{FanBehavior, FanChannel, GpuMode, OperatingMode, SensorId};
 use opensense_core::hardware::acer_protocol::{self, MiscSetting};

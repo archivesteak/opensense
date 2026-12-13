@@ -1,4 +1,4 @@
-//! C#'s ControlTests: curves, the curve follower and the fan control loop.
+//! Curves, the curve follower and the fan control loop.
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -123,7 +123,6 @@ fn max_profile() -> ControlProfile {
     }
 }
 
-/// A clock the test moves by hand.
 pub struct ManualClock(Arc<Mutex<DateTime>>);
 
 impl ManualClock {
@@ -170,7 +169,6 @@ fn create_plain(profile: ControlProfile) -> (Arc<FanControlService>, Arc<FakeFir
     create(profile, Setup::default())
 }
 
-/// Collects the notices the loop raises.
 pub fn collect_notices(service: &FanControlService) -> Arc<Mutex<Vec<ControlNotice>>> {
     let notices = Arc::new(Mutex::new(Vec::new()));
     let sink = notices.clone();
@@ -181,7 +179,6 @@ pub fn collect_notices(service: &FanControlService) -> Arc<Mutex<Vec<ControlNoti
     notices
 }
 
-/// Waits up to `timeout` for `condition`.
 pub fn spin_until(timeout: Duration, mut condition: impl FnMut() -> bool) -> bool {
     let start = Instant::now();
     loop {
@@ -780,6 +777,96 @@ fn a_refused_fan_table_raises_a_notice() {
     service.tick().unwrap();
 
     assert!(lock(&notices).iter().any(|n| n.kind == NoticeKind::FanTableRejected));
+}
+
+#[test]
+fn rejected_mode_is_not_retried_every_tick_until_target_changes_or_reapplied() {
+    let fw = FakeFirmware::with(|s| s.supports_modes = true);
+    let device = AcerDevice::new(fw.transport());
+    let caps = probe(&device, None, None, None).unwrap();
+    let profile = ControlProfile {
+        operating_mode: Some(OperatingMode::Performance),
+        ..Default::default()
+    };
+    let service = FanControlService::new(
+        device,
+        caps,
+        Arc::new(FakeLoad),
+        FakePower::new(),
+        profile.clone(),
+        FanControlOptions::default(),
+    );
+    let notices = collect_notices(&service);
+    fw.state().reject_everything = true;
+
+    for _ in 0..4 {
+        skip_sample_throttle(&service);
+        service.tick().unwrap();
+    }
+    let rejected_count = lock(&notices)
+        .iter()
+        .filter(|n| n.kind == NoticeKind::OperatingModeRejected)
+        .count();
+    assert_eq!(1, rejected_count);
+
+    // Changing the target tries the new mode.
+    service.update(ControlProfile {
+        operating_mode: Some(OperatingMode::Turbo),
+        ..profile
+    });
+    service.tick().unwrap();
+    let rejected_count = lock(&notices)
+        .iter()
+        .filter(|n| n.kind == NoticeKind::OperatingModeRejected)
+        .count();
+    assert_eq!(2, rejected_count);
+
+    // Reapply clears the refusal and retries once.
+    service.reapply_after(&[Duration::ZERO]);
+    service.tick().unwrap();
+    let rejected_count = lock(&notices)
+        .iter()
+        .filter(|n| n.kind == NoticeKind::OperatingModeRejected)
+        .count();
+    assert_eq!(3, rejected_count);
+}
+
+#[test]
+fn non_sampled_ticks_do_not_increment_cpu_misses_toward_failsafe() {
+    let now = ManualClock::at("2026-09-24T12:00:00Z");
+    let (service, fw, _) = create(
+        ControlProfile {
+            auto_boost: true,
+            ..Default::default()
+        },
+        Setup {
+            clock: Some(now.clock()),
+            ..Default::default()
+        },
+    );
+    let notices = collect_notices(&service);
+    fw.state().cpu_temp = None;
+
+    // First tick samples (cpu_misses = 1).
+    service.tick().unwrap();
+    assert!(!service.latest().unwrap().failsafe);
+
+    // Rapid ticks without advancing the clock don't sample and must not trip failsafe.
+    for _ in 0..5 {
+        service.tick().unwrap();
+        assert!(!service.latest().unwrap().failsafe);
+    }
+    assert!(!lock(&notices).iter().any(|n| n.kind == NoticeKind::FansHandedBack));
+
+    // Two more sampled ticks reach 3 misses and trigger failsafe.
+    now.advance(Duration::from_secs(1));
+    service.tick().unwrap();
+    assert!(!service.latest().unwrap().failsafe);
+
+    now.advance(Duration::from_secs(1));
+    service.tick().unwrap();
+    assert!(service.latest().unwrap().failsafe);
+    assert!(lock(&notices).iter().any(|n| n.kind == NoticeKind::FansHandedBack));
 }
 
 #[test]

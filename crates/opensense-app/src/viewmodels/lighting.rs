@@ -1,6 +1,6 @@
-//! The laptop's lights, one at a time: static zone colours, an effect or a colour per key, plus brightness (C#'s
-//! `LightingViewModel`). Nothing here talks to the engine: the app sends [`LightingViewModel::config`] once a change has
-//! settled ([`APPLY_DELAY`]).
+//! The laptop's lights, one at a time: static zone colours, an effect or a colour per key, plus brightness. Nothing
+//! here talks to the engine: the app sends [`LightingViewModel::config`] once a change has settled
+//! ([`APPLY_DELAY`]).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
@@ -61,7 +61,7 @@ impl KeyGroup {
     }
 }
 
-/// What the light shows: its static colours, an effect, or a colour per key (C#'s ModeIndex 0, 1, 2).
+/// What the light shows: its static colours, an effect, or a colour per key.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum LightingMode {
     #[default]
@@ -134,7 +134,7 @@ pub struct LightingViewModel {
     selected_keys: BTreeSet<String>,
     /// Changes whenever anything visible in the preview changes.
     pub preview_revision: u64,
-    /// The last change, and whether it still waits to be sent (C#'s apply timer running).
+    /// The last change, and whether it still waits to be sent.
     generation: u64,
     pending: bool,
 }
@@ -322,8 +322,6 @@ impl LightingViewModel {
         self.selected_keys.contains(key)
     }
 
-    // ----- Loading -----
-
     /// Called once the device session is ready, and whenever it changes. A change still waiting to be sent is dropped.
     pub fn attach(&mut self, session: &Session) {
         let shown = self.device().map(|d| d.id.clone());
@@ -437,7 +435,7 @@ impl LightingViewModel {
         self.preview_revision += 1;
     }
 
-    // ----- What the user changes; each returns the change to send later -----
+    // What the user changes; each returns the change generation to send later.
 
     /// Shows another light. What the light shown so far was set to goes out first, if it still waited.
     pub fn select_device(&mut self, index: usize, session: &Session) -> Option<LightingConfig> {
@@ -617,7 +615,6 @@ impl LightingViewModel {
         }
     }
 
-    /// Selects a group of keys.
     pub fn select_keys(&mut self, group: KeyGroup) {
         let Some(device) = self.device() else { return };
         let keys: Vec<String> = if group == KeyGroup::All {
@@ -648,8 +645,6 @@ impl LightingViewModel {
         self.pending = true;
         Some(self.generation)
     }
-
-    // ----- What goes to the engine -----
 
     /// The lighting to send for change `generation`; `None` when a later change will send its own.
     pub fn config(&mut self, generation: u64, session: &Session) -> Option<LightingConfig> {

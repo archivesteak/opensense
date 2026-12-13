@@ -1,4 +1,4 @@
-//! The pages under the navigation (C#'s Views), drawn from the app's model.
+//! The pages under the navigation, drawn from the app's model.
 
 pub mod dashboard;
 pub mod fans;
@@ -6,6 +6,8 @@ pub mod lighting;
 pub mod settings;
 pub mod system;
 pub mod transition;
+
+use std::time::Instant;
 
 use windows_reactor::*;
 
@@ -67,6 +69,22 @@ pub fn view(
         .into()
 }
 
+/// Whether `page` is currently visible on screen so its fan boost rings may ease smoothly.
+/// Hidden, outgoing, and pre-mounting/delayed incoming layers snap directly to the current boost.
+fn layer_animates_boost(model: &Model, page: Page, now: Instant) -> bool {
+    if !model.animate() {
+        return false;
+    }
+    match model.shell.page_transition {
+        None => true,
+        Some(PageTransition::Initial { started, .. }) => started,
+        Some(PageTransition::Switch { to, started_at, .. }) => {
+            page == to
+                && started_at.is_some_and(|t0| now.saturating_duration_since(t0) >= transition::OUTGOING_FADE_DURATION)
+        }
+    }
+}
+
 fn page_layer(
     page: Page,
     opacity: f64,
@@ -76,19 +94,28 @@ fn page_layer(
     animator: &transition::PageAnimator,
     cx: &mut ViewContext<MainWindow>,
 ) -> Border {
+    let animate_boost = layer_animates_boost(model, page, Instant::now());
     let children = match page {
-        Page::Dashboard => dashboard::view(model, theme, cx),
-        Page::Fans => fans::view(model, theme, cx),
+        Page::Dashboard => dashboard::view(model, theme, animate_boost, cx),
+        Page::Fans => fans::view(model, theme, animate_boost, cx),
         Page::Lighting => lighting::view(model, theme, cx),
         Page::System => system::view(model, theme, cx),
         Page::Settings => settings::view(model, theme, cx),
     };
-    let scroll = ScrollView::new().content(
-        Border::new()
-            .max_width(theme::PAGE_MAX_WIDTH)
-            .padding(theme::page_padding())
-            .content(StackPanel::new().spacing(16.0).children(children)),
-    );
+    // Use `ScrollViewer` (DirectManipulation -> `ninput.dll`), matching Windows Settings:
+    // `CHAR_TRANSLATION_Y = (viewportHeight * 0.15) / 3.0` (15 % of viewport height per notch at the default 3 lines,
+    // 250 ms cubic-bezier smooth scroll). WinUI 3's newer `ScrollView` routes mouse wheels through `dwmcorei.dll`,
+    // where `CPointerDeviceCache::Query` only handles pointer digitizers and passes `0.0` for mice, leaving `ninput`
+    // stuck at its 16 px/line (48 physical px/notch) fallback.
+    let scroll = ScrollViewer::new()
+        .horizontal_scroll_bar_visibility(ScrollBarVisibility::Disabled)
+        .vertical_scroll_bar_visibility(ScrollBarVisibility::Auto)
+        .content(
+            Border::new()
+                .max_width(theme::PAGE_MAX_WIDTH)
+                .padding(theme::page_padding())
+                .content(StackPanel::new().spacing(16.0).children(children)),
+        );
     // Outer `Border` hides `to` during pre-mount (`0.0 -> 1.0` once the GPU batch is armed) and controls hit-testing;
     // inner `Grid` owns the GPU Compositor `Opacity` and `Translation.Y` animations via `PageAnimator`.
     Border::new()
@@ -281,5 +308,38 @@ mod tests {
         model.navigate(Page::System);
         assert_eq!(model.shell.page, Page::System);
         assert!(model.shell.page_transition.is_none());
+    }
+
+    #[test]
+    fn layer_animates_boost_only_when_page_is_visible() {
+        let mut model = ready_model(true);
+        let t0 = Instant::now();
+
+        // Settled active page: eases.
+        assert!(layer_animates_boost(&model, Page::Dashboard, t0));
+
+        // Window hidden: snaps.
+        model.window_visible = false;
+        assert!(!layer_animates_boost(&model, Page::Dashboard, t0));
+        model.window_visible = true;
+
+        // Pre-mounting incoming page (`started_at: None`): both outgoing and incoming snap.
+        model.navigate_at(Page::Fans, t0);
+        let Some(PageTransition::Switch { id, .. }) = model.shell.page_transition else {
+            panic!("expected Switch");
+        };
+        assert!(!layer_animates_boost(&model, Page::Dashboard, t0));
+        assert!(!layer_animates_boost(&model, Page::Fans, t0));
+
+        // During the 150 ms outgoing fade: incoming page is still invisible on GPU -> snaps.
+        model.start_page_transition_at(id, t0);
+        let during_fade = t0 + Duration::from_millis(100);
+        assert!(!layer_animates_boost(&model, Page::Dashboard, during_fade));
+        assert!(!layer_animates_boost(&model, Page::Fans, during_fade));
+
+        // Once the incoming page reveals (>= 150 ms): incoming eases, outgoing stays snapping.
+        let after_reveal = t0 + transition::OUTGOING_FADE_DURATION;
+        assert!(!layer_animates_boost(&model, Page::Dashboard, after_reveal));
+        assert!(layer_animates_boost(&model, Page::Fans, after_reveal));
     }
 }

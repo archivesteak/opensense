@@ -1,8 +1,8 @@
-//! A blower fan whose impeller spins at a speed derived from the RPM and smears as it speeds up, inside a ring that shows
-//! the boost OpenSense adds on top of the firmware's speed (C#'s `FanRotor`). The spin runs on the compositor thread (a
-//! composition visual showing the impeller's swap chain, turned by key-frame animations); the ring eases smoothly to
-//! new boosts on WinUI's `CompositionTarget::Rendering` frames and stops listening once it settles. Nothing moves while
-//! the window is hidden or Windows' animation effects are off.
+//! A blower fan whose impeller spins at a speed derived from the RPM and smears as it speeds up, inside a ring
+//! showing the boost OpenSense adds on top of the firmware's speed. The spin runs on the compositor thread (a
+//! composition visual showing the impeller's drawing surface, turned by key-frame animations); the ring eases
+//! smoothly to new boosts on WinUI's `CompositionTarget::Rendering` frames and stops listening once it settles.
+//! Nothing moves while the window is hidden or Windows' animation effects are off.
 
 use std::cell::RefCell;
 use std::f32::consts::{PI, TAU};
@@ -39,6 +39,8 @@ pub struct FanRotorInput {
     pub palette: Palette,
     /// Windows' animation effects are on and the window is on screen.
     pub animate: bool,
+    /// The boost ring may ease smoothly (false while the page layer is hidden or pre-mounting).
+    pub animate_boost: bool,
 }
 
 pub struct FanRotor {
@@ -74,6 +76,7 @@ impl Component for FanRotor {
             impeller: Impeller::default(),
             palette: input.palette,
             animate: input.animate,
+            animate_boost: input.animate && input.animate_boost,
             rpm: input.rpm,
             from_speed: 0.0,
             to_speed: 0.0,
@@ -115,6 +118,8 @@ impl Component for FanRotor {
         let boost_active = {
             let mut rotor = self.rotor.borrow_mut();
             let animate_changed = rotor.animate != input.animate;
+            let was_animating_boost = rotor.animate_boost;
+            let now_animating_boost = input.animate && input.animate_boost;
             let rpm_changed = rotor.rpm != input.rpm;
             let palette_changed = rotor.palette != input.palette;
             if palette_changed {
@@ -129,7 +134,9 @@ impl Component for FanRotor {
                 let speed = turns_per_second(input.rpm);
                 rotor.spin_to(speed, true);
             }
-            let ring_changed = rotor.boost.set_target(input.boost, input.animate, Instant::now());
+            rotor.animate_boost = now_animating_boost;
+            let ease_boost = should_ease_boost(was_animating_boost, now_animating_boost, rotor.ring.is_ready());
+            let ring_changed = rotor.boost.set_target(input.boost, ease_boost, Instant::now());
             if palette_changed || ring_changed {
                 rotor.redraw_ring();
             }
@@ -231,6 +238,12 @@ fn boost_percent(boost: Option<f64>) -> f64 {
     boost.filter(|b| b.is_finite()).unwrap_or(0.0).clamp(0.0, 100.0)
 }
 
+/// The boost ring eases only while it was already visibly animating and has created its surface;
+/// returning from a hidden window/page or updating before first paint snaps directly to the current boost.
+fn should_ease_boost(was_animating: bool, now_animating: bool, ring_ready: bool) -> bool {
+    was_animating && now_animating && ring_ready
+}
+
 /// Subscribes to WinUI's frames while any fan's boost ring is animating, and leaves them otherwise.
 fn update_rendering(busy: bool) {
     let active = ROTORS.with(|rotors| {
@@ -294,6 +307,7 @@ struct Rotor {
     impeller: Impeller,
     palette: Palette,
     animate: bool,
+    animate_boost: bool,
     rpm: i32,
     // The impeller eases from `from_speed` to `to_speed` (turns per second), starting at `ramp_start`.
     from_speed: f64,
@@ -307,7 +321,7 @@ impl Rotor {
     fn redraw_ring(&mut self) {
         let (boost, palette) = (self.boost.shown, self.palette);
         self.ring
-            .draw(&|painter, width, height| draw_ring(boost, painter, width, height, &palette));
+            .draw(&mut |painter, width, height| draw_ring(boost, painter, width, height, &palette));
     }
     fn on_host(&mut self, event: CompositionHostEvent) {
         match event {
@@ -369,8 +383,8 @@ impl Rotor {
             return;
         }
         let (impeller, palette) = (self.impeller, self.palette);
-        let draw = |painter: &mut Painter, width: f32, height: f32| impeller.draw(painter, width, height, &palette);
-        self.canvas.draw(visual, diameter, diameter, self.scale, &draw);
+        let mut draw = |painter: &mut Painter, width: f32, height: f32| impeller.draw(painter, width, height, &palette);
+        self.canvas.draw(visual, diameter, diameter, self.scale, &mut draw);
         // The drawing sized the visual to its whole pixels.
         let side = visual.Size().map_or(diameter as f32, |size| size.x);
         _ = visual.SetOffset(Vector3 {
@@ -513,7 +527,7 @@ fn cruise(visual: &SpriteVisual, speed: f64) {
     }
 }
 
-/// .NET's `{0:0.###}` (invariant): up to three decimals, no trailing zeros.
+/// Up to three decimals, no trailing zeros.
 fn decimals(value: f64) -> String {
     let text = format!("{value:.3}");
     text.trim_end_matches('0').trim_end_matches('.').to_owned()
@@ -626,7 +640,13 @@ impl Impeller {
     }
 }
 
-fn blades(painter: &Painter, center: (f32, f32), inner: f32, outer: f32, offset: f32) -> crate::controls::canvas::Path {
+fn blades(
+    painter: &mut Painter,
+    center: (f32, f32),
+    inner: f32,
+    outer: f32,
+    offset: f32,
+) -> crate::controls::canvas::Path {
     let at = |radius: f32, angle: f32| (center.0 + radius * angle.cos(), center.1 + radius * angle.sin());
     let mut builder = painter.path();
     for i in 0..BLADES {
@@ -704,5 +724,29 @@ mod tests {
         assert!(anim.set_target(Some(80.0), false, t0));
         assert!(!anim.active);
         assert_eq!(anim.shown, 80.0);
+    }
+
+    #[test]
+    fn boost_snaps_when_returning_from_hidden_or_before_surface_ready() {
+        let t0 = Instant::now();
+        let mut anim = BoostAnimation::new(Some(40.0));
+
+        // Window/page hidden -> resumed with a new boost value: snap immediately instead of easing from 40 %.
+        assert!(!should_ease_boost(false, true, true));
+        assert!(anim.set_target(Some(90.0), should_ease_boost(false, true, true), t0));
+        assert!(!anim.active);
+        assert_eq!(anim.shown, 90.0);
+
+        // Before the composition surface is ready: snap immediately.
+        assert!(!should_ease_boost(true, true, false));
+        assert!(anim.set_target(Some(60.0), should_ease_boost(true, true, false), t0));
+        assert!(!anim.active);
+        assert_eq!(anim.shown, 60.0);
+
+        // Once already visibly animating and ready: ease smoothly.
+        assert!(should_ease_boost(true, true, true));
+        assert!(!anim.set_target(Some(100.0), should_ease_boost(true, true, true), t0));
+        assert!(anim.active);
+        assert_eq!(anim.shown, 60.0);
     }
 }

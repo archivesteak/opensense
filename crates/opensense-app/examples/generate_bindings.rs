@@ -2,8 +2,8 @@
 //! notifications, the app-wide resources that carry right-to-left layout). Run it after changing the filters:
 //! `cargo run -p opensense-app --example generate_bindings`, then build again.
 //!
-//! The metadata comes from the Windows App SDK NuGet packages (the versions the C# app was built with; the runtime the
-//! app ships is newer and keeps every interface they name). Set `NUGET_PACKAGES` when the cache isn't `D:\NuGetPackages`.
+//! The metadata comes from the Windows App SDK NuGet packages (the runtime the app ships is newer and keeps every
+//! interface they name). Set `NUGET_PACKAGES` when the cache isn't `D:\NuGetPackages`.
 
 use std::path::PathBuf;
 
@@ -16,13 +16,12 @@ const FILTERS: &[&str] = &[
     "Microsoft.UI.Xaml.Application",
     "Microsoft.UI.Xaml.ResourceDictionary",
     "Microsoft.UI.Xaml.Markup.XamlReader",
-    // The notification-area menu (a XAML menu in a window of its own, as H.NotifyIcon showed it).
+    // The notification-area menu (a XAML menu in a window of its own).
     "Microsoft.UI.Xaml.Hosting.DesktopWindowXamlSource",
     "Microsoft.UI.Content.DesktopChildSiteBridge",
     "Microsoft.UI.Content.ContentSizePolicy",
     "Microsoft.UI.Xaml.UIElement",
     "Microsoft.UI.Xaml.FrameworkElement",
-    "Microsoft.UI.Xaml.Controls.Panel",
     "Microsoft.UI.Xaml.Controls.UIElementCollection",
     "Microsoft.UI.Xaml.Controls.Grid",
     "Microsoft.UI.Xaml.Controls.MenuFlyout",
@@ -30,10 +29,9 @@ const FILTERS: &[&str] = &[
     "Microsoft.UI.Xaml.Controls.RadioMenuFlyoutItem",
     "Microsoft.UI.Xaml.Controls.MenuFlyoutSubItem",
     "Microsoft.UI.Xaml.Controls.MenuFlyoutSeparator",
-    "Microsoft.UI.Xaml.Controls.Primitives.FlyoutShowOptions",
     "Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase",
     "Microsoft.UI.Xaml.Style",
-    // Windows App SDK app notifications (toasts), registered as the C# app registered them.
+    // Windows App SDK app notifications (toasts).
     "Microsoft.Windows.AppNotifications.AppNotificationManager",
     "Microsoft.Windows.AppNotifications.AppNotification",
     "Microsoft.Windows.AppNotifications.Builder.AppNotificationBuilder",
@@ -42,44 +40,40 @@ const FILTERS: &[&str] = &[
     // WinUI's own strings read from its .pri: the Settings item's name for the footer item that replaces it.
     "Microsoft.Windows.ApplicationModel.Resources.ResourceManager",
     "Microsoft.Windows.ApplicationModel.Resources.ResourceMap",
-    "Microsoft.Windows.ApplicationModel.Resources.ResourceContext",
     "Microsoft.Windows.ApplicationModel.Resources.ResourceCandidate",
     // The drawn controls: Direct2D drawings on composition drawing surfaces, shown by sprite visuals (the fan rotor's
-    // impeller spun by the compositor, as the C# app spun it).
+    // impeller spun by the compositor).
     "Microsoft.UI.Composition.CompositionGraphicsDevice",
     "Microsoft.UI.Composition.CompositionDrawingSurface",
     "Microsoft.Graphics.DirectX.DirectXPixelFormat",
     "Microsoft.Graphics.DirectX.DirectXAlphaMode",
     "Microsoft.UI.Composition.Compositor",
-    "Microsoft.UI.Composition.CompositionObject",
     "Microsoft.UI.Composition.Visual",
     "Microsoft.UI.Composition.SpriteVisual",
-    "Microsoft.UI.Composition.CompositionBrush",
     "Microsoft.UI.Composition.CompositionSurfaceBrush",
     "Microsoft.UI.Composition.ICompositionSurface",
-    "Microsoft.UI.Composition.CompositionAnimation",
-    "Microsoft.UI.Composition.KeyFrameAnimation",
     "Microsoft.UI.Composition.ScalarKeyFrameAnimation",
-    "Microsoft.UI.Composition.CompositionEasingFunction",
     "Microsoft.UI.Composition.CubicBezierEasingFunction",
     "Microsoft.UI.Composition.LinearEasingFunction",
     "Microsoft.UI.Composition.CompositionScopedBatch",
-    "Microsoft.UI.Composition.CompositionBatchCompletedEventArgs",
     "Microsoft.UI.Composition.AnimationIterationBehavior",
     "Microsoft.UI.Composition.CompositionBatchTypes",
     "Microsoft.UI.Composition.CompositionStretch",
-    // The keyboard preview plays the controller's effect frame by frame, as the C# one did.
+    // The keyboard preview plays the controller's effect frame by frame.
     "Microsoft.UI.Xaml.Media.CompositionTarget",
     // Native GPU Compositor page transitions (ElementCompositionPreview on each page's visual).
     "Microsoft.UI.Xaml.DependencyProperty",
     "Microsoft.UI.Xaml.PropertyMetadata",
     "Microsoft.UI.Xaml.PropertyChangedCallback",
-    "Microsoft.UI.Xaml.DependencyPropertyChangedEventArgs",
     "Microsoft.UI.Xaml.Setter",
     "Microsoft.UI.Xaml.SetterBaseCollection",
     "Microsoft.UI.Xaml.Media.VisualTreeHelper",
     "Microsoft.UI.Xaml.Hosting.ElementCompositionPreview",
     "Microsoft.UI.Xaml.Automation.AutomationProperties",
+    // Smooth height-synced expand/collapse animation and auto-scroll for SettingsExpander.
+    "Microsoft.UI.Xaml.Controls.Expander",
+    "Microsoft.UI.Xaml.Controls.ScrollViewer",
+    "Microsoft.UI.Xaml.Media.GeneralTransform",
 ];
 
 fn packages() -> PathBuf {

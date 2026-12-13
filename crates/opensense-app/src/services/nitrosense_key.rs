@@ -1,4 +1,4 @@
-//! The laptop's NitroSense key, read the way Acer's agent reads it to open NitroSense (C#'s `NitroSenseKey`):
+//! The laptop's NitroSense key, read the way Acer's agent reads it to open NitroSense:
 //! - keyboard scan code E0 75 with no virtual key, so nothing else reacts to it (measured on the AN515-57);
 //! - on models that send it through Acer's vendor HID collection (usage page 0x88), a report starting 81 FF.
 //!
@@ -10,7 +10,7 @@ use std::rc::Rc;
 
 use windows::Win32::Foundation::{HWND, LRESULT};
 use windows::Win32::UI::Input::{
-    GetRawInputData, HRAWINPUT, RAWINPUT, RAWINPUTDEVICE, RAWINPUTDEVICE_FLAGS, RAWINPUTHEADER, RID_INPUT,
+    GetRawInputData, HRAWINPUT, RAWINPUT, RAWINPUTDEVICE, RAWINPUTDEVICE_FLAGS, RAWINPUTHEADER, RAWKEYBOARD, RID_INPUT,
     RIDEV_INPUTSINK, RIDEV_REMOVE, RIM_TYPEHID, RIM_TYPEKEYBOARD, RegisterRawInputDevices,
 };
 use windows::Win32::UI::WindowsAndMessaging::{RI_KEY_BREAK, RI_KEY_E0, WM_INPUT};
@@ -84,27 +84,39 @@ fn register(target: HWND, flags: RAWINPUTDEVICE_FLAGS) -> windows_core::Result<(
 }
 
 fn on_input(input: HRAWINPUT, key_down: &Cell<bool>, pressed: &dyn Fn()) {
+    const { assert!(size_of::<RAWINPUT>() <= 128) };
     let header_size = size_of::<RAWINPUTHEADER>() as u32;
     let mut size = 0u32;
-    if unsafe { GetRawInputData(input, RID_INPUT, None, &mut size, header_size) } != 0 || size == 0 {
+    if unsafe { GetRawInputData(input, RID_INPUT, None, &mut size, header_size) } != 0 || size < header_size {
         return;
     }
-    // RAWINPUT-aligned storage for the variable-length data.
-    let mut buffer = vec![0u64; (size as usize).div_ceil(8)];
-    if unsafe {
+    // RAWINPUT-aligned storage for the variable-length data (stack buffer avoids per-keystroke allocation).
+    let mut stack = [0u64; 16];
+    let mut heap = Vec::new();
+    let buffer: &mut [u64] = if size as usize <= size_of_val(&stack) {
+        &mut stack
+    } else {
+        heap.resize((size as usize).max(size_of::<RAWINPUT>()).div_ceil(8), 0);
+        &mut heap
+    };
+    let mut capacity = (buffer.len() * 8) as u32;
+    let copied = unsafe {
         GetRawInputData(
             input,
             RID_INPUT,
             Some(buffer.as_mut_ptr().cast()),
-            &mut size,
+            &mut capacity,
             header_size,
         )
-    } != size
-    {
+    };
+    if copied == u32::MAX || copied < header_size {
         return;
     }
     let raw = unsafe { &*(buffer.as_ptr() as *const RAWINPUT) };
     if raw.header.dwType == RIM_TYPEKEYBOARD.0 {
+        if copied < header_size + size_of::<RAWKEYBOARD>() as u32 {
+            return;
+        }
         let key = unsafe { raw.data.keyboard };
         if key.MakeCode != SCAN_CODE || u32::from(key.Flags) & RI_KEY_E0 == 0 {
             return;
@@ -116,9 +128,12 @@ fn on_input(input: HRAWINPUT, key_down: &Cell<bool>, pressed: &dyn Fn()) {
         }
         key_down.set(down);
     } else if raw.header.dwType == RIM_TYPEHID.0 {
+        if copied < header_size + 8 {
+            return;
+        }
         let hid = unsafe { &raw.data.hid };
         // The report follows the two counts (dwSizeHid, dwCount) after the header.
-        let available = (size - header_size).saturating_sub(8) as usize;
+        let available = (copied - header_size - 8) as usize;
         let length = (hid.dwSizeHid as usize).min(available);
         let report = unsafe { std::slice::from_raw_parts(hid.bRawData.as_ptr(), length) };
         if report.len() >= 3 && report[1] == 0x81 && report[2] == 0xFF {

@@ -238,7 +238,7 @@ impl LightingDeviceInfo {
     }
 }
 
-/// The level nearest `value` (the first of two as near, as LINQ's MinBy).
+/// The level nearest `value` (the first of two equally near).
 fn nearest_level(levels: &[i32], value: i32) -> Option<i32> {
     levels.iter().copied().min_by_key(|l| (l - value).abs())
 }

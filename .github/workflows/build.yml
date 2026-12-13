@@ -18,7 +18,7 @@ env:
   CARGO_TERM_COLOR: always
   # The toolchain the code is checked with (Cargo.toml's rust-version is the oldest that builds it).
   RUST_TOOLCHAIN: 1.100.1
-  # The version text gets "+<commit>", as the C# build's did.
+  # The version text gets "+<commit>".
   OPENSENSE_SOURCE_REVISION: ${{ github.sha }}
   # What the installer puts beside OpenSense.exe (cargo-packager's resources in crates/opensense-app/Cargo.toml).
   PACKAGE_DIR: artifacts\package
@@ -71,9 +71,9 @@ jobs:
 
       - name: Stage
         run: |
-          # Beside OpenSense.exe: the Windows App Runtime windows-reactor-setup staged (self-contained, as the C# app
-          # shipped) with the app's resources, and the service under the name the app registers it with. Cargo's own
-          # files (build scripts, dependencies, debug symbols, locks) stay behind.
+          # Beside OpenSense.exe: the self-contained Windows App Runtime staged by windows-reactor-setup, the app's
+          # resources, and the service under the name the app registers it with. Cargo's own files (build scripts,
+          # dependencies, debug symbols, locks) stay behind.
           $release = 'target\release'
           New-Item -ItemType Directory -Force $env:PACKAGE_DIR, $env:PUBLISH_DIR | Out-Null
           Copy-Item "$release\opensense-service.exe" "$env:PACKAGE_DIR\OpenSense.Service.exe"

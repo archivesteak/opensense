@@ -2,10 +2,11 @@
 
 use std::mem::ManuallyDrop;
 
-use windows::Win32::Foundation::RPC_E_CHANGED_MODE;
-use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx, SAFEARRAY};
+use windows::Win32::Foundation::{RPC_E_CHANGED_MODE, S_FALSE, S_OK};
+use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize, SAFEARRAY};
 use windows::Win32::System::Ole::{
-    SafeArrayAccessData, SafeArrayCreateVector, SafeArrayGetLBound, SafeArrayGetUBound, SafeArrayUnaccessData,
+    SafeArrayAccessData, SafeArrayCreateVector, SafeArrayGetDim, SafeArrayGetLBound, SafeArrayGetUBound,
+    SafeArrayUnaccessData,
 };
 use windows::Win32::System::Variant::{
     VARENUM, VARIANT, VT_ARRAY, VT_BOOL, VT_BSTR, VT_EMPTY, VT_I1, VT_I2, VT_I4, VT_NULL, VT_UI1, VT_UI2, VT_UI4,
@@ -21,6 +22,19 @@ thread_local! {
     };
 }
 
+struct ComGuard(bool);
+
+impl Drop for ComGuard {
+    fn drop(&mut self) {
+        if self.0 {
+            // SAFETY: balanced with CoInitializeEx on this short-lived worker thread (never in a TLS destructor).
+            unsafe {
+                CoUninitialize();
+            }
+        }
+    }
+}
+
 /// Runs `work` in the multithreaded apartment: here if this thread is (or can join) it, else on a short-lived thread
 /// (a caller on a UI thread, which is single-threaded). WMI's interfaces are created and used in the MTA only.
 pub(crate) fn in_mta<T: Send>(work: impl FnOnce() -> T + Send) -> T {
@@ -30,7 +44,9 @@ pub(crate) fn in_mta<T: Send>(work: impl FnOnce() -> T + Send) -> T {
     std::thread::scope(|scope| {
         scope
             .spawn(|| {
-                MTA.with(|_| ());
+                // SAFETY: short-lived fallback thread joins the MTA and uninitializes before exiting.
+                let hr = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+                let _guard = ComGuard(hr == S_OK || hr == S_FALSE);
                 work()
             })
             .join()
@@ -78,13 +94,16 @@ impl Variant {
     }
 
     pub fn from_bytes(bytes: &[u8]) -> Variant {
+        let len = u32::try_from(bytes.len()).expect("WMI byte array length exceeds u32::MAX");
         // SAFETY: the array is created with room for the bytes, filled while accessed, and owned by the VARIANT.
         unsafe {
-            let array = SafeArrayCreateVector(VT_UI1, 0, bytes.len() as u32);
+            let array = SafeArrayCreateVector(VT_UI1, 0, len);
             if !array.is_null() && !bytes.is_empty() {
                 let mut data = std::ptr::null_mut();
                 if SafeArrayAccessData(array, &mut data).is_ok() {
-                    std::ptr::copy_nonoverlapping(bytes.as_ptr(), data.cast::<u8>(), bytes.len());
+                    if !data.is_null() {
+                        std::ptr::copy_nonoverlapping(bytes.as_ptr(), data.cast::<u8>(), bytes.len());
+                    }
                     let _ = SafeArrayUnaccessData(array);
                 }
             }
@@ -144,17 +163,24 @@ unsafe fn read_bytes(array: *mut SAFEARRAY) -> Vec<u8> {
     if array.is_null() {
         return Vec::new();
     }
-    // SAFETY: the caller hands a valid one-dimensional byte array.
+    // SAFETY: the caller hands a valid byte array.
     unsafe {
+        if SafeArrayGetDim(array) != 1 {
+            return Vec::new();
+        }
         let (Ok(low), Ok(high)) = (SafeArrayGetLBound(array, 1), SafeArrayGetUBound(array, 1)) else {
             return Vec::new();
         };
-        let length = (high - low + 1).max(0) as usize;
+        let length = (i64::from(high) - i64::from(low) + 1).max(0) as usize;
         let mut data = std::ptr::null_mut();
         if length == 0 || SafeArrayAccessData(array, &mut data).is_err() {
             return Vec::new();
         }
-        let bytes = std::slice::from_raw_parts(data.cast::<u8>(), length).to_vec();
+        let bytes = if data.is_null() {
+            Vec::new()
+        } else {
+            std::slice::from_raw_parts(data.cast::<u8>(), length).to_vec()
+        };
         let _ = SafeArrayUnaccessData(array);
         bytes
     }

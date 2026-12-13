@@ -1,5 +1,5 @@
-//! The Community Toolkit's SettingsCard as the C# app showed it: an icon, a header with a description under it, and the
-//! card's control on the right; on a narrow card the control goes under the text.
+//! The Community Toolkit's SettingsCard: an icon, a header with a description under it, and the card's control on the
+//! right; on a narrow card the control goes under the text.
 
 use windows_reactor::*;
 

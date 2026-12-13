@@ -1,4 +1,4 @@
-//! The dashboard (C#'s DashboardPage): temperature and fan tiles, then the cooling and performance cards.
+//! The dashboard: temperature and fan tiles, then the cooling and performance cards.
 
 use windows_reactor::*;
 
@@ -8,7 +8,7 @@ use crate::controls::fan_rotor::{FanRotor, FanRotorInput};
 use crate::controls::history_chart::HistoryChart;
 use crate::controls::segmented::{Segment, Segmented};
 use crate::controls::tile_grid;
-use crate::format::{self, HistoryBuffer, temperature_scale};
+use crate::format::{self, SharedHistory, temperature_scale};
 use crate::localization::{self as l10n, names};
 use crate::shell::window::MainWindow;
 use crate::theme::{self, Theme};
@@ -19,7 +19,7 @@ use crate::viewmodels::monitor::FanReading;
 const UNKNOWN_TEMPERATURE: Color = Color::argb(0x66, 0x80, 0x80, 0x80);
 const MIN_COLUMN_WIDTH: f64 = 240.0;
 
-pub fn view(model: &Model, theme: Theme, cx: &mut ViewContext<MainWindow>) -> Vec<View> {
+pub fn view(model: &Model, theme: Theme, animate_boost: bool, cx: &mut ViewContext<MainWindow>) -> Vec<View> {
     let mut children: Vec<View> = vec![theme::page_title(l10n::get("Dashboard_Title/Text")).into()];
     if model.fans.failsafe {
         children.push(
@@ -32,13 +32,13 @@ pub fn view(model: &Model, theme: Theme, cx: &mut ViewContext<MainWindow>) -> Ve
                 .into(),
         );
     }
-    children.push(tiles(model, theme));
+    children.push(tiles(model, theme, animate_boost));
     children.push(controls(model, theme, cx));
     children
 }
 
 /// Temperatures and fans.
-fn tiles(model: &Model, theme: Theme) -> View {
+fn tiles(model: &Model, theme: Theme, animate_boost: bool) -> View {
     let monitor = &model.monitor;
     let mut tiles = vec![(
         "cpu".to_owned(),
@@ -74,7 +74,10 @@ fn tiles(model: &Model, theme: Theme) -> View {
         ));
     }
     for fan in &monitor.fans {
-        tiles.push((format!("fan-{}", fan.id.name()), fan_tile(fan, model, theme)));
+        tiles.push((
+            format!("fan-{}", fan.id.name()),
+            fan_tile(fan, model, theme, animate_boost),
+        ));
     }
     tile_grid::view(tiles, model.page_width(), MIN_COLUMN_WIDTH)
 }
@@ -90,8 +93,8 @@ fn temperature_tile(
     celsius: Option<f64>,
     value: String,
     detail: String,
-    history: &HistoryBuffer,
-    load: &HistoryBuffer,
+    history: &SharedHistory,
+    load: &SharedHistory,
     theme: Theme,
 ) -> View {
     let dot = Border::new()
@@ -108,8 +111,8 @@ fn temperature_tile(
         .children((theme::caption_muted(caption, theme), dot));
     let chart = CanvasInput::new(
         HistoryChart {
-            series: history.clone(),
-            secondary: Some(load.clone()),
+            series: history.snapshot(),
+            secondary: Some(load.snapshot()),
         },
         theme.palette(),
     );
@@ -136,10 +139,9 @@ fn temperature_tile(
 }
 
 /// A fan: its speed and what drives it, and a rotor that shrinks to fit when the tile is narrow.
-fn fan_tile(fan: &FanReading, model: &Model, theme: Theme) -> View {
-    // The C# app wrote number and unit as two runs of one text on a shared baseline (the line break between the runs
-    // adding a space). Both lines here are 40 px high with the text at their top, and the unit's baseline sits 14 px
-    // above the number's (measured): move it down.
+fn fan_tile(fan: &FanReading, model: &Model, theme: Theme, animate_boost: bool) -> View {
+    // Both lines are 40 px high with the text at their top, and the unit's baseline sits 14 px above the number's
+    // (measured): move it down so number and unit share a baseline.
     let speed = StackPanel::new().orientation(Orientation::Horizontal).children((
         theme::tile_value(format::rpm_number(fan.rpm)),
         TextBlock::new()
@@ -162,6 +164,7 @@ fn fan_tile(fan: &FanReading, model: &Model, theme: Theme) -> View {
         boost: fan.boost.map(f64::from),
         palette: theme.palette(),
         animate: model.animate(),
+        animate_boost,
     };
     let row = Grid::new()
         .grid_row(1)

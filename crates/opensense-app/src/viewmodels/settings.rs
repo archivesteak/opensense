@@ -1,6 +1,6 @@
-//! The Settings page (C#'s `SettingsViewModel`): app preferences, capability overrides, diagnostics and about. The
-//! preferences themselves (close to tray, Fahrenheit, theme, the NitroSense key, the shortcut) are read from the user's
-//! settings where the page shows them; this holds what comes from elsewhere and the page's own state.
+//! The Settings page: app preferences, capability overrides, diagnostics and about. The preferences themselves (close
+//! to tray, Fahrenheit, theme, the NitroSense key, the shortcut) are read from the user's settings where the page
+//! shows them; this holds what comes from elsewhere and the page's own state.
 
 use std::time::Duration;
 
@@ -10,11 +10,12 @@ use opensense_contract::lighting::LightingLocation;
 use opensense_contract::settings::KeyShortcut;
 use windows_reactor::VirtualKey;
 
-use crate::app::{Model, post, post_after};
+use crate::app::{Model, post, schedule_after};
 use crate::dialogs::DialogKind;
 use crate::localization::{self as l10n, language, names};
 use crate::notices::Severity;
 use crate::services::{autostart, nitrosense_key, open_shortcut};
+use crate::ui_thread;
 
 /// How long the Copy button says "Copied".
 const COPIED_FOR: Duration = Duration::from_secs(2);
@@ -114,6 +115,7 @@ fn is_modifier(key: VirtualKey) -> bool {
 impl Model {
     /// Called once the device session is ready, and whenever it changes.
     pub fn attach_settings(&mut self) {
+        self.cancel_shortcut_recording();
         let ui = self.user.current().ui.clone();
         let session = &self.session;
         let detected = session.detected();
@@ -354,7 +356,7 @@ impl Model {
                 model.settings.copies += 1;
                 let copy = model.settings.copies;
                 model.settings.copied = Some(copy);
-                post_after(COPIED_FOR, move |model| {
+                schedule_after(ui_thread::TIMER_COPIED_RESET, COPIED_FOR, move |model| {
                     if model.settings.copied == Some(copy) {
                         model.settings.copied = None;
                     }
@@ -376,7 +378,7 @@ impl Model {
     }
 }
 
-/// Listens for the NitroSense key, which opens the window (UI thread).
+/// Listens for the NitroSense key, which opens or hides the window (UI thread).
 pub fn start_nitro_sense_key() {
-    nitrosense_key::start(|| crate::app::send(crate::app::Msg::ShowWindow));
+    nitrosense_key::start(|| crate::app::send(crate::app::Msg::ToggleWindow));
 }

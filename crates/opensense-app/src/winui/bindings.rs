@@ -102,6 +102,28 @@ unsafe impl Send for AmbientLight {}
 unsafe impl Sync for AmbientLight {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AnchorRequestedEventArgs(windows_core::IUnknown);
+windows_core::imp::interface_hierarchy!(
+    AnchorRequestedEventArgs,
+    windows_core::IUnknown,
+    windows_core::IInspectable
+);
+impl windows_core::RuntimeType for AnchorRequestedEventArgs {
+    const SIGNATURE: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::for_class::<Self, IAnchorRequestedEventArgs>();
+}
+unsafe impl windows_core::Interface for AnchorRequestedEventArgs {
+    type Vtable = <IAnchorRequestedEventArgs as windows_core::Interface>::Vtable;
+    const IID: windows_core::GUID = <IAnchorRequestedEventArgs as windows_core::Interface>::IID;
+    const INSPECTABLE: bool = true;
+}
+impl windows_core::RuntimeName for AnchorRequestedEventArgs {
+    const NAME: &'static str = "Microsoft.UI.Xaml.Controls.AnchorRequestedEventArgs";
+}
+unsafe impl Send for AnchorRequestedEventArgs {}
+unsafe impl Sync for AnchorRequestedEventArgs {}
+#[repr(transparent)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AnimationController(windows_core::IUnknown);
 windows_core::imp::interface_hierarchy!(AnimationController, windows_core::IUnknown, windows_core::IInspectable);
 windows_core::imp::required_hierarchy!(AnimationController, CompositionObject);
@@ -3016,25 +3038,6 @@ impl windows_core::RuntimeName for AutomationProperties {
 unsafe impl Send for AutomationProperties {}
 unsafe impl Sync for AutomationProperties {}
 #[repr(transparent)]
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct BackEasingFunction(windows_core::IUnknown);
-windows_core::imp::interface_hierarchy!(BackEasingFunction, windows_core::IUnknown, windows_core::IInspectable);
-windows_core::imp::required_hierarchy!(BackEasingFunction, CompositionEasingFunction, CompositionObject);
-impl windows_core::RuntimeType for BackEasingFunction {
-    const SIGNATURE: windows_core::imp::ConstBuffer =
-        windows_core::imp::ConstBuffer::for_class::<Self, IBackEasingFunction>();
-}
-unsafe impl windows_core::Interface for BackEasingFunction {
-    type Vtable = <IBackEasingFunction as windows_core::Interface>::Vtable;
-    const IID: windows_core::GUID = <IBackEasingFunction as windows_core::Interface>::IID;
-    const INSPECTABLE: bool = true;
-}
-impl windows_core::RuntimeName for BackEasingFunction {
-    const NAME: &'static str = "Microsoft.UI.Composition.BackEasingFunction";
-}
-unsafe impl Send for BackEasingFunction {}
-unsafe impl Sync for BackEasingFunction {}
-#[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct BackgroundSizing(pub i32);
 impl BackgroundSizing {
@@ -3137,25 +3140,6 @@ impl windows_core::RuntimeName for BooleanKeyFrameAnimation {
 }
 unsafe impl Send for BooleanKeyFrameAnimation {}
 unsafe impl Sync for BooleanKeyFrameAnimation {}
-#[repr(transparent)]
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct BounceEasingFunction(windows_core::IUnknown);
-windows_core::imp::interface_hierarchy!(BounceEasingFunction, windows_core::IUnknown, windows_core::IInspectable);
-windows_core::imp::required_hierarchy!(BounceEasingFunction, CompositionEasingFunction, CompositionObject);
-impl windows_core::RuntimeType for BounceEasingFunction {
-    const SIGNATURE: windows_core::imp::ConstBuffer =
-        windows_core::imp::ConstBuffer::for_class::<Self, IBounceEasingFunction>();
-}
-unsafe impl windows_core::Interface for BounceEasingFunction {
-    type Vtable = <IBounceEasingFunction as windows_core::Interface>::Vtable;
-    const IID: windows_core::GUID = <IBounceEasingFunction as windows_core::Interface>::IID;
-    const INSPECTABLE: bool = true;
-}
-impl windows_core::RuntimeName for BounceEasingFunction {
-    const NAME: &'static str = "Microsoft.UI.Composition.BounceEasingFunction";
-}
-unsafe impl Send for BounceEasingFunction {}
-unsafe impl Sync for BounceEasingFunction {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BounceScalarNaturalMotionAnimation(windows_core::IUnknown);
@@ -3361,25 +3345,6 @@ impl windows_core::RuntimeName for CharacterReceivedRoutedEventArgs {
 }
 unsafe impl Send for CharacterReceivedRoutedEventArgs {}
 unsafe impl Sync for CharacterReceivedRoutedEventArgs {}
-#[repr(transparent)]
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct CircleEasingFunction(windows_core::IUnknown);
-windows_core::imp::interface_hierarchy!(CircleEasingFunction, windows_core::IUnknown, windows_core::IInspectable);
-windows_core::imp::required_hierarchy!(CircleEasingFunction, CompositionEasingFunction, CompositionObject);
-impl windows_core::RuntimeType for CircleEasingFunction {
-    const SIGNATURE: windows_core::imp::ConstBuffer =
-        windows_core::imp::ConstBuffer::for_class::<Self, ICircleEasingFunction>();
-}
-unsafe impl windows_core::Interface for CircleEasingFunction {
-    type Vtable = <ICircleEasingFunction as windows_core::Interface>::Vtable;
-    const IID: windows_core::GUID = <ICircleEasingFunction as windows_core::Interface>::IID;
-    const INSPECTABLE: bool = true;
-}
-impl windows_core::RuntimeName for CircleEasingFunction {
-    const NAME: &'static str = "Microsoft.UI.Composition.CircleEasingFunction";
-}
-unsafe impl Send for CircleEasingFunction {}
-unsafe impl Sync for CircleEasingFunction {}
 windows_core::imp::define_interface!(
     ClosableNotifierHandler,
     ClosableNotifierHandler_Vtbl,
@@ -3536,374 +3501,6 @@ windows_core::imp::required_hierarchy!(
     ICompositionAnimationBase,
     CompositionObject
 );
-impl CompositionAnimation {
-    pub fn PopulatePropertyInfo<P1>(
-        &self,
-        propertyname: &windows_core::HSTRING,
-        propertyinfo: P1,
-    ) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<AnimationPropertyInfo>,
-    {
-        let this = &windows_core::Interface::cast::<IAnimationObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).PopulatePropertyInfo)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                propertyinfo.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn Close(&self) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IClosable>(self)?;
-        unsafe { (windows_core::Interface::vtable(this).Close)(windows_core::Interface::as_raw(this)).ok() }
-    }
-    pub fn ClearAllParameters(&self) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).ClearAllParameters)(windows_core::Interface::as_raw(self)).ok()
-        }
-    }
-    pub fn ClearParameter(&self, key: &windows_core::HSTRING) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).ClearParameter)(
-                windows_core::Interface::as_raw(self),
-                core::mem::transmute_copy(key),
-            )
-            .ok()
-        }
-    }
-    pub fn SetColorParameter(&self, key: &windows_core::HSTRING, value: Color) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetColorParameter)(
-                windows_core::Interface::as_raw(self),
-                core::mem::transmute_copy(key),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn SetMatrix3x2Parameter(
-        &self,
-        key: &windows_core::HSTRING,
-        value: windows_numerics::Matrix3x2,
-    ) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetMatrix3x2Parameter)(
-                windows_core::Interface::as_raw(self),
-                core::mem::transmute_copy(key),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn SetMatrix4x4Parameter(
-        &self,
-        key: &windows_core::HSTRING,
-        value: windows_numerics::Matrix4x4,
-    ) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetMatrix4x4Parameter)(
-                windows_core::Interface::as_raw(self),
-                core::mem::transmute_copy(key),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn SetQuaternionParameter(&self, key: &windows_core::HSTRING, value: Quaternion) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetQuaternionParameter)(
-                windows_core::Interface::as_raw(self),
-                core::mem::transmute_copy(key),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn SetReferenceParameter<P1>(
-        &self,
-        key: &windows_core::HSTRING,
-        compositionobject: P1,
-    ) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<CompositionObject>,
-    {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetReferenceParameter)(
-                windows_core::Interface::as_raw(self),
-                core::mem::transmute_copy(key),
-                compositionobject.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn SetScalarParameter(&self, key: &windows_core::HSTRING, value: f32) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetScalarParameter)(
-                windows_core::Interface::as_raw(self),
-                core::mem::transmute_copy(key),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn SetVector2Parameter(
-        &self,
-        key: &windows_core::HSTRING,
-        value: windows_numerics::Vector2,
-    ) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetVector2Parameter)(
-                windows_core::Interface::as_raw(self),
-                core::mem::transmute_copy(key),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn SetVector3Parameter(
-        &self,
-        key: &windows_core::HSTRING,
-        value: windows_numerics::Vector3,
-    ) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetVector3Parameter)(
-                windows_core::Interface::as_raw(self),
-                core::mem::transmute_copy(key),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn SetVector4Parameter(
-        &self,
-        key: &windows_core::HSTRING,
-        value: windows_numerics::Vector4,
-    ) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetVector4Parameter)(
-                windows_core::Interface::as_raw(self),
-                core::mem::transmute_copy(key),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn SetBooleanParameter(&self, key: &windows_core::HSTRING, value: bool) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetBooleanParameter)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(key),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn Target(&self) -> windows_core::Result<windows_core::HSTRING> {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation2>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Target)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| core::mem::transmute(result__))
-        }
-    }
-    pub fn SetTarget(&self, value: &windows_core::HSTRING) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetTarget)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(value),
-            )
-            .ok()
-        }
-    }
-    pub fn InitialValueExpressions(&self) -> windows_core::Result<InitialValueExpressionCollection> {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation3>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).InitialValueExpressions)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetExpressionReferenceParameter<P1>(
-        &self,
-        parametername: &windows_core::HSTRING,
-        source: P1,
-    ) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<IAnimationObject>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation4>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetExpressionReferenceParameter)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(parametername),
-                source.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn Compositor(&self) -> windows_core::Result<Compositor> {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Compositor)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn Properties(&self) -> windows_core::Result<CompositionPropertySet> {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Properties)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn StartAnimation<P1>(&self, propertyname: &windows_core::HSTRING, animation: P1) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<Self>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartAnimation)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                animation.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StopAnimation(&self, propertyname: &windows_core::HSTRING) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StopAnimation)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-            )
-            .ok()
-        }
-    }
-    pub fn Comment(&self) -> windows_core::Result<windows_core::HSTRING> {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Comment)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| core::mem::transmute(result__))
-        }
-    }
-    pub fn SetComment(&self, value: &windows_core::HSTRING) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetComment)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(value),
-            )
-            .ok()
-        }
-    }
-    pub fn ImplicitAnimations(&self) -> windows_core::Result<ImplicitAnimationCollection> {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ImplicitAnimations)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetImplicitAnimations<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ImplicitAnimationCollection>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetImplicitAnimations)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StartAnimationGroup<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ICompositionAnimationBase>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartAnimationGroup)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StopAnimationGroup<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ICompositionAnimationBase>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StopAnimationGroup)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn DispatcherQueue(&self) -> windows_core::Result<DispatcherQueue> {
-        let this = &windows_core::Interface::cast::<ICompositionObject3>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).DispatcherQueue)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn TryGetAnimationController(
-        &self,
-        propertyname: &windows_core::HSTRING,
-    ) -> windows_core::Result<AnimationController> {
-        let this = &windows_core::Interface::cast::<ICompositionObject4>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).TryGetAnimationController)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn StartAnimationWithController<P1, P2>(
-        &self,
-        propertyname: &windows_core::HSTRING,
-        animation: P1,
-        animationcontroller: P2,
-    ) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<Self>,
-        P2: windows_core::Param<AnimationController>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject5>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartAnimationWithController)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                animation.param().abi(),
-                animationcontroller.param().abi(),
-            )
-            .ok()
-        }
-    }
-}
 impl windows_core::RuntimeType for CompositionAnimation {
     const SIGNATURE: windows_core::imp::ConstBuffer =
         windows_core::imp::ConstBuffer::for_class::<Self, ICompositionAnimation>();
@@ -3989,191 +3586,7 @@ windows_core::imp::interface_hierarchy!(
     windows_core::IUnknown,
     windows_core::IInspectable
 );
-windows_core::imp::required_hierarchy!(
-    CompositionBatchCompletedEventArgs,
-    IAnimationObject,
-    IClosable,
-    CompositionObject
-);
-impl CompositionBatchCompletedEventArgs {
-    pub fn PopulatePropertyInfo<P1>(
-        &self,
-        propertyname: &windows_core::HSTRING,
-        propertyinfo: P1,
-    ) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<AnimationPropertyInfo>,
-    {
-        let this = &windows_core::Interface::cast::<IAnimationObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).PopulatePropertyInfo)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                propertyinfo.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn Close(&self) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IClosable>(self)?;
-        unsafe { (windows_core::Interface::vtable(this).Close)(windows_core::Interface::as_raw(this)).ok() }
-    }
-    pub fn Compositor(&self) -> windows_core::Result<Compositor> {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Compositor)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn Properties(&self) -> windows_core::Result<CompositionPropertySet> {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Properties)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn StartAnimation<P1>(&self, propertyname: &windows_core::HSTRING, animation: P1) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<CompositionAnimation>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartAnimation)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                animation.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StopAnimation(&self, propertyname: &windows_core::HSTRING) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StopAnimation)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-            )
-            .ok()
-        }
-    }
-    pub fn Comment(&self) -> windows_core::Result<windows_core::HSTRING> {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Comment)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| core::mem::transmute(result__))
-        }
-    }
-    pub fn SetComment(&self, value: &windows_core::HSTRING) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetComment)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(value),
-            )
-            .ok()
-        }
-    }
-    pub fn ImplicitAnimations(&self) -> windows_core::Result<ImplicitAnimationCollection> {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ImplicitAnimations)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetImplicitAnimations<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ImplicitAnimationCollection>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetImplicitAnimations)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StartAnimationGroup<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ICompositionAnimationBase>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartAnimationGroup)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StopAnimationGroup<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ICompositionAnimationBase>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StopAnimationGroup)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn DispatcherQueue(&self) -> windows_core::Result<DispatcherQueue> {
-        let this = &windows_core::Interface::cast::<ICompositionObject3>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).DispatcherQueue)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn TryGetAnimationController(
-        &self,
-        propertyname: &windows_core::HSTRING,
-    ) -> windows_core::Result<AnimationController> {
-        let this = &windows_core::Interface::cast::<ICompositionObject4>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).TryGetAnimationController)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn StartAnimationWithController<P1, P2>(
-        &self,
-        propertyname: &windows_core::HSTRING,
-        animation: P1,
-        animationcontroller: P2,
-    ) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<CompositionAnimation>,
-        P2: windows_core::Param<AnimationController>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject5>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartAnimationWithController)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                animation.param().abi(),
-                animationcontroller.param().abi(),
-            )
-            .ok()
-        }
-    }
-}
+windows_core::imp::required_hierarchy!(CompositionBatchCompletedEventArgs, CompositionObject);
 impl windows_core::RuntimeType for CompositionBatchCompletedEventArgs {
     const SIGNATURE: windows_core::imp::ConstBuffer =
         windows_core::imp::ConstBuffer::for_class::<Self, ICompositionBatchCompletedEventArgs>();
@@ -4287,185 +3700,6 @@ impl windows_core::RuntimeType for CompositionBorderMode {
 pub struct CompositionBrush(windows_core::IUnknown);
 windows_core::imp::interface_hierarchy!(CompositionBrush, windows_core::IUnknown, windows_core::IInspectable);
 windows_core::imp::required_hierarchy!(CompositionBrush, IAnimationObject, IClosable, CompositionObject);
-impl CompositionBrush {
-    pub fn PopulatePropertyInfo<P1>(
-        &self,
-        propertyname: &windows_core::HSTRING,
-        propertyinfo: P1,
-    ) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<AnimationPropertyInfo>,
-    {
-        let this = &windows_core::Interface::cast::<IAnimationObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).PopulatePropertyInfo)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                propertyinfo.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn Close(&self) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IClosable>(self)?;
-        unsafe { (windows_core::Interface::vtable(this).Close)(windows_core::Interface::as_raw(this)).ok() }
-    }
-    pub fn Compositor(&self) -> windows_core::Result<Compositor> {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Compositor)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn Properties(&self) -> windows_core::Result<CompositionPropertySet> {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Properties)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn StartAnimation<P1>(&self, propertyname: &windows_core::HSTRING, animation: P1) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<CompositionAnimation>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartAnimation)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                animation.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StopAnimation(&self, propertyname: &windows_core::HSTRING) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StopAnimation)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-            )
-            .ok()
-        }
-    }
-    pub fn Comment(&self) -> windows_core::Result<windows_core::HSTRING> {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Comment)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| core::mem::transmute(result__))
-        }
-    }
-    pub fn SetComment(&self, value: &windows_core::HSTRING) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetComment)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(value),
-            )
-            .ok()
-        }
-    }
-    pub fn ImplicitAnimations(&self) -> windows_core::Result<ImplicitAnimationCollection> {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ImplicitAnimations)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetImplicitAnimations<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ImplicitAnimationCollection>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetImplicitAnimations)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StartAnimationGroup<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ICompositionAnimationBase>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartAnimationGroup)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StopAnimationGroup<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ICompositionAnimationBase>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StopAnimationGroup)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn DispatcherQueue(&self) -> windows_core::Result<DispatcherQueue> {
-        let this = &windows_core::Interface::cast::<ICompositionObject3>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).DispatcherQueue)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn TryGetAnimationController(
-        &self,
-        propertyname: &windows_core::HSTRING,
-    ) -> windows_core::Result<AnimationController> {
-        let this = &windows_core::Interface::cast::<ICompositionObject4>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).TryGetAnimationController)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn StartAnimationWithController<P1, P2>(
-        &self,
-        propertyname: &windows_core::HSTRING,
-        animation: P1,
-        animationcontroller: P2,
-    ) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<CompositionAnimation>,
-        P2: windows_core::Param<AnimationController>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject5>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartAnimationWithController)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                animation.param().abi(),
-                animationcontroller.param().abi(),
-            )
-            .ok()
-        }
-    }
-}
 impl windows_core::RuntimeType for CompositionBrush {
     const SIGNATURE: windows_core::imp::ConstBuffer =
         windows_core::imp::ConstBuffer::for_class::<Self, ICompositionBrush>();
@@ -4909,401 +4143,6 @@ windows_core::imp::required_hierarchy!(
     IClosable,
     CompositionObject
 );
-impl CompositionEasingFunction {
-    pub fn PopulatePropertyInfo<P1>(
-        &self,
-        propertyname: &windows_core::HSTRING,
-        propertyinfo: P1,
-    ) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<AnimationPropertyInfo>,
-    {
-        let this = &windows_core::Interface::cast::<IAnimationObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).PopulatePropertyInfo)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                propertyinfo.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn Close(&self) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IClosable>(self)?;
-        unsafe { (windows_core::Interface::vtable(this).Close)(windows_core::Interface::as_raw(this)).ok() }
-    }
-    pub fn CreateCubicBezierEasingFunction<P0>(
-        owner: P0,
-        controlpoint1: windows_numerics::Vector2,
-        controlpoint2: windows_numerics::Vector2,
-    ) -> windows_core::Result<CubicBezierEasingFunction>
-    where
-        P0: windows_core::Param<Compositor>,
-    {
-        Self::ICompositionEasingFunctionStatics(|this| unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CreateCubicBezierEasingFunction)(
-                windows_core::Interface::as_raw(this),
-                owner.param().abi(),
-                controlpoint1,
-                controlpoint2,
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        })
-    }
-    pub fn CreateLinearEasingFunction<P0>(owner: P0) -> windows_core::Result<LinearEasingFunction>
-    where
-        P0: windows_core::Param<Compositor>,
-    {
-        Self::ICompositionEasingFunctionStatics(|this| unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CreateLinearEasingFunction)(
-                windows_core::Interface::as_raw(this),
-                owner.param().abi(),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        })
-    }
-    pub fn CreateStepEasingFunction<P0>(owner: P0) -> windows_core::Result<StepEasingFunction>
-    where
-        P0: windows_core::Param<Compositor>,
-    {
-        Self::ICompositionEasingFunctionStatics(|this| unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CreateStepEasingFunction)(
-                windows_core::Interface::as_raw(this),
-                owner.param().abi(),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        })
-    }
-    pub fn CreateStepEasingFunctionWithStepCount<P0>(
-        owner: P0,
-        stepcount: i32,
-    ) -> windows_core::Result<StepEasingFunction>
-    where
-        P0: windows_core::Param<Compositor>,
-    {
-        Self::ICompositionEasingFunctionStatics(|this| unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CreateStepEasingFunctionWithStepCount)(
-                windows_core::Interface::as_raw(this),
-                owner.param().abi(),
-                stepcount,
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        })
-    }
-    pub fn CreateBackEasingFunction<P0>(
-        owner: P0,
-        mode: CompositionEasingFunctionMode,
-        amplitude: f32,
-    ) -> windows_core::Result<BackEasingFunction>
-    where
-        P0: windows_core::Param<Compositor>,
-    {
-        Self::ICompositionEasingFunctionStatics(|this| unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CreateBackEasingFunction)(
-                windows_core::Interface::as_raw(this),
-                owner.param().abi(),
-                mode,
-                amplitude,
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        })
-    }
-    pub fn CreateBounceEasingFunction<P0>(
-        owner: P0,
-        mode: CompositionEasingFunctionMode,
-        bounces: i32,
-        bounciness: f32,
-    ) -> windows_core::Result<BounceEasingFunction>
-    where
-        P0: windows_core::Param<Compositor>,
-    {
-        Self::ICompositionEasingFunctionStatics(|this| unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CreateBounceEasingFunction)(
-                windows_core::Interface::as_raw(this),
-                owner.param().abi(),
-                mode,
-                bounces,
-                bounciness,
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        })
-    }
-    pub fn CreateCircleEasingFunction<P0>(
-        owner: P0,
-        mode: CompositionEasingFunctionMode,
-    ) -> windows_core::Result<CircleEasingFunction>
-    where
-        P0: windows_core::Param<Compositor>,
-    {
-        Self::ICompositionEasingFunctionStatics(|this| unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CreateCircleEasingFunction)(
-                windows_core::Interface::as_raw(this),
-                owner.param().abi(),
-                mode,
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        })
-    }
-    pub fn CreateElasticEasingFunction<P0>(
-        owner: P0,
-        mode: CompositionEasingFunctionMode,
-        oscillations: i32,
-        springiness: f32,
-    ) -> windows_core::Result<ElasticEasingFunction>
-    where
-        P0: windows_core::Param<Compositor>,
-    {
-        Self::ICompositionEasingFunctionStatics(|this| unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CreateElasticEasingFunction)(
-                windows_core::Interface::as_raw(this),
-                owner.param().abi(),
-                mode,
-                oscillations,
-                springiness,
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        })
-    }
-    pub fn CreateExponentialEasingFunction<P0>(
-        owner: P0,
-        mode: CompositionEasingFunctionMode,
-        exponent: f32,
-    ) -> windows_core::Result<ExponentialEasingFunction>
-    where
-        P0: windows_core::Param<Compositor>,
-    {
-        Self::ICompositionEasingFunctionStatics(|this| unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CreateExponentialEasingFunction)(
-                windows_core::Interface::as_raw(this),
-                owner.param().abi(),
-                mode,
-                exponent,
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        })
-    }
-    pub fn CreatePowerEasingFunction<P0>(
-        owner: P0,
-        mode: CompositionEasingFunctionMode,
-        power: f32,
-    ) -> windows_core::Result<PowerEasingFunction>
-    where
-        P0: windows_core::Param<Compositor>,
-    {
-        Self::ICompositionEasingFunctionStatics(|this| unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CreatePowerEasingFunction)(
-                windows_core::Interface::as_raw(this),
-                owner.param().abi(),
-                mode,
-                power,
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        })
-    }
-    pub fn CreateSineEasingFunction<P0>(
-        owner: P0,
-        mode: CompositionEasingFunctionMode,
-    ) -> windows_core::Result<SineEasingFunction>
-    where
-        P0: windows_core::Param<Compositor>,
-    {
-        Self::ICompositionEasingFunctionStatics(|this| unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CreateSineEasingFunction)(
-                windows_core::Interface::as_raw(this),
-                owner.param().abi(),
-                mode,
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        })
-    }
-    pub fn Compositor(&self) -> windows_core::Result<Compositor> {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Compositor)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn Properties(&self) -> windows_core::Result<CompositionPropertySet> {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Properties)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn StartAnimation<P1>(&self, propertyname: &windows_core::HSTRING, animation: P1) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<CompositionAnimation>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartAnimation)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                animation.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StopAnimation(&self, propertyname: &windows_core::HSTRING) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StopAnimation)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-            )
-            .ok()
-        }
-    }
-    pub fn Comment(&self) -> windows_core::Result<windows_core::HSTRING> {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Comment)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| core::mem::transmute(result__))
-        }
-    }
-    pub fn SetComment(&self, value: &windows_core::HSTRING) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetComment)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(value),
-            )
-            .ok()
-        }
-    }
-    pub fn ImplicitAnimations(&self) -> windows_core::Result<ImplicitAnimationCollection> {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ImplicitAnimations)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetImplicitAnimations<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ImplicitAnimationCollection>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetImplicitAnimations)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StartAnimationGroup<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ICompositionAnimationBase>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartAnimationGroup)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StopAnimationGroup<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ICompositionAnimationBase>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StopAnimationGroup)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn DispatcherQueue(&self) -> windows_core::Result<DispatcherQueue> {
-        let this = &windows_core::Interface::cast::<ICompositionObject3>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).DispatcherQueue)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn TryGetAnimationController(
-        &self,
-        propertyname: &windows_core::HSTRING,
-    ) -> windows_core::Result<AnimationController> {
-        let this = &windows_core::Interface::cast::<ICompositionObject4>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).TryGetAnimationController)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn StartAnimationWithController<P1, P2>(
-        &self,
-        propertyname: &windows_core::HSTRING,
-        animation: P1,
-        animationcontroller: P2,
-    ) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<CompositionAnimation>,
-        P2: windows_core::Param<AnimationController>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject5>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartAnimationWithController)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                animation.param().abi(),
-                animationcontroller.param().abi(),
-            )
-            .ok()
-        }
-    }
-    fn ICompositionEasingFunctionStatics<
-        R,
-        F: FnOnce(&ICompositionEasingFunctionStatics) -> windows_core::Result<R>,
-    >(
-        callback: F,
-    ) -> windows_core::Result<R> {
-        static SHARED: windows_core::imp::FactoryCache<CompositionEasingFunction, ICompositionEasingFunctionStatics> =
-            windows_core::imp::FactoryCache::new();
-        SHARED.call(callback)
-    }
-}
 impl windows_core::RuntimeType for CompositionEasingFunction {
     const SIGNATURE: windows_core::imp::ConstBuffer =
         windows_core::imp::ConstBuffer::for_class::<Self, ICompositionEasingFunction>();
@@ -5318,23 +4157,6 @@ impl windows_core::RuntimeName for CompositionEasingFunction {
 }
 unsafe impl Send for CompositionEasingFunction {}
 unsafe impl Sync for CompositionEasingFunction {}
-#[repr(transparent)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct CompositionEasingFunctionMode(pub i32);
-impl CompositionEasingFunctionMode {
-    pub const In: Self = Self(0);
-    pub const Out: Self = Self(1);
-    pub const InOut: Self = Self(2);
-}
-impl windows_core::imp::TypeKind for CompositionEasingFunctionMode {
-    type TypeKind = windows_core::imp::CopyType;
-}
-impl windows_core::RuntimeType for CompositionEasingFunctionMode {
-    const SIGNATURE: windows_core::imp::ConstBuffer =
-        windows_core::imp::ConstBuffer::from_slice(b"enum(Microsoft.UI.Composition.CompositionEasingFunctionMode;i4)");
-    const NAME: windows_core::imp::ConstBuffer =
-        windows_core::imp::ConstBuffer::from_slice(b"Microsoft.UI.Composition.CompositionEasingFunctionMode");
-}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CompositionEffectFactory(windows_core::IUnknown);
@@ -5921,221 +4743,6 @@ unsafe impl Sync for CompositionNineGridBrush {}
 pub struct CompositionObject(windows_core::IUnknown);
 windows_core::imp::interface_hierarchy!(CompositionObject, windows_core::IUnknown, windows_core::IInspectable);
 windows_core::imp::required_hierarchy!(CompositionObject, IAnimationObject, IClosable);
-impl CompositionObject {
-    pub fn PopulatePropertyInfo<P1>(
-        &self,
-        propertyname: &windows_core::HSTRING,
-        propertyinfo: P1,
-    ) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<AnimationPropertyInfo>,
-    {
-        let this = &windows_core::Interface::cast::<IAnimationObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).PopulatePropertyInfo)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                propertyinfo.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn Close(&self) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IClosable>(self)?;
-        unsafe { (windows_core::Interface::vtable(this).Close)(windows_core::Interface::as_raw(this)).ok() }
-    }
-    pub fn Compositor(&self) -> windows_core::Result<Compositor> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).Compositor)(windows_core::Interface::as_raw(self), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn Properties(&self) -> windows_core::Result<CompositionPropertySet> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).Properties)(windows_core::Interface::as_raw(self), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn StartAnimation<P1>(&self, propertyname: &windows_core::HSTRING, animation: P1) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<CompositionAnimation>,
-    {
-        unsafe {
-            (windows_core::Interface::vtable(self).StartAnimation)(
-                windows_core::Interface::as_raw(self),
-                core::mem::transmute_copy(propertyname),
-                animation.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StopAnimation(&self, propertyname: &windows_core::HSTRING) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).StopAnimation)(
-                windows_core::Interface::as_raw(self),
-                core::mem::transmute_copy(propertyname),
-            )
-            .ok()
-        }
-    }
-    pub fn Comment(&self) -> windows_core::Result<windows_core::HSTRING> {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Comment)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| core::mem::transmute(result__))
-        }
-    }
-    pub fn SetComment(&self, value: &windows_core::HSTRING) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetComment)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(value),
-            )
-            .ok()
-        }
-    }
-    pub fn ImplicitAnimations(&self) -> windows_core::Result<ImplicitAnimationCollection> {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ImplicitAnimations)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetImplicitAnimations<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ImplicitAnimationCollection>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetImplicitAnimations)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StartAnimationGroup<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ICompositionAnimationBase>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartAnimationGroup)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StopAnimationGroup<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ICompositionAnimationBase>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StopAnimationGroup)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn DispatcherQueue(&self) -> windows_core::Result<DispatcherQueue> {
-        let this = &windows_core::Interface::cast::<ICompositionObject3>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).DispatcherQueue)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn TryGetAnimationController(
-        &self,
-        propertyname: &windows_core::HSTRING,
-    ) -> windows_core::Result<AnimationController> {
-        let this = &windows_core::Interface::cast::<ICompositionObject4>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).TryGetAnimationController)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn StartAnimationWithController<P1, P2>(
-        &self,
-        propertyname: &windows_core::HSTRING,
-        animation: P1,
-        animationcontroller: P2,
-    ) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<CompositionAnimation>,
-        P2: windows_core::Param<AnimationController>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject5>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartAnimationWithController)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                animation.param().abi(),
-                animationcontroller.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StartAnimationWithIAnimationObject<P0, P2>(
-        target: P0,
-        propertyname: &windows_core::HSTRING,
-        animation: P2,
-    ) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<IAnimationObject>,
-        P2: windows_core::Param<CompositionAnimation>,
-    {
-        Self::ICompositionObjectStatics(|this| unsafe {
-            (windows_core::Interface::vtable(this).StartAnimationWithIAnimationObject)(
-                windows_core::Interface::as_raw(this),
-                target.param().abi(),
-                core::mem::transmute_copy(propertyname),
-                animation.param().abi(),
-            )
-            .ok()
-        })
-    }
-    pub fn StartAnimationGroupWithIAnimationObject<P0, P1>(target: P0, animation: P1) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<IAnimationObject>,
-        P1: windows_core::Param<ICompositionAnimationBase>,
-    {
-        Self::ICompositionObjectStatics(|this| unsafe {
-            (windows_core::Interface::vtable(this).StartAnimationGroupWithIAnimationObject)(
-                windows_core::Interface::as_raw(this),
-                target.param().abi(),
-                animation.param().abi(),
-            )
-            .ok()
-        })
-    }
-    fn ICompositionObjectStatics<R, F: FnOnce(&ICompositionObjectStatics) -> windows_core::Result<R>>(
-        callback: F,
-    ) -> windows_core::Result<R> {
-        static SHARED: windows_core::imp::FactoryCache<CompositionObject, ICompositionObjectStatics> =
-            windows_core::imp::FactoryCache::new();
-        SHARED.call(callback)
-    }
-}
 impl windows_core::RuntimeType for CompositionObject {
     const SIGNATURE: windows_core::imp::ConstBuffer =
         windows_core::imp::ConstBuffer::for_class::<Self, ICompositionObject>();
@@ -8289,7 +6896,16 @@ unsafe impl Sync for ContainerVisual {}
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ContentControl(windows_core::IUnknown);
 windows_core::imp::interface_hierarchy!(ContentControl, windows_core::IUnknown, windows_core::IInspectable);
-windows_core::imp::required_hierarchy!(ContentControl, Control, FrameworkElement, UIElement, DependencyObject);
+windows_core::imp::required_hierarchy!(
+    ContentControl,
+    IAnimationObject,
+    IVisualElement,
+    IVisualElement2,
+    Control,
+    FrameworkElement,
+    UIElement,
+    DependencyObject
+);
 impl windows_core::RuntimeType for ContentControl {
     const SIGNATURE: windows_core::imp::ConstBuffer =
         windows_core::imp::ConstBuffer::for_class::<Self, IContentControl>();
@@ -8839,6 +7455,43 @@ impl core::ops::Not for DataPackageOperation {
 }
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DataTemplate(windows_core::IUnknown);
+windows_core::imp::interface_hierarchy!(DataTemplate, windows_core::IUnknown, windows_core::IInspectable);
+windows_core::imp::required_hierarchy!(DataTemplate, FrameworkTemplate, DependencyObject);
+impl windows_core::RuntimeType for DataTemplate {
+    const SIGNATURE: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::for_class::<Self, IDataTemplate>();
+}
+unsafe impl windows_core::Interface for DataTemplate {
+    type Vtable = <IDataTemplate as windows_core::Interface>::Vtable;
+    const IID: windows_core::GUID = <IDataTemplate as windows_core::Interface>::IID;
+    const INSPECTABLE: bool = true;
+}
+impl windows_core::RuntimeName for DataTemplate {
+    const NAME: &'static str = "Microsoft.UI.Xaml.DataTemplate";
+}
+unsafe impl Send for DataTemplate {}
+unsafe impl Sync for DataTemplate {}
+#[repr(transparent)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DataTemplateSelector(windows_core::IUnknown);
+windows_core::imp::interface_hierarchy!(DataTemplateSelector, windows_core::IUnknown, windows_core::IInspectable);
+impl windows_core::RuntimeType for DataTemplateSelector {
+    const SIGNATURE: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::for_class::<Self, IDataTemplateSelector>();
+}
+unsafe impl windows_core::Interface for DataTemplateSelector {
+    type Vtable = <IDataTemplateSelector as windows_core::Interface>::Vtable;
+    const IID: windows_core::GUID = <IDataTemplateSelector as windows_core::Interface>::IID;
+    const INSPECTABLE: bool = true;
+}
+impl windows_core::RuntimeName for DataTemplateSelector {
+    const NAME: &'static str = "Microsoft.UI.Xaml.Controls.DataTemplateSelector";
+}
+unsafe impl Send for DataTemplateSelector {}
+unsafe impl Sync for DataTemplateSelector {}
+#[repr(transparent)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DebugSettings(windows_core::IUnknown);
 windows_core::imp::interface_hierarchy!(DebugSettings, windows_core::IUnknown, windows_core::IInspectable);
 impl windows_core::RuntimeType for DebugSettings {
@@ -9048,29 +7701,6 @@ windows_core::imp::interface_hierarchy!(
     windows_core::IUnknown,
     windows_core::IInspectable
 );
-impl DependencyPropertyChangedEventArgs {
-    pub fn Property(&self) -> windows_core::Result<DependencyProperty> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).Property)(windows_core::Interface::as_raw(self), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn OldValue(&self) -> windows_core::Result<windows_core::IInspectable> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).OldValue)(windows_core::Interface::as_raw(self), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn NewValue(&self) -> windows_core::Result<windows_core::IInspectable> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).NewValue)(windows_core::Interface::as_raw(self), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-}
 impl windows_core::RuntimeType for DependencyPropertyChangedEventArgs {
     const SIGNATURE: windows_core::imp::ConstBuffer =
         windows_core::imp::ConstBuffer::for_class::<Self, IDependencyPropertyChangedEventArgs>();
@@ -10230,29 +8860,6 @@ impl windows_core::RuntimeName for EffectiveViewportChangedEventArgs {
 unsafe impl Send for EffectiveViewportChangedEventArgs {}
 unsafe impl Sync for EffectiveViewportChangedEventArgs {}
 #[repr(transparent)]
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ElasticEasingFunction(windows_core::IUnknown);
-windows_core::imp::interface_hierarchy!(
-    ElasticEasingFunction,
-    windows_core::IUnknown,
-    windows_core::IInspectable
-);
-windows_core::imp::required_hierarchy!(ElasticEasingFunction, CompositionEasingFunction, CompositionObject);
-impl windows_core::RuntimeType for ElasticEasingFunction {
-    const SIGNATURE: windows_core::imp::ConstBuffer =
-        windows_core::imp::ConstBuffer::for_class::<Self, IElasticEasingFunction>();
-}
-unsafe impl windows_core::Interface for ElasticEasingFunction {
-    type Vtable = <IElasticEasingFunction as windows_core::Interface>::Vtable;
-    const IID: windows_core::GUID = <IElasticEasingFunction as windows_core::Interface>::IID;
-    const INSPECTABLE: bool = true;
-}
-impl windows_core::RuntimeName for ElasticEasingFunction {
-    const NAME: &'static str = "Microsoft.UI.Composition.ElasticEasingFunction";
-}
-unsafe impl Send for ElasticEasingFunction {}
-unsafe impl Sync for ElasticEasingFunction {}
-#[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct ElementCompositeMode(pub i32);
 impl ElementCompositeMode {
@@ -10593,28 +9200,4870 @@ impl<
     }
 }
 #[repr(transparent)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct ExpandDirection(pub i32);
+impl ExpandDirection {
+    pub const Down: Self = Self(0);
+    pub const Up: Self = Self(1);
+}
+impl windows_core::imp::TypeKind for ExpandDirection {
+    type TypeKind = windows_core::imp::CopyType;
+}
+impl windows_core::RuntimeType for ExpandDirection {
+    const SIGNATURE: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::from_slice(b"enum(Microsoft.UI.Xaml.Controls.ExpandDirection;i4)");
+    const NAME: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::from_slice(b"Microsoft.UI.Xaml.Controls.ExpandDirection");
+}
+#[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ExponentialEasingFunction(windows_core::IUnknown);
+pub struct Expander(windows_core::IUnknown);
+windows_core::imp::interface_hierarchy!(Expander, windows_core::IUnknown, windows_core::IInspectable);
+windows_core::imp::required_hierarchy!(
+    Expander,
+    IAnimationObject,
+    IVisualElement,
+    IVisualElement2,
+    ContentControl,
+    Control,
+    FrameworkElement,
+    UIElement,
+    DependencyObject
+);
+impl Expander {
+    pub fn PopulatePropertyInfo<P1>(
+        &self,
+        propertyname: &windows_core::HSTRING,
+        propertyinfo: P1,
+    ) -> windows_core::Result<()>
+    where
+        P1: windows_core::Param<AnimationPropertyInfo>,
+    {
+        let this = &windows_core::Interface::cast::<IAnimationObject>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).PopulatePropertyInfo)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(propertyname),
+                propertyinfo.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Content(&self) -> windows_core::Result<windows_core::IInspectable> {
+        let this = &windows_core::Interface::cast::<IContentControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Content)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetContent<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<windows_core::IInspectable>,
+    {
+        let this = &windows_core::Interface::cast::<IContentControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetContent)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn ContentTemplate(&self) -> windows_core::Result<DataTemplate> {
+        let this = &windows_core::Interface::cast::<IContentControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ContentTemplate)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetContentTemplate<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DataTemplate>,
+    {
+        let this = &windows_core::Interface::cast::<IContentControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetContentTemplate)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn ContentTemplateSelector(&self) -> windows_core::Result<DataTemplateSelector> {
+        let this = &windows_core::Interface::cast::<IContentControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ContentTemplateSelector)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetContentTemplateSelector<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DataTemplateSelector>,
+    {
+        let this = &windows_core::Interface::cast::<IContentControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetContentTemplateSelector)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn ContentTransitions(&self) -> windows_core::Result<TransitionCollection> {
+        let this = &windows_core::Interface::cast::<IContentControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ContentTransitions)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetContentTransitions<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<TransitionCollection>,
+    {
+        let this = &windows_core::Interface::cast::<IContentControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetContentTransitions)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn ContentTemplateRoot(&self) -> windows_core::Result<UIElement> {
+        let this = &windows_core::Interface::cast::<IContentControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ContentTemplateRoot)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn OnContentChanged<P0, P1>(&self, oldcontent: P0, newcontent: P1) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<windows_core::IInspectable>,
+        P1: windows_core::Param<windows_core::IInspectable>,
+    {
+        let this = &windows_core::Interface::cast::<IContentControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnContentChanged)(
+                windows_core::Interface::as_raw(this),
+                oldcontent.param().abi(),
+                newcontent.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnContentTemplateChanged<P0, P1>(
+        &self,
+        oldcontenttemplate: P0,
+        newcontenttemplate: P1,
+    ) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DataTemplate>,
+        P1: windows_core::Param<DataTemplate>,
+    {
+        let this = &windows_core::Interface::cast::<IContentControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnContentTemplateChanged)(
+                windows_core::Interface::as_raw(this),
+                oldcontenttemplate.param().abi(),
+                newcontenttemplate.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnContentTemplateSelectorChanged<P0, P1>(
+        &self,
+        oldcontenttemplateselector: P0,
+        newcontenttemplateselector: P1,
+    ) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DataTemplateSelector>,
+        P1: windows_core::Param<DataTemplateSelector>,
+    {
+        let this = &windows_core::Interface::cast::<IContentControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnContentTemplateSelectorChanged)(
+                windows_core::Interface::as_raw(this),
+                oldcontenttemplateselector.param().abi(),
+                newcontenttemplateselector.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn IsFocusEngagementEnabled(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsFocusEngagementEnabled)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsFocusEngagementEnabled(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsFocusEngagementEnabled)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn IsFocusEngaged(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsFocusEngaged)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetIsFocusEngaged(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsFocusEngaged)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn RequiresPointer(&self) -> windows_core::Result<RequiresPointer> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RequiresPointer)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetRequiresPointer(&self, value: RequiresPointer) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetRequiresPointer)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn FontSize(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FontSize)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetFontSize(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFontSize)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn FontFamily(&self) -> windows_core::Result<FontFamily> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FontFamily)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetFontFamily<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<FontFamily>,
+    {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFontFamily)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn FontWeight(&self) -> windows_core::Result<FontWeight> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FontWeight)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetFontWeight(&self, value: FontWeight) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFontWeight)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn FontStyle(&self) -> windows_core::Result<FontStyle> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FontStyle)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetFontStyle(&self, value: FontStyle) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFontStyle)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn FontStretch(&self) -> windows_core::Result<FontStretch> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FontStretch)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetFontStretch(&self, value: FontStretch) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFontStretch)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn CharacterSpacing(&self) -> windows_core::Result<i32> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CharacterSpacing)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetCharacterSpacing(&self, value: i32) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetCharacterSpacing)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn Foreground(&self) -> windows_core::Result<Brush> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Foreground)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetForeground<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Brush>,
+    {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetForeground)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn IsTextScaleFactorEnabled(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsTextScaleFactorEnabled)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsTextScaleFactorEnabled(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsTextScaleFactorEnabled)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn IsEnabled(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsEnabled)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetIsEnabled(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsEnabled)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn TabNavigation(&self) -> windows_core::Result<KeyboardNavigationMode> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).TabNavigation)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetTabNavigation(&self, value: KeyboardNavigationMode) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTabNavigation)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn Template(&self) -> windows_core::Result<ControlTemplate> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Template)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetTemplate<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ControlTemplate>,
+    {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTemplate)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Padding(&self) -> windows_core::Result<Thickness> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Padding)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetPadding(&self, value: Thickness) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).SetPadding)(windows_core::Interface::as_raw(this), value).ok() }
+    }
+    pub fn HorizontalContentAlignment(&self) -> windows_core::Result<HorizontalAlignment> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).HorizontalContentAlignment)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetHorizontalContentAlignment(&self, value: HorizontalAlignment) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetHorizontalContentAlignment)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn VerticalContentAlignment(&self) -> windows_core::Result<VerticalAlignment> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).VerticalContentAlignment)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetVerticalContentAlignment(&self, value: VerticalAlignment) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetVerticalContentAlignment)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn Background(&self) -> windows_core::Result<Brush> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Background)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetBackground<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Brush>,
+    {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetBackground)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn BackgroundSizing(&self) -> windows_core::Result<BackgroundSizing> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).BackgroundSizing)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetBackgroundSizing(&self, value: BackgroundSizing) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetBackgroundSizing)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn BorderThickness(&self) -> windows_core::Result<Thickness> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).BorderThickness)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetBorderThickness(&self, value: Thickness) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetBorderThickness)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn BorderBrush(&self) -> windows_core::Result<Brush> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).BorderBrush)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetBorderBrush<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Brush>,
+    {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetBorderBrush)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn DefaultStyleResourceUri(&self) -> windows_core::Result<Uri> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).DefaultStyleResourceUri)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetDefaultStyleResourceUri<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Uri>,
+    {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetDefaultStyleResourceUri)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn ElementSoundMode(&self) -> windows_core::Result<ElementSoundMode> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ElementSoundMode)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetElementSoundMode(&self, value: ElementSoundMode) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetElementSoundMode)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn CornerRadius(&self) -> windows_core::Result<CornerRadius> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CornerRadius)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetCornerRadius(&self, value: CornerRadius) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetCornerRadius)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn FocusEngaged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<Control>, windows_core::Ref<FocusEngagedEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        let handler = <TypedEventHandler<Control, FocusEngagedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).FocusEngaged)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveFocusEngaged,
+            ))
+        }
+    }
+    pub fn FocusDisengaged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<Control>, windows_core::Ref<FocusDisengagedEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        let handler = <TypedEventHandler<Control, FocusDisengagedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).FocusDisengaged)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveFocusDisengaged,
+            ))
+        }
+    }
+    pub fn IsEnabledChanged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<DependencyPropertyChangedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        let handler = <DependencyPropertyChangedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).IsEnabledChanged)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveIsEnabledChanged,
+            ))
+        }
+    }
+    pub fn RemoveFocusEngagement(&self) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).RemoveFocusEngagement)(windows_core::Interface::as_raw(this)).ok()
+        }
+    }
+    pub fn ApplyTemplate(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ApplyTemplate)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn OnPointerEntered<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<PointerRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPointerEntered)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnPointerPressed<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<PointerRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPointerPressed)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnPointerMoved<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<PointerRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPointerMoved)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnPointerReleased<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<PointerRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPointerReleased)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnPointerExited<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<PointerRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPointerExited)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnPointerCaptureLost<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<PointerRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPointerCaptureLost)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnPointerCanceled<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<PointerRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPointerCanceled)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnPointerWheelChanged<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<PointerRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPointerWheelChanged)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnTapped<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<TappedRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnTapped)(windows_core::Interface::as_raw(this), e.param().abi())
+                .ok()
+        }
+    }
+    pub fn OnDoubleTapped<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DoubleTappedRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnDoubleTapped)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnHolding<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<HoldingRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnHolding)(windows_core::Interface::as_raw(this), e.param().abi())
+                .ok()
+        }
+    }
+    pub fn OnRightTapped<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<RightTappedRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnRightTapped)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnManipulationStarting<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ManipulationStartingRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnManipulationStarting)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnManipulationInertiaStarting<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ManipulationInertiaStartingRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnManipulationInertiaStarting)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnManipulationStarted<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ManipulationStartedRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnManipulationStarted)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnManipulationDelta<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ManipulationDeltaRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnManipulationDelta)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnManipulationCompleted<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ManipulationCompletedRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnManipulationCompleted)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnKeyUp<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<KeyRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnKeyUp)(windows_core::Interface::as_raw(this), e.param().abi()).ok()
+        }
+    }
+    pub fn OnKeyDown<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<KeyRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnKeyDown)(windows_core::Interface::as_raw(this), e.param().abi())
+                .ok()
+        }
+    }
+    pub fn OnPreviewKeyDown<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<KeyRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPreviewKeyDown)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnPreviewKeyUp<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<KeyRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPreviewKeyUp)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnGotFocus<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<RoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnGotFocus)(windows_core::Interface::as_raw(this), e.param().abi())
+                .ok()
+        }
+    }
+    pub fn OnLostFocus<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<RoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnLostFocus)(windows_core::Interface::as_raw(this), e.param().abi())
+                .ok()
+        }
+    }
+    pub fn OnCharacterReceived<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<CharacterReceivedRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnCharacterReceived)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnDragEnter<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DragEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnDragEnter)(windows_core::Interface::as_raw(this), e.param().abi())
+                .ok()
+        }
+    }
+    pub fn OnDragLeave<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DragEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnDragLeave)(windows_core::Interface::as_raw(this), e.param().abi())
+                .ok()
+        }
+    }
+    pub fn OnDragOver<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DragEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnDragOver)(windows_core::Interface::as_raw(this), e.param().abi())
+                .ok()
+        }
+    }
+    pub fn OnDrop<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DragEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnDrop)(windows_core::Interface::as_raw(this), e.param().abi()).ok()
+        }
+    }
+    pub fn DefaultStyleKey(&self) -> windows_core::Result<windows_core::IInspectable> {
+        let this = &windows_core::Interface::cast::<IControlProtected>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).DefaultStyleKey)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetDefaultStyleKey<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<windows_core::IInspectable>,
+    {
+        let this = &windows_core::Interface::cast::<IControlProtected>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetDefaultStyleKey)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn GetTemplateChild(&self, childname: &windows_core::HSTRING) -> windows_core::Result<DependencyObject> {
+        let this = &windows_core::Interface::cast::<IControlProtected>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetTemplateChild)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(childname),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn GetValue<P0>(&self, dp: P0) -> windows_core::Result<windows_core::IInspectable>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetValue)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetValue<P0, P1>(&self, dp: P0, value: P1) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+        P1: windows_core::Param<windows_core::IInspectable>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetValue)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn ClearValue<P0>(&self, dp: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).ClearValue)(windows_core::Interface::as_raw(this), dp.param().abi())
+                .ok()
+        }
+    }
+    pub fn ReadLocalValue<P0>(&self, dp: P0) -> windows_core::Result<windows_core::IInspectable>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ReadLocalValue)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn GetAnimationBaseValue<P0>(&self, dp: P0) -> windows_core::Result<windows_core::IInspectable>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetAnimationBaseValue)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn RegisterPropertyChangedCallback<P0, P1>(&self, dp: P0, callback: P1) -> windows_core::Result<i64>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+        P1: windows_core::Param<DependencyPropertyChangedCallback>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RegisterPropertyChangedCallback)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                callback.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn UnregisterPropertyChangedCallback<P0>(&self, dp: P0, token: i64) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).UnregisterPropertyChangedCallback)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                token,
+            )
+            .ok()
+        }
+    }
+    pub fn Dispatcher(&self) -> windows_core::Result<CoreDispatcher> {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Dispatcher)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn DispatcherQueue(&self) -> windows_core::Result<DispatcherQueue> {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).DispatcherQueue)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn Header(&self) -> windows_core::Result<windows_core::IInspectable> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Header)(windows_core::Interface::as_raw(self), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetHeader<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<windows_core::IInspectable>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetHeader)(
+                windows_core::Interface::as_raw(self),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn HeaderTemplate(&self) -> windows_core::Result<DataTemplate> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).HeaderTemplate)(windows_core::Interface::as_raw(self), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetHeaderTemplate<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DataTemplate>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetHeaderTemplate)(
+                windows_core::Interface::as_raw(self),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn HeaderTemplateSelector(&self) -> windows_core::Result<DataTemplateSelector> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).HeaderTemplateSelector)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetHeaderTemplateSelector<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DataTemplateSelector>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetHeaderTemplateSelector)(
+                windows_core::Interface::as_raw(self),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn IsExpanded(&self) -> windows_core::Result<bool> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsExpanded)(windows_core::Interface::as_raw(self), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetIsExpanded(&self, value: bool) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetIsExpanded)(windows_core::Interface::as_raw(self), value).ok()
+        }
+    }
+    pub fn ExpandDirection(&self) -> windows_core::Result<ExpandDirection> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ExpandDirection)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetExpandDirection(&self, value: ExpandDirection) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetExpandDirection)(windows_core::Interface::as_raw(self), value)
+                .ok()
+        }
+    }
+    pub fn Expanding<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<Self>, windows_core::Ref<ExpanderExpandingEventArgs>) + Send + Sync + 'static,
+    {
+        let handler = <TypedEventHandler<Self, ExpanderExpandingEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(self).Expanding)(
+                windows_core::Interface::as_raw(self),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                self.clone(),
+                token__,
+                windows_core::Interface::vtable(self).RemoveExpanding,
+            ))
+        }
+    }
+    pub fn Collapsed<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<Self>, windows_core::Ref<ExpanderCollapsedEventArgs>) + Send + Sync + 'static,
+    {
+        let handler = <TypedEventHandler<Self, ExpanderCollapsedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(self).Collapsed)(
+                windows_core::Interface::as_raw(self),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                self.clone(),
+                token__,
+                windows_core::Interface::vtable(self).RemoveCollapsed,
+            ))
+        }
+    }
+    pub fn TemplateSettings(&self) -> windows_core::Result<ExpanderTemplateSettings> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).TemplateSettings)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn new() -> windows_core::Result<Self> {
+        Self::IExpanderFactory(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CreateInstance)(
+                windows_core::Interface::as_raw(this),
+                core::ptr::null_mut(),
+                &mut None::<windows_core::IInspectable> as *mut _ as _,
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn compose<T>(compose: T) -> windows_core::Result<Self>
+    where
+        T: windows_core::Compose,
+    {
+        Self::IExpanderFactory(|this| unsafe {
+            let (derived__, base__) = windows_core::Compose::compose(compose);
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CreateInstance)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(&derived__),
+                base__ as *mut _ as _,
+                &mut result__,
+            )
+            .ok()?;
+            let _ = &derived__;
+            windows_core::imp::from_abi(result__)
+        })
+    }
+    pub fn HeaderProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IExpanderStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).HeaderProperty)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn HeaderTemplateProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IExpanderStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).HeaderTemplateProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn HeaderTemplateSelectorProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IExpanderStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).HeaderTemplateSelectorProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn IsExpandedProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IExpanderStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsExpandedProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn ExpandDirectionProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IExpanderStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ExpandDirectionProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn Triggers(&self) -> windows_core::Result<TriggerCollection> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Triggers)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn Resources(&self) -> windows_core::Result<ResourceDictionary> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Resources)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetResources<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ResourceDictionary>,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetResources)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Tag(&self) -> windows_core::Result<windows_core::IInspectable> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Tag)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetTag<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<windows_core::IInspectable>,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTag)(windows_core::Interface::as_raw(this), value.param().abi())
+                .ok()
+        }
+    }
+    pub fn Language(&self) -> windows_core::Result<windows_core::HSTRING> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Language)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| core::mem::transmute(result__))
+        }
+    }
+    pub fn SetLanguage(&self, value: &windows_core::HSTRING) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetLanguage)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(value),
+            )
+            .ok()
+        }
+    }
+    pub fn ActualWidth(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ActualWidth)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn ActualHeight(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ActualHeight)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn Width(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Width)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetWidth(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).SetWidth)(windows_core::Interface::as_raw(this), value).ok() }
+    }
+    pub fn Height(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Height)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetHeight(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).SetHeight)(windows_core::Interface::as_raw(this), value).ok() }
+    }
+    pub fn MinWidth(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).MinWidth)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetMinWidth(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetMinWidth)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn MaxWidth(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).MaxWidth)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetMaxWidth(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetMaxWidth)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn MinHeight(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).MinHeight)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetMinHeight(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetMinHeight)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn MaxHeight(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).MaxHeight)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetMaxHeight(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetMaxHeight)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn HorizontalAlignment(&self) -> windows_core::Result<HorizontalAlignment> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).HorizontalAlignment)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetHorizontalAlignment(&self, value: HorizontalAlignment) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetHorizontalAlignment)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn VerticalAlignment(&self) -> windows_core::Result<VerticalAlignment> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).VerticalAlignment)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetVerticalAlignment(&self, value: VerticalAlignment) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetVerticalAlignment)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn Margin(&self) -> windows_core::Result<Thickness> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Margin)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetMargin(&self, value: Thickness) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).SetMargin)(windows_core::Interface::as_raw(this), value).ok() }
+    }
+    pub fn Name(&self) -> windows_core::Result<windows_core::HSTRING> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Name)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| core::mem::transmute(result__))
+        }
+    }
+    pub fn SetName(&self, value: &windows_core::HSTRING) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetName)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(value),
+            )
+            .ok()
+        }
+    }
+    pub fn BaseUri(&self) -> windows_core::Result<Uri> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).BaseUri)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn DataContext(&self) -> windows_core::Result<windows_core::IInspectable> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).DataContext)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetDataContext<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<windows_core::IInspectable>,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetDataContext)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn AllowFocusOnInteraction(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).AllowFocusOnInteraction)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetAllowFocusOnInteraction(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetAllowFocusOnInteraction)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn FocusVisualMargin(&self) -> windows_core::Result<Thickness> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FocusVisualMargin)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetFocusVisualMargin(&self, value: Thickness) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFocusVisualMargin)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn FocusVisualSecondaryThickness(&self) -> windows_core::Result<Thickness> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FocusVisualSecondaryThickness)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetFocusVisualSecondaryThickness(&self, value: Thickness) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFocusVisualSecondaryThickness)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn FocusVisualPrimaryThickness(&self) -> windows_core::Result<Thickness> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FocusVisualPrimaryThickness)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetFocusVisualPrimaryThickness(&self, value: Thickness) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFocusVisualPrimaryThickness)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn FocusVisualSecondaryBrush(&self) -> windows_core::Result<Brush> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FocusVisualSecondaryBrush)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetFocusVisualSecondaryBrush<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Brush>,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFocusVisualSecondaryBrush)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn FocusVisualPrimaryBrush(&self) -> windows_core::Result<Brush> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FocusVisualPrimaryBrush)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetFocusVisualPrimaryBrush<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Brush>,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFocusVisualPrimaryBrush)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn AllowFocusWhenDisabled(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).AllowFocusWhenDisabled)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetAllowFocusWhenDisabled(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetAllowFocusWhenDisabled)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn Style(&self) -> windows_core::Result<Style> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Style)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetStyle<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Style>,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetStyle)(windows_core::Interface::as_raw(this), value.param().abi())
+                .ok()
+        }
+    }
+    pub fn Parent(&self) -> windows_core::Result<DependencyObject> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Parent)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn FlowDirection(&self) -> windows_core::Result<FlowDirection> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FlowDirection)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetFlowDirection(&self, value: FlowDirection) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFlowDirection)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn RequestedTheme(&self) -> windows_core::Result<ElementTheme> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RequestedTheme)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetRequestedTheme(&self, value: ElementTheme) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetRequestedTheme)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn IsLoaded(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsLoaded)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn ActualTheme(&self) -> windows_core::Result<ElementTheme> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ActualTheme)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn Loaded<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<RoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        let handler = <RoutedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).Loaded)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveLoaded,
+            ))
+        }
+    }
+    pub fn Unloaded<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<RoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        let handler = <RoutedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).Unloaded)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveUnloaded,
+            ))
+        }
+    }
+    pub fn DataContextChanged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<FrameworkElement>, windows_core::Ref<DataContextChangedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        let handler = <TypedEventHandler<FrameworkElement, DataContextChangedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).DataContextChanged)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveDataContextChanged,
+            ))
+        }
+    }
+    pub fn SizeChanged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<SizeChangedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        let handler = <SizeChangedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).SizeChanged)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveSizeChanged,
+            ))
+        }
+    }
+    pub fn LayoutUpdated<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<windows_core::IInspectable>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        let handler = <EventHandler<windows_core::IInspectable>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).LayoutUpdated)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveLayoutUpdated,
+            ))
+        }
+    }
+    pub fn Loading<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<FrameworkElement>, windows_core::Ref<windows_core::IInspectable>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        let handler = <TypedEventHandler<FrameworkElement, windows_core::IInspectable>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).Loading)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveLoading,
+            ))
+        }
+    }
+    pub fn ActualThemeChanged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<FrameworkElement>, windows_core::Ref<windows_core::IInspectable>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        let handler = <TypedEventHandler<FrameworkElement, windows_core::IInspectable>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).ActualThemeChanged)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveActualThemeChanged,
+            ))
+        }
+    }
+    pub fn EffectiveViewportChanged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<FrameworkElement>, windows_core::Ref<EffectiveViewportChangedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        let handler = <TypedEventHandler<FrameworkElement, EffectiveViewportChangedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).EffectiveViewportChanged)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveEffectiveViewportChanged,
+            ))
+        }
+    }
+    pub fn FindName(&self, name: &windows_core::HSTRING) -> windows_core::Result<windows_core::IInspectable> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FindName)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(name),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetBinding<P0, P1>(&self, dp: P0, binding: P1) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+        P1: windows_core::Param<BindingBase>,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetBinding)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                binding.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn GetBindingExpression<P0>(&self, dp: P0) -> windows_core::Result<BindingExpression>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetBindingExpression)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn MeasureOverride(&self, availablesize: Size) -> windows_core::Result<Size> {
+        let this = &windows_core::Interface::cast::<IFrameworkElementOverrides>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).MeasureOverride)(
+                windows_core::Interface::as_raw(this),
+                availablesize,
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn ArrangeOverride(&self, finalsize: Size) -> windows_core::Result<Size> {
+        let this = &windows_core::Interface::cast::<IFrameworkElementOverrides>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ArrangeOverride)(
+                windows_core::Interface::as_raw(this),
+                finalsize,
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn OnApplyTemplate(&self) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElementOverrides>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).OnApplyTemplate)(windows_core::Interface::as_raw(this)).ok() }
+    }
+    pub fn GoToElementStateCore(
+        &self,
+        statename: &windows_core::HSTRING,
+        usetransitions: bool,
+    ) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IFrameworkElementOverrides>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GoToElementStateCore)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(statename),
+                usetransitions,
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn InvalidateViewport(&self) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElementProtected>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).InvalidateViewport)(windows_core::Interface::as_raw(this)).ok()
+        }
+    }
+    pub fn DesiredSize(&self) -> windows_core::Result<Size> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).DesiredSize)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn AllowDrop(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).AllowDrop)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetAllowDrop(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetAllowDrop)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn Opacity(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Opacity)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetOpacity(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).SetOpacity)(windows_core::Interface::as_raw(this), value).ok() }
+    }
+    pub fn Clip(&self) -> windows_core::Result<RectangleGeometry> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Clip)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetClip<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<RectangleGeometry>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetClip)(windows_core::Interface::as_raw(this), value.param().abi())
+                .ok()
+        }
+    }
+    pub fn RenderTransform(&self) -> windows_core::Result<Transform> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RenderTransform)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetRenderTransform<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Transform>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetRenderTransform)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Projection(&self) -> windows_core::Result<Projection> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Projection)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetProjection<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Projection>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetProjection)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Transform3D(&self) -> windows_core::Result<Transform3D> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Transform3D)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetTransform3D<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Transform3D>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTransform3D)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn RenderTransformOrigin(&self) -> windows_core::Result<Point> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RenderTransformOrigin)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetRenderTransformOrigin(&self, value: Point) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetRenderTransformOrigin)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn IsHitTestVisible(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsHitTestVisible)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsHitTestVisible(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsHitTestVisible)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn Visibility(&self) -> windows_core::Result<Visibility> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Visibility)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetVisibility(&self, value: Visibility) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetVisibility)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn RenderSize(&self) -> windows_core::Result<Size> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RenderSize)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn UseLayoutRounding(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).UseLayoutRounding)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetUseLayoutRounding(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetUseLayoutRounding)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn Transitions(&self) -> windows_core::Result<TransitionCollection> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Transitions)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetTransitions<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<TransitionCollection>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTransitions)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn CacheMode(&self) -> windows_core::Result<CacheMode> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CacheMode)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetCacheMode<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<CacheMode>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetCacheMode)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn IsTapEnabled(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsTapEnabled)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetIsTapEnabled(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsTapEnabled)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn IsDoubleTapEnabled(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsDoubleTapEnabled)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsDoubleTapEnabled(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsDoubleTapEnabled)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn CanDrag(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CanDrag)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetCanDrag(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).SetCanDrag)(windows_core::Interface::as_raw(this), value).ok() }
+    }
+    pub fn IsRightTapEnabled(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsRightTapEnabled)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsRightTapEnabled(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsRightTapEnabled)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn IsHoldingEnabled(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsHoldingEnabled)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsHoldingEnabled(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsHoldingEnabled)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn ManipulationMode(&self) -> windows_core::Result<ManipulationModes> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ManipulationMode)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetManipulationMode(&self, value: ManipulationModes) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetManipulationMode)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn PointerCaptures(&self) -> windows_core::Result<windows_collections::IVectorView<Pointer>> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).PointerCaptures)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn ContextFlyout(&self) -> windows_core::Result<FlyoutBase> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ContextFlyout)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetContextFlyout<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<FlyoutBase>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetContextFlyout)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn CompositeMode(&self) -> windows_core::Result<ElementCompositeMode> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CompositeMode)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetCompositeMode(&self, value: ElementCompositeMode) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetCompositeMode)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn Lights(&self) -> windows_core::Result<windows_collections::IVector<XamlLight>> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Lights)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn CanBeScrollAnchor(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CanBeScrollAnchor)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetCanBeScrollAnchor(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetCanBeScrollAnchor)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn ExitDisplayModeOnAccessKeyInvoked(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ExitDisplayModeOnAccessKeyInvoked)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetExitDisplayModeOnAccessKeyInvoked(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetExitDisplayModeOnAccessKeyInvoked)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn IsAccessKeyScope(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsAccessKeyScope)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsAccessKeyScope(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsAccessKeyScope)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn AccessKeyScopeOwner(&self) -> windows_core::Result<DependencyObject> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).AccessKeyScopeOwner)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetAccessKeyScopeOwner<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetAccessKeyScopeOwner)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn AccessKey(&self) -> windows_core::Result<windows_core::HSTRING> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).AccessKey)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| core::mem::transmute(result__))
+        }
+    }
+    pub fn SetAccessKey(&self, value: &windows_core::HSTRING) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetAccessKey)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(value),
+            )
+            .ok()
+        }
+    }
+    pub fn KeyTipPlacementMode(&self) -> windows_core::Result<KeyTipPlacementMode> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).KeyTipPlacementMode)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetKeyTipPlacementMode(&self, value: KeyTipPlacementMode) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetKeyTipPlacementMode)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn KeyTipHorizontalOffset(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).KeyTipHorizontalOffset)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetKeyTipHorizontalOffset(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetKeyTipHorizontalOffset)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn KeyTipVerticalOffset(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).KeyTipVerticalOffset)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetKeyTipVerticalOffset(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetKeyTipVerticalOffset)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn KeyTipTarget(&self) -> windows_core::Result<DependencyObject> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).KeyTipTarget)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetKeyTipTarget<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetKeyTipTarget)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn XYFocusKeyboardNavigation(&self) -> windows_core::Result<XYFocusKeyboardNavigationMode> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XYFocusKeyboardNavigation)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetXYFocusKeyboardNavigation(&self, value: XYFocusKeyboardNavigationMode) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXYFocusKeyboardNavigation)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn XYFocusUpNavigationStrategy(&self) -> windows_core::Result<XYFocusNavigationStrategy> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XYFocusUpNavigationStrategy)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetXYFocusUpNavigationStrategy(&self, value: XYFocusNavigationStrategy) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXYFocusUpNavigationStrategy)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn XYFocusDownNavigationStrategy(&self) -> windows_core::Result<XYFocusNavigationStrategy> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XYFocusDownNavigationStrategy)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetXYFocusDownNavigationStrategy(&self, value: XYFocusNavigationStrategy) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXYFocusDownNavigationStrategy)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn XYFocusLeftNavigationStrategy(&self) -> windows_core::Result<XYFocusNavigationStrategy> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XYFocusLeftNavigationStrategy)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetXYFocusLeftNavigationStrategy(&self, value: XYFocusNavigationStrategy) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXYFocusLeftNavigationStrategy)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn XYFocusRightNavigationStrategy(&self) -> windows_core::Result<XYFocusNavigationStrategy> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XYFocusRightNavigationStrategy)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetXYFocusRightNavigationStrategy(&self, value: XYFocusNavigationStrategy) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXYFocusRightNavigationStrategy)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn KeyboardAccelerators(&self) -> windows_core::Result<windows_collections::IVector<KeyboardAccelerator>> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).KeyboardAccelerators)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn KeyboardAcceleratorPlacementTarget(&self) -> windows_core::Result<DependencyObject> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).KeyboardAcceleratorPlacementTarget)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetKeyboardAcceleratorPlacementTarget<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetKeyboardAcceleratorPlacementTarget)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn KeyboardAcceleratorPlacementMode(&self) -> windows_core::Result<KeyboardAcceleratorPlacementMode> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).KeyboardAcceleratorPlacementMode)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetKeyboardAcceleratorPlacementMode(
+        &self,
+        value: KeyboardAcceleratorPlacementMode,
+    ) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetKeyboardAcceleratorPlacementMode)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn HighContrastAdjustment(&self) -> windows_core::Result<ElementHighContrastAdjustment> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).HighContrastAdjustment)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetHighContrastAdjustment(&self, value: ElementHighContrastAdjustment) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetHighContrastAdjustment)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn TabFocusNavigation(&self) -> windows_core::Result<KeyboardNavigationMode> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).TabFocusNavigation)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetTabFocusNavigation(&self, value: KeyboardNavigationMode) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTabFocusNavigation)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn OpacityTransition(&self) -> windows_core::Result<ScalarTransition> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).OpacityTransition)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetOpacityTransition<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ScalarTransition>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetOpacityTransition)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Translation(&self) -> windows_core::Result<windows_numerics::Vector3> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Translation)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetTranslation(&self, value: windows_numerics::Vector3) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTranslation)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn TranslationTransition(&self) -> windows_core::Result<Vector3Transition> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).TranslationTransition)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetTranslationTransition<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Vector3Transition>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTranslationTransition)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Rotation(&self) -> windows_core::Result<f32> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Rotation)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetRotation(&self, value: f32) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetRotation)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn RotationTransition(&self) -> windows_core::Result<ScalarTransition> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RotationTransition)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetRotationTransition<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ScalarTransition>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetRotationTransition)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Scale(&self) -> windows_core::Result<windows_numerics::Vector3> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Scale)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetScale(&self, value: windows_numerics::Vector3) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).SetScale)(windows_core::Interface::as_raw(this), value).ok() }
+    }
+    pub fn ScaleTransition(&self) -> windows_core::Result<Vector3Transition> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ScaleTransition)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetScaleTransition<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Vector3Transition>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetScaleTransition)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn TransformMatrix(&self) -> windows_core::Result<windows_numerics::Matrix4x4> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).TransformMatrix)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetTransformMatrix(&self, value: windows_numerics::Matrix4x4) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTransformMatrix)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn CenterPoint(&self) -> windows_core::Result<windows_numerics::Vector3> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CenterPoint)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetCenterPoint(&self, value: windows_numerics::Vector3) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetCenterPoint)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn RotationAxis(&self) -> windows_core::Result<windows_numerics::Vector3> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RotationAxis)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetRotationAxis(&self, value: windows_numerics::Vector3) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetRotationAxis)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn ActualOffset(&self) -> windows_core::Result<windows_numerics::Vector3> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ActualOffset)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn ActualSize(&self) -> windows_core::Result<windows_numerics::Vector2> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ActualSize)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn XamlRoot(&self) -> windows_core::Result<XamlRoot> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XamlRoot)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetXamlRoot<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<XamlRoot>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXamlRoot)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Shadow(&self) -> windows_core::Result<Shadow> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Shadow)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetShadow<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Shadow>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetShadow)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn RasterizationScale(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RasterizationScale)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetRasterizationScale(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetRasterizationScale)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn FocusState(&self) -> windows_core::Result<FocusState> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FocusState)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn UseSystemFocusVisuals(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).UseSystemFocusVisuals)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetUseSystemFocusVisuals(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetUseSystemFocusVisuals)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn XYFocusLeft(&self) -> windows_core::Result<DependencyObject> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XYFocusLeft)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetXYFocusLeft<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXYFocusLeft)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn XYFocusRight(&self) -> windows_core::Result<DependencyObject> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XYFocusRight)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetXYFocusRight<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXYFocusRight)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn XYFocusUp(&self) -> windows_core::Result<DependencyObject> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XYFocusUp)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetXYFocusUp<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXYFocusUp)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn XYFocusDown(&self) -> windows_core::Result<DependencyObject> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XYFocusDown)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetXYFocusDown<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXYFocusDown)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn IsTabStop(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsTabStop)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetIsTabStop(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsTabStop)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn TabIndex(&self) -> windows_core::Result<i32> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).TabIndex)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetTabIndex(&self, value: i32) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTabIndex)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn KeyUp<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<KeyRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <KeyEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).KeyUp)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveKeyUp,
+            ))
+        }
+    }
+    pub fn KeyDown<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<KeyRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <KeyEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).KeyDown)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveKeyDown,
+            ))
+        }
+    }
+    pub fn GotFocus<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<RoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <RoutedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).GotFocus)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveGotFocus,
+            ))
+        }
+    }
+    pub fn LostFocus<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<RoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <RoutedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).LostFocus)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveLostFocus,
+            ))
+        }
+    }
+    pub fn DragStarting<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<DragStartingEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, DragStartingEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).DragStarting)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveDragStarting,
+            ))
+        }
+    }
+    pub fn DropCompleted<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<DropCompletedEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, DropCompletedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).DropCompleted)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveDropCompleted,
+            ))
+        }
+    }
+    pub fn CharacterReceived<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<CharacterReceivedRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, CharacterReceivedRoutedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).CharacterReceived)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveCharacterReceived,
+            ))
+        }
+    }
+    pub fn DragEnter<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<DragEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <DragEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).DragEnter)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveDragEnter,
+            ))
+        }
+    }
+    pub fn DragLeave<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<DragEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <DragEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).DragLeave)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveDragLeave,
+            ))
+        }
+    }
+    pub fn DragOver<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<DragEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <DragEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).DragOver)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveDragOver,
+            ))
+        }
+    }
+    pub fn Drop<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<DragEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <DragEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).Drop)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveDrop,
+            ))
+        }
+    }
+    pub fn PointerPressed<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <PointerEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PointerPressed)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePointerPressed,
+            ))
+        }
+    }
+    pub fn PointerMoved<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <PointerEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PointerMoved)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePointerMoved,
+            ))
+        }
+    }
+    pub fn PointerReleased<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <PointerEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PointerReleased)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePointerReleased,
+            ))
+        }
+    }
+    pub fn PointerEntered<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <PointerEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PointerEntered)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePointerEntered,
+            ))
+        }
+    }
+    pub fn PointerExited<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <PointerEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PointerExited)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePointerExited,
+            ))
+        }
+    }
+    pub fn PointerCaptureLost<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <PointerEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PointerCaptureLost)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePointerCaptureLost,
+            ))
+        }
+    }
+    pub fn PointerCanceled<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <PointerEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PointerCanceled)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePointerCanceled,
+            ))
+        }
+    }
+    pub fn PointerWheelChanged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <PointerEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PointerWheelChanged)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePointerWheelChanged,
+            ))
+        }
+    }
+    pub fn Tapped<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<TappedRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TappedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).Tapped)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveTapped,
+            ))
+        }
+    }
+    pub fn DoubleTapped<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<DoubleTappedRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <DoubleTappedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).DoubleTapped)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveDoubleTapped,
+            ))
+        }
+    }
+    pub fn Holding<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<HoldingRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <HoldingEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).Holding)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveHolding,
+            ))
+        }
+    }
+    pub fn ContextRequested<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<ContextRequestedEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, ContextRequestedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).ContextRequested)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveContextRequested,
+            ))
+        }
+    }
+    pub fn ContextCanceled<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<RoutedEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, RoutedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).ContextCanceled)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveContextCanceled,
+            ))
+        }
+    }
+    pub fn RightTapped<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<RightTappedRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <RightTappedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).RightTapped)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveRightTapped,
+            ))
+        }
+    }
+    pub fn ManipulationStarting<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<ManipulationStartingRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <ManipulationStartingEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).ManipulationStarting)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveManipulationStarting,
+            ))
+        }
+    }
+    pub fn ManipulationInertiaStarting<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(
+                windows_core::Ref<windows_core::IInspectable>,
+                windows_core::Ref<ManipulationInertiaStartingRoutedEventArgs>,
+            ) + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <ManipulationInertiaStartingEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).ManipulationInertiaStarting)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveManipulationInertiaStarting,
+            ))
+        }
+    }
+    pub fn ManipulationStarted<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<ManipulationStartedRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <ManipulationStartedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).ManipulationStarted)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveManipulationStarted,
+            ))
+        }
+    }
+    pub fn ManipulationDelta<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<ManipulationDeltaRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <ManipulationDeltaEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).ManipulationDelta)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveManipulationDelta,
+            ))
+        }
+    }
+    pub fn ManipulationCompleted<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<ManipulationCompletedRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <ManipulationCompletedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).ManipulationCompleted)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveManipulationCompleted,
+            ))
+        }
+    }
+    pub fn AccessKeyDisplayRequested<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<AccessKeyDisplayRequestedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, AccessKeyDisplayRequestedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).AccessKeyDisplayRequested)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveAccessKeyDisplayRequested,
+            ))
+        }
+    }
+    pub fn AccessKeyDisplayDismissed<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<AccessKeyDisplayDismissedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, AccessKeyDisplayDismissedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).AccessKeyDisplayDismissed)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveAccessKeyDisplayDismissed,
+            ))
+        }
+    }
+    pub fn AccessKeyInvoked<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<AccessKeyInvokedEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, AccessKeyInvokedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).AccessKeyInvoked)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveAccessKeyInvoked,
+            ))
+        }
+    }
+    pub fn ProcessKeyboardAccelerators<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<ProcessKeyboardAcceleratorEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, ProcessKeyboardAcceleratorEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).ProcessKeyboardAccelerators)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveProcessKeyboardAccelerators,
+            ))
+        }
+    }
+    pub fn GettingFocus<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<GettingFocusEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, GettingFocusEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).GettingFocus)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveGettingFocus,
+            ))
+        }
+    }
+    pub fn LosingFocus<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<LosingFocusEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, LosingFocusEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).LosingFocus)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveLosingFocus,
+            ))
+        }
+    }
+    pub fn NoFocusCandidateFound<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<NoFocusCandidateFoundEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, NoFocusCandidateFoundEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).NoFocusCandidateFound)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveNoFocusCandidateFound,
+            ))
+        }
+    }
+    pub fn PreviewKeyDown<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<KeyRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <KeyEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PreviewKeyDown)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePreviewKeyDown,
+            ))
+        }
+    }
+    pub fn PreviewKeyUp<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<KeyRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <KeyEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PreviewKeyUp)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePreviewKeyUp,
+            ))
+        }
+    }
+    pub fn BringIntoViewRequested<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<BringIntoViewRequestedEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, BringIntoViewRequestedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).BringIntoViewRequested)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveBringIntoViewRequested,
+            ))
+        }
+    }
+    pub fn Measure(&self, availablesize: Size) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).Measure)(windows_core::Interface::as_raw(this), availablesize).ok()
+        }
+    }
+    pub fn Arrange(&self, finalrect: Rect) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).Arrange)(windows_core::Interface::as_raw(this), finalrect).ok()
+        }
+    }
+    pub fn CapturePointer<P0>(&self, value: P0) -> windows_core::Result<bool>
+    where
+        P0: windows_core::Param<Pointer>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CapturePointer)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn ReleasePointerCapture<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Pointer>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).ReleasePointerCapture)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn ReleasePointerCaptures(&self) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).ReleasePointerCaptures)(windows_core::Interface::as_raw(this)).ok()
+        }
+    }
+    pub fn AddHandler<P0, P1>(&self, routedevent: P0, handler: P1, handledeventstoo: bool) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<RoutedEvent>,
+        P1: windows_core::Param<windows_core::IInspectable>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).AddHandler)(
+                windows_core::Interface::as_raw(this),
+                routedevent.param().abi(),
+                handler.param().abi(),
+                handledeventstoo,
+            )
+            .ok()
+        }
+    }
+    pub fn RemoveHandler<P0, P1>(&self, routedevent: P0, handler: P1) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<RoutedEvent>,
+        P1: windows_core::Param<windows_core::IInspectable>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).RemoveHandler)(
+                windows_core::Interface::as_raw(this),
+                routedevent.param().abi(),
+                handler.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn TransformToVisual<P0>(&self, visual: P0) -> windows_core::Result<GeneralTransform>
+    where
+        P0: windows_core::Param<UIElement>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).TransformToVisual)(
+                windows_core::Interface::as_raw(this),
+                visual.param().abi(),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn InvalidateMeasure(&self) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).InvalidateMeasure)(windows_core::Interface::as_raw(this)).ok() }
+    }
+    pub fn InvalidateArrange(&self) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).InvalidateArrange)(windows_core::Interface::as_raw(this)).ok() }
+    }
+    pub fn UpdateLayout(&self) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).UpdateLayout)(windows_core::Interface::as_raw(this)).ok() }
+    }
+    pub fn CancelDirectManipulations(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CancelDirectManipulations)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn StartDragAsync<P0>(
+        &self,
+        pointerpoint: P0,
+    ) -> windows_core::Result<windows_future::IAsyncOperation<DataPackageOperation>>
+    where
+        P0: windows_core::Param<PointerPoint>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).StartDragAsync)(
+                windows_core::Interface::as_raw(this),
+                pointerpoint.param().abi(),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn StartBringIntoView(&self) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).StartBringIntoView)(windows_core::Interface::as_raw(this)).ok()
+        }
+    }
+    pub fn StartBringIntoViewWithOptions<P0>(&self, options: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<BringIntoViewOptions>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).StartBringIntoViewWithOptions)(
+                windows_core::Interface::as_raw(this),
+                options.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn TryInvokeKeyboardAccelerator<P0>(&self, args: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ProcessKeyboardAcceleratorEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).TryInvokeKeyboardAccelerator)(
+                windows_core::Interface::as_raw(this),
+                args.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Focus(&self, value: FocusState) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Focus)(windows_core::Interface::as_raw(this), value, &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn StartAnimation<P0>(&self, animation: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ICompositionAnimationBase>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).StartAnimation)(
+                windows_core::Interface::as_raw(this),
+                animation.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn StopAnimation<P0>(&self, animation: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ICompositionAnimationBase>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).StopAnimation)(
+                windows_core::Interface::as_raw(this),
+                animation.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnCreateAutomationPeer(&self) -> windows_core::Result<AutomationPeer> {
+        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).OnCreateAutomationPeer)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn OnDisconnectVisualChildren(&self) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnDisconnectVisualChildren)(windows_core::Interface::as_raw(this))
+                .ok()
+        }
+    }
+    pub fn FindSubElementsForTouchTargeting(
+        &self,
+        point: Point,
+        boundingrect: Rect,
+    ) -> windows_core::Result<windows_collections::IIterable<windows_collections::IIterable<Point>>> {
+        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FindSubElementsForTouchTargeting)(
+                windows_core::Interface::as_raw(this),
+                point,
+                boundingrect,
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn GetChildrenInTabFocusOrder(&self) -> windows_core::Result<windows_collections::IIterable<DependencyObject>> {
+        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetChildrenInTabFocusOrder)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn OnKeyboardAcceleratorInvoked<P0>(&self, args: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<KeyboardAcceleratorInvokedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnKeyboardAcceleratorInvoked)(
+                windows_core::Interface::as_raw(this),
+                args.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnProcessKeyboardAccelerators<P0>(&self, args: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ProcessKeyboardAcceleratorEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnProcessKeyboardAccelerators)(
+                windows_core::Interface::as_raw(this),
+                args.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnBringIntoViewRequested<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<BringIntoViewRequestedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnBringIntoViewRequested)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn PopulatePropertyInfoOverride<P1>(
+        &self,
+        propertyname: &windows_core::HSTRING,
+        animationpropertyinfo: P1,
+    ) -> windows_core::Result<()>
+    where
+        P1: windows_core::Param<AnimationPropertyInfo>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).PopulatePropertyInfoOverride)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(propertyname),
+                animationpropertyinfo.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn ProtectedCursor(&self) -> windows_core::Result<InputCursor> {
+        let this = &windows_core::Interface::cast::<IUIElementProtected>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ProtectedCursor)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetProtectedCursor<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<InputCursor>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElementProtected>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetProtectedCursor)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn GetVisualInternal(&self) -> windows_core::Result<Visual> {
+        let this = &windows_core::Interface::cast::<IVisualElement2>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetVisualInternal)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    fn IExpanderFactory<R, F: FnOnce(&IExpanderFactory) -> windows_core::Result<R>>(
+        callback: F,
+    ) -> windows_core::Result<R> {
+        static SHARED: windows_core::imp::FactoryCache<Expander, IExpanderFactory> =
+            windows_core::imp::FactoryCache::new();
+        SHARED.call(callback)
+    }
+    fn IExpanderStatics<R, F: FnOnce(&IExpanderStatics) -> windows_core::Result<R>>(
+        callback: F,
+    ) -> windows_core::Result<R> {
+        static SHARED: windows_core::imp::FactoryCache<Expander, IExpanderStatics> =
+            windows_core::imp::FactoryCache::new();
+        SHARED.call(callback)
+    }
+}
+impl windows_core::RuntimeType for Expander {
+    const SIGNATURE: windows_core::imp::ConstBuffer = windows_core::imp::ConstBuffer::for_class::<Self, IExpander>();
+}
+unsafe impl windows_core::Interface for Expander {
+    type Vtable = <IExpander as windows_core::Interface>::Vtable;
+    const IID: windows_core::GUID = <IExpander as windows_core::Interface>::IID;
+    const INSPECTABLE: bool = true;
+}
+impl windows_core::RuntimeName for Expander {
+    const NAME: &'static str = "Microsoft.UI.Xaml.Controls.Expander";
+}
+unsafe impl Send for Expander {}
+unsafe impl Sync for Expander {}
+#[repr(transparent)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ExpanderCollapsedEventArgs(windows_core::IUnknown);
 windows_core::imp::interface_hierarchy!(
-    ExponentialEasingFunction,
+    ExpanderCollapsedEventArgs,
     windows_core::IUnknown,
     windows_core::IInspectable
 );
-windows_core::imp::required_hierarchy!(ExponentialEasingFunction, CompositionEasingFunction, CompositionObject);
-impl windows_core::RuntimeType for ExponentialEasingFunction {
+impl windows_core::RuntimeType for ExpanderCollapsedEventArgs {
     const SIGNATURE: windows_core::imp::ConstBuffer =
-        windows_core::imp::ConstBuffer::for_class::<Self, IExponentialEasingFunction>();
+        windows_core::imp::ConstBuffer::for_class::<Self, IExpanderCollapsedEventArgs>();
 }
-unsafe impl windows_core::Interface for ExponentialEasingFunction {
-    type Vtable = <IExponentialEasingFunction as windows_core::Interface>::Vtable;
-    const IID: windows_core::GUID = <IExponentialEasingFunction as windows_core::Interface>::IID;
+unsafe impl windows_core::Interface for ExpanderCollapsedEventArgs {
+    type Vtable = <IExpanderCollapsedEventArgs as windows_core::Interface>::Vtable;
+    const IID: windows_core::GUID = <IExpanderCollapsedEventArgs as windows_core::Interface>::IID;
     const INSPECTABLE: bool = true;
 }
-impl windows_core::RuntimeName for ExponentialEasingFunction {
-    const NAME: &'static str = "Microsoft.UI.Composition.ExponentialEasingFunction";
+impl windows_core::RuntimeName for ExpanderCollapsedEventArgs {
+    const NAME: &'static str = "Microsoft.UI.Xaml.Controls.ExpanderCollapsedEventArgs";
 }
-unsafe impl Send for ExponentialEasingFunction {}
-unsafe impl Sync for ExponentialEasingFunction {}
+unsafe impl Send for ExpanderCollapsedEventArgs {}
+unsafe impl Sync for ExpanderCollapsedEventArgs {}
+#[repr(transparent)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ExpanderExpandingEventArgs(windows_core::IUnknown);
+windows_core::imp::interface_hierarchy!(
+    ExpanderExpandingEventArgs,
+    windows_core::IUnknown,
+    windows_core::IInspectable
+);
+impl windows_core::RuntimeType for ExpanderExpandingEventArgs {
+    const SIGNATURE: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::for_class::<Self, IExpanderExpandingEventArgs>();
+}
+unsafe impl windows_core::Interface for ExpanderExpandingEventArgs {
+    type Vtable = <IExpanderExpandingEventArgs as windows_core::Interface>::Vtable;
+    const IID: windows_core::GUID = <IExpanderExpandingEventArgs as windows_core::Interface>::IID;
+    const INSPECTABLE: bool = true;
+}
+impl windows_core::RuntimeName for ExpanderExpandingEventArgs {
+    const NAME: &'static str = "Microsoft.UI.Xaml.Controls.ExpanderExpandingEventArgs";
+}
+unsafe impl Send for ExpanderExpandingEventArgs {}
+unsafe impl Sync for ExpanderExpandingEventArgs {}
+#[repr(transparent)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ExpanderTemplateSettings(windows_core::IUnknown);
+windows_core::imp::interface_hierarchy!(
+    ExpanderTemplateSettings,
+    windows_core::IUnknown,
+    windows_core::IInspectable
+);
+windows_core::imp::required_hierarchy!(ExpanderTemplateSettings, DependencyObject);
+impl windows_core::RuntimeType for ExpanderTemplateSettings {
+    const SIGNATURE: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::for_class::<Self, IExpanderTemplateSettings>();
+}
+unsafe impl windows_core::Interface for ExpanderTemplateSettings {
+    type Vtable = <IExpanderTemplateSettings as windows_core::Interface>::Vtable;
+    const IID: windows_core::GUID = <IExpanderTemplateSettings as windows_core::Interface>::IID;
+    const INSPECTABLE: bool = true;
+}
+impl windows_core::RuntimeName for ExpanderTemplateSettings {
+    const NAME: &'static str = "Microsoft.UI.Xaml.Controls.ExpanderTemplateSettings";
+}
+unsafe impl Send for ExpanderTemplateSettings {}
+unsafe impl Sync for ExpanderTemplateSettings {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ExpressionAnimation(windows_core::IUnknown);
@@ -11485,105 +14934,6 @@ impl windows_core::RuntimeType for FlyoutShowMode {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FlyoutShowOptions(windows_core::IUnknown);
 windows_core::imp::interface_hierarchy!(FlyoutShowOptions, windows_core::IUnknown, windows_core::IInspectable);
-impl FlyoutShowOptions {
-    pub fn Position(&self) -> windows_core::Result<Point> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).Position)(windows_core::Interface::as_raw(self), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-                .and_then(|r__: windows_reference::IReference<Point>| r__.Value())
-        }
-    }
-    pub fn SetPosition(&self, value: Option<Point>) -> windows_core::Result<()> {
-        let value__ = value.map(<windows_reference::IReference<Point> as From<_>>::from);
-        unsafe {
-            (windows_core::Interface::vtable(self).SetPosition)(
-                windows_core::Interface::as_raw(self),
-                windows_core::Param::param(value__.as_ref()).abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn ExclusionRect(&self) -> windows_core::Result<Rect> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).ExclusionRect)(windows_core::Interface::as_raw(self), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-                .and_then(|r__: windows_reference::IReference<Rect>| r__.Value())
-        }
-    }
-    pub fn SetExclusionRect(&self, value: Option<Rect>) -> windows_core::Result<()> {
-        let value__ = value.map(<windows_reference::IReference<Rect> as From<_>>::from);
-        unsafe {
-            (windows_core::Interface::vtable(self).SetExclusionRect)(
-                windows_core::Interface::as_raw(self),
-                windows_core::Param::param(value__.as_ref()).abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn ShowMode(&self) -> windows_core::Result<FlyoutShowMode> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).ShowMode)(windows_core::Interface::as_raw(self), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetShowMode(&self, value: FlyoutShowMode) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetShowMode)(windows_core::Interface::as_raw(self), value).ok()
-        }
-    }
-    pub fn Placement(&self) -> windows_core::Result<FlyoutPlacementMode> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).Placement)(windows_core::Interface::as_raw(self), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetPlacement(&self, value: FlyoutPlacementMode) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetPlacement)(windows_core::Interface::as_raw(self), value).ok()
-        }
-    }
-    pub fn new() -> windows_core::Result<Self> {
-        Self::IFlyoutShowOptionsFactory(|this| unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CreateInstance)(
-                windows_core::Interface::as_raw(this),
-                core::ptr::null_mut(),
-                &mut None::<windows_core::IInspectable> as *mut _ as _,
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        })
-    }
-    pub fn compose<T>(compose: T) -> windows_core::Result<Self>
-    where
-        T: windows_core::Compose,
-    {
-        Self::IFlyoutShowOptionsFactory(|this| unsafe {
-            let (derived__, base__) = windows_core::Compose::compose(compose);
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CreateInstance)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(&derived__),
-                base__ as *mut _ as _,
-                &mut result__,
-            )
-            .ok()?;
-            let _ = &derived__;
-            windows_core::imp::from_abi(result__)
-        })
-    }
-    fn IFlyoutShowOptionsFactory<R, F: FnOnce(&IFlyoutShowOptionsFactory) -> windows_core::Result<R>>(
-        callback: F,
-    ) -> windows_core::Result<R> {
-        static SHARED: windows_core::imp::FactoryCache<FlyoutShowOptions, IFlyoutShowOptionsFactory> =
-            windows_core::imp::FactoryCache::new();
-        SHARED.call(callback)
-    }
-}
 impl windows_core::RuntimeType for FlyoutShowOptions {
     const SIGNATURE: windows_core::imp::ConstBuffer =
         windows_core::imp::ConstBuffer::for_class::<Self, IFlyoutShowOptions>();
@@ -15499,6 +18849,239 @@ unsafe impl Sync for FrameworkTemplate {}
 pub struct GeneralTransform(windows_core::IUnknown);
 windows_core::imp::interface_hierarchy!(GeneralTransform, windows_core::IUnknown, windows_core::IInspectable);
 windows_core::imp::required_hierarchy!(GeneralTransform, DependencyObject);
+impl GeneralTransform {
+    pub fn GetValue<P0>(&self, dp: P0) -> windows_core::Result<windows_core::IInspectable>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetValue)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetValue<P0, P1>(&self, dp: P0, value: P1) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+        P1: windows_core::Param<windows_core::IInspectable>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetValue)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn ClearValue<P0>(&self, dp: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).ClearValue)(windows_core::Interface::as_raw(this), dp.param().abi())
+                .ok()
+        }
+    }
+    pub fn ReadLocalValue<P0>(&self, dp: P0) -> windows_core::Result<windows_core::IInspectable>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ReadLocalValue)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn GetAnimationBaseValue<P0>(&self, dp: P0) -> windows_core::Result<windows_core::IInspectable>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetAnimationBaseValue)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn RegisterPropertyChangedCallback<P0, P1>(&self, dp: P0, callback: P1) -> windows_core::Result<i64>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+        P1: windows_core::Param<DependencyPropertyChangedCallback>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RegisterPropertyChangedCallback)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                callback.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn UnregisterPropertyChangedCallback<P0>(&self, dp: P0, token: i64) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).UnregisterPropertyChangedCallback)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                token,
+            )
+            .ok()
+        }
+    }
+    pub fn Dispatcher(&self) -> windows_core::Result<CoreDispatcher> {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Dispatcher)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn DispatcherQueue(&self) -> windows_core::Result<DispatcherQueue> {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).DispatcherQueue)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn Inverse(&self) -> windows_core::Result<Self> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).Inverse)(windows_core::Interface::as_raw(self), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn TransformPoint(&self, point: Point) -> windows_core::Result<Point> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).TransformPoint)(
+                windows_core::Interface::as_raw(self),
+                point,
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn TryTransform(&self, inpoint: Point, outpoint: &mut Point) -> windows_core::Result<bool> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).TryTransform)(
+                windows_core::Interface::as_raw(self),
+                inpoint,
+                outpoint,
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn TransformBounds(&self, rect: Rect) -> windows_core::Result<Rect> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).TransformBounds)(
+                windows_core::Interface::as_raw(self),
+                rect,
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn new() -> windows_core::Result<Self> {
+        Self::IGeneralTransformFactory(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CreateInstance)(
+                windows_core::Interface::as_raw(this),
+                core::ptr::null_mut(),
+                &mut None::<windows_core::IInspectable> as *mut _ as _,
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn compose<T>(compose: T) -> windows_core::Result<Self>
+    where
+        T: windows_core::Compose,
+    {
+        Self::IGeneralTransformFactory(|this| unsafe {
+            let (derived__, base__) = windows_core::Compose::compose(compose);
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CreateInstance)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(&derived__),
+                base__ as *mut _ as _,
+                &mut result__,
+            )
+            .ok()?;
+            let _ = &derived__;
+            windows_core::imp::from_abi(result__)
+        })
+    }
+    pub fn InverseCore(&self) -> windows_core::Result<Self> {
+        let this = &windows_core::Interface::cast::<IGeneralTransformOverrides>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).InverseCore)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn TryTransformCore(&self, inpoint: Point, outpoint: &mut Point) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IGeneralTransformOverrides>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).TryTransformCore)(
+                windows_core::Interface::as_raw(this),
+                inpoint,
+                outpoint,
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn TransformBoundsCore(&self, rect: Rect) -> windows_core::Result<Rect> {
+        let this = &windows_core::Interface::cast::<IGeneralTransformOverrides>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).TransformBoundsCore)(
+                windows_core::Interface::as_raw(this),
+                rect,
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    fn IGeneralTransformFactory<R, F: FnOnce(&IGeneralTransformFactory) -> windows_core::Result<R>>(
+        callback: F,
+    ) -> windows_core::Result<R> {
+        static SHARED: windows_core::imp::FactoryCache<GeneralTransform, IGeneralTransformFactory> =
+            windows_core::imp::FactoryCache::new();
+        SHARED.call(callback)
+    }
+}
 impl windows_core::RuntimeType for GeneralTransform {
     const SIGNATURE: windows_core::imp::ConstBuffer =
         windows_core::imp::ConstBuffer::for_class::<Self, IGeneralTransform>();
@@ -19676,6 +23259,16 @@ pub struct IAmbientLight_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
 }
 windows_core::imp::define_winrt_interface!(
+    IAnchorRequestedEventArgs,
+    IAnchorRequestedEventArgs_Vtbl,
+    0xd5645e80_d4d3_5df8_a3ac_1f9beeb2bcef,
+    b"Microsoft.UI.Xaml.Controls.IAnchorRequestedEventArgs"
+);
+#[repr(C)]
+pub struct IAnchorRequestedEventArgs_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+}
+windows_core::imp::define_winrt_interface!(
     IAnimationController,
     IAnimationController_Vtbl,
     0xbd0f88a8_a415_5322_8c3d_1a6d9192754f,
@@ -20604,16 +24197,6 @@ pub struct IAutomationPropertiesStatics2_Vtbl {
     ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_winrt_interface!(
-    IBackEasingFunction,
-    IBackEasingFunction_Vtbl,
-    0x27c75bab_317a_5362_bf25_fffbb98a51b9,
-    b"Microsoft.UI.Composition.IBackEasingFunction"
-);
-#[repr(C)]
-pub struct IBackEasingFunction_Vtbl {
-    pub base__: windows_core::IInspectable_Vtbl,
-}
-windows_core::imp::define_winrt_interface!(
     IBindingBase,
     IBindingBase_Vtbl,
     0x91ddd141_5944_50ef_b85e_218e463f7a73,
@@ -20651,16 +24234,6 @@ windows_core::imp::define_winrt_interface!(
 );
 #[repr(C)]
 pub struct IBooleanKeyFrameAnimation_Vtbl {
-    pub base__: windows_core::IInspectable_Vtbl,
-}
-windows_core::imp::define_winrt_interface!(
-    IBounceEasingFunction,
-    IBounceEasingFunction_Vtbl,
-    0xfa11f3c0_697b_562f_af46_c6af666b6ec4,
-    b"Microsoft.UI.Composition.IBounceEasingFunction"
-);
-#[repr(C)]
-pub struct IBounceEasingFunction_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
 }
 windows_core::imp::define_winrt_interface!(
@@ -20751,16 +24324,6 @@ windows_core::imp::define_winrt_interface!(
 );
 #[repr(C)]
 pub struct ICharacterReceivedRoutedEventArgs_Vtbl {
-    pub base__: windows_core::IInspectable_Vtbl,
-}
-windows_core::imp::define_winrt_interface!(
-    ICircleEasingFunction,
-    ICircleEasingFunction_Vtbl,
-    0x414b172c_bf27_5ead_93e0_35915322db2c,
-    b"Microsoft.UI.Composition.ICircleEasingFunction"
-);
-#[repr(C)]
-pub struct ICircleEasingFunction_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
 }
 windows_core::imp::define_winrt_interface!(
@@ -21263,88 +24826,6 @@ pub struct ICompositionEasingFunction_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
 }
 windows_core::imp::define_winrt_interface!(
-    ICompositionEasingFunctionStatics,
-    ICompositionEasingFunctionStatics_Vtbl,
-    0x9d4b87ff_6dca_5ce2_b69c_e52705b0fef4,
-    b"Microsoft.UI.Composition.ICompositionEasingFunctionStatics"
-);
-#[repr(C)]
-pub struct ICompositionEasingFunctionStatics_Vtbl {
-    pub base__: windows_core::IInspectable_Vtbl,
-    pub CreateCubicBezierEasingFunction: unsafe extern "system" fn(
-        *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-        windows_numerics::Vector2,
-        windows_numerics::Vector2,
-        *mut *mut core::ffi::c_void,
-    ) -> windows_core::HRESULT,
-    pub CreateLinearEasingFunction: unsafe extern "system" fn(
-        *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-        *mut *mut core::ffi::c_void,
-    ) -> windows_core::HRESULT,
-    pub CreateStepEasingFunction: unsafe extern "system" fn(
-        *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-        *mut *mut core::ffi::c_void,
-    ) -> windows_core::HRESULT,
-    pub CreateStepEasingFunctionWithStepCount: unsafe extern "system" fn(
-        *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-        i32,
-        *mut *mut core::ffi::c_void,
-    ) -> windows_core::HRESULT,
-    pub CreateBackEasingFunction: unsafe extern "system" fn(
-        *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-        CompositionEasingFunctionMode,
-        f32,
-        *mut *mut core::ffi::c_void,
-    ) -> windows_core::HRESULT,
-    pub CreateBounceEasingFunction: unsafe extern "system" fn(
-        *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-        CompositionEasingFunctionMode,
-        i32,
-        f32,
-        *mut *mut core::ffi::c_void,
-    ) -> windows_core::HRESULT,
-    pub CreateCircleEasingFunction: unsafe extern "system" fn(
-        *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-        CompositionEasingFunctionMode,
-        *mut *mut core::ffi::c_void,
-    ) -> windows_core::HRESULT,
-    pub CreateElasticEasingFunction: unsafe extern "system" fn(
-        *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-        CompositionEasingFunctionMode,
-        i32,
-        f32,
-        *mut *mut core::ffi::c_void,
-    ) -> windows_core::HRESULT,
-    pub CreateExponentialEasingFunction: unsafe extern "system" fn(
-        *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-        CompositionEasingFunctionMode,
-        f32,
-        *mut *mut core::ffi::c_void,
-    ) -> windows_core::HRESULT,
-    pub CreatePowerEasingFunction: unsafe extern "system" fn(
-        *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-        CompositionEasingFunctionMode,
-        f32,
-        *mut *mut core::ffi::c_void,
-    ) -> windows_core::HRESULT,
-    pub CreateSineEasingFunction: unsafe extern "system" fn(
-        *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-        CompositionEasingFunctionMode,
-        *mut *mut core::ffi::c_void,
-    ) -> windows_core::HRESULT,
-}
-windows_core::imp::define_winrt_interface!(
     ICompositionEffectFactory,
     ICompositionEffectFactory_Vtbl,
     0xc50f407a_0231_5ed2_b7a7_ca66d3e14b3b,
@@ -21615,27 +25096,6 @@ pub struct ICompositionObject5_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
     pub StartAnimationWithController: unsafe extern "system" fn(
         *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-    ) -> windows_core::HRESULT,
-}
-windows_core::imp::define_winrt_interface!(
-    ICompositionObjectStatics,
-    ICompositionObjectStatics_Vtbl,
-    0xa091356c_38ae_514c_9b58_ad5c8c7936ad,
-    b"Microsoft.UI.Composition.ICompositionObjectStatics"
-);
-#[repr(C)]
-pub struct ICompositionObjectStatics_Vtbl {
-    pub base__: windows_core::IInspectable_Vtbl,
-    pub StartAnimationWithIAnimationObject: unsafe extern "system" fn(
-        *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-    ) -> windows_core::HRESULT,
-    pub StartAnimationGroupWithIAnimationObject: unsafe extern "system" fn(
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
         *mut core::ffi::c_void,
@@ -22282,6 +25742,48 @@ windows_core::imp::define_winrt_interface!(
 #[repr(C)]
 pub struct IContentControl_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
+    pub Content:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub SetContent: unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub ContentTemplate:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub SetContentTemplate:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub ContentTemplateSelector:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub SetContentTemplateSelector:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub ContentTransitions:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub SetContentTransitions:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub ContentTemplateRoot:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+}
+windows_core::imp::define_winrt_interface!(
+    IContentControlOverrides,
+    IContentControlOverrides_Vtbl,
+    0x2504174a_017e_5a2d_9c28_d97c66ae9937,
+    b"Microsoft.UI.Xaml.Controls.IContentControlOverrides"
+);
+#[repr(C)]
+pub struct IContentControlOverrides_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+    pub OnContentChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+    pub OnContentTemplateChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+    pub OnContentTemplateSelectorChanged: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_winrt_interface!(
     IContentIsland,
@@ -22688,6 +26190,26 @@ pub struct IDataContextChangedEventArgs_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
 }
 windows_core::imp::define_winrt_interface!(
+    IDataTemplate,
+    IDataTemplate_Vtbl,
+    0x08fa70fa_ee75_5e92_a101_f52d0e1e9fab,
+    b"Microsoft.UI.Xaml.IDataTemplate"
+);
+#[repr(C)]
+pub struct IDataTemplate_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+}
+windows_core::imp::define_winrt_interface!(
+    IDataTemplateSelector,
+    IDataTemplateSelector_Vtbl,
+    0x86ca4fa4_7de0_5049_82f5_39ec78569028,
+    b"Microsoft.UI.Xaml.Controls.IDataTemplateSelector"
+);
+#[repr(C)]
+pub struct IDataTemplateSelector_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+}
+windows_core::imp::define_winrt_interface!(
     IDebugSettings,
     IDebugSettings_Vtbl,
     0x4004943b_2509_5476_bba2_3fe05ecf615d,
@@ -22764,12 +26286,6 @@ windows_core::imp::define_winrt_interface!(
 #[repr(C)]
 pub struct IDependencyPropertyChangedEventArgs_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
-    pub Property:
-        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
-    pub OldValue:
-        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
-    pub NewValue:
-        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
 }
 windows_core::imp::define_winrt_interface!(
     IDependencyPropertyStatics,
@@ -23031,16 +26547,6 @@ pub struct IEffectiveViewportChangedEventArgs_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
 }
 windows_core::imp::define_winrt_interface!(
-    IElasticEasingFunction,
-    IElasticEasingFunction_Vtbl,
-    0xb952e12f_4a50_51a9_a11a_23855f4aae07,
-    b"Microsoft.UI.Composition.IElasticEasingFunction"
-);
-#[repr(C)]
-pub struct IElasticEasingFunction_Vtbl {
-    pub base__: windows_core::IInspectable_Vtbl,
-}
-windows_core::imp::define_winrt_interface!(
     IElementCompositionPreview,
     IElementCompositionPreview_Vtbl,
     0xc8ad1ef4_a93f_5a25_85bd_7c498d9856d3,
@@ -23098,13 +26604,102 @@ pub struct IElementCompositionPreviewStatics_Vtbl {
     ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_winrt_interface!(
-    IExponentialEasingFunction,
-    IExponentialEasingFunction_Vtbl,
-    0xdf29ecc1_3ffc_565f_9d6c_533586908106,
-    b"Microsoft.UI.Composition.IExponentialEasingFunction"
+    IExpander,
+    IExpander_Vtbl,
+    0xca633942_e584_55c2_b7ee_cffc73c8127a,
+    b"Microsoft.UI.Xaml.Controls.IExpander"
 );
 #[repr(C)]
-pub struct IExponentialEasingFunction_Vtbl {
+pub struct IExpander_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+    pub Header: unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub SetHeader: unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub HeaderTemplate:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub SetHeaderTemplate:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub HeaderTemplateSelector:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub SetHeaderTemplateSelector:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub IsExpanded: unsafe extern "system" fn(*mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetIsExpanded: unsafe extern "system" fn(*mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub ExpandDirection:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut ExpandDirection) -> windows_core::HRESULT,
+    pub SetExpandDirection: unsafe extern "system" fn(*mut core::ffi::c_void, ExpandDirection) -> windows_core::HRESULT,
+    pub Expanding:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, *mut i64) -> windows_core::HRESULT,
+    pub RemoveExpanding: unsafe extern "system" fn(*mut core::ffi::c_void, i64) -> windows_core::HRESULT,
+    pub Collapsed:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, *mut i64) -> windows_core::HRESULT,
+    pub RemoveCollapsed: unsafe extern "system" fn(*mut core::ffi::c_void, i64) -> windows_core::HRESULT,
+    pub TemplateSettings:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+}
+windows_core::imp::define_winrt_interface!(
+    IExpanderCollapsedEventArgs,
+    IExpanderCollapsedEventArgs_Vtbl,
+    0x968a6870_7426_535e_a526_279e6eedecd0,
+    b"Microsoft.UI.Xaml.Controls.IExpanderCollapsedEventArgs"
+);
+#[repr(C)]
+pub struct IExpanderCollapsedEventArgs_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+}
+windows_core::imp::define_winrt_interface!(
+    IExpanderExpandingEventArgs,
+    IExpanderExpandingEventArgs_Vtbl,
+    0x433f2e36_19e7_579c_b4ce_9ce5d510d001,
+    b"Microsoft.UI.Xaml.Controls.IExpanderExpandingEventArgs"
+);
+#[repr(C)]
+pub struct IExpanderExpandingEventArgs_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+}
+windows_core::imp::define_winrt_interface!(
+    IExpanderFactory,
+    IExpanderFactory_Vtbl,
+    0x51a5afc2_b16d_516e_83ae_5a10476b13af,
+    b"Microsoft.UI.Xaml.Controls.IExpanderFactory"
+);
+#[repr(C)]
+pub struct IExpanderFactory_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+    pub CreateInstance: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_winrt_interface!(
+    IExpanderStatics,
+    IExpanderStatics_Vtbl,
+    0xb742c27b_c023_5096_8c2a_717d324afb7e,
+    b"Microsoft.UI.Xaml.Controls.IExpanderStatics"
+);
+#[repr(C)]
+pub struct IExpanderStatics_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+    pub HeaderProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub HeaderTemplateProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub HeaderTemplateSelectorProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub IsExpandedProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub ExpandDirectionProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+}
+windows_core::imp::define_winrt_interface!(
+    IExpanderTemplateSettings,
+    IExpanderTemplateSettings_Vtbl,
+    0x8f959018_f6b8_5c02_be08_cd196c9fcd2d,
+    b"Microsoft.UI.Xaml.Controls.IExpanderTemplateSettings"
+);
+#[repr(C)]
+pub struct IExpanderTemplateSettings_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
 }
 windows_core::imp::define_winrt_interface!(
@@ -23308,33 +26903,6 @@ windows_core::imp::define_winrt_interface!(
 #[repr(C)]
 pub struct IFlyoutShowOptions_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
-    pub Position:
-        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
-    pub SetPosition: unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void) -> windows_core::HRESULT,
-    pub ExclusionRect:
-        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
-    pub SetExclusionRect:
-        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void) -> windows_core::HRESULT,
-    pub ShowMode: unsafe extern "system" fn(*mut core::ffi::c_void, *mut FlyoutShowMode) -> windows_core::HRESULT,
-    pub SetShowMode: unsafe extern "system" fn(*mut core::ffi::c_void, FlyoutShowMode) -> windows_core::HRESULT,
-    pub Placement: unsafe extern "system" fn(*mut core::ffi::c_void, *mut FlyoutPlacementMode) -> windows_core::HRESULT,
-    pub SetPlacement: unsafe extern "system" fn(*mut core::ffi::c_void, FlyoutPlacementMode) -> windows_core::HRESULT,
-}
-windows_core::imp::define_winrt_interface!(
-    IFlyoutShowOptionsFactory,
-    IFlyoutShowOptionsFactory_Vtbl,
-    0x17426d30_70d9_54d7_bd39_e7c4c940c0f4,
-    b"Microsoft.UI.Xaml.Controls.Primitives.IFlyoutShowOptionsFactory"
-);
-#[repr(C)]
-pub struct IFlyoutShowOptionsFactory_Vtbl {
-    pub base__: windows_core::IInspectable_Vtbl,
-    pub CreateInstance: unsafe extern "system" fn(
-        *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-        *mut *mut core::ffi::c_void,
-        *mut *mut core::ffi::c_void,
-    ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_winrt_interface!(
     IFocusDisengagedEventArgs,
@@ -23617,6 +27185,44 @@ windows_core::imp::define_winrt_interface!(
 #[repr(C)]
 pub struct IGeneralTransform_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
+    pub Inverse:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub TransformPoint: unsafe extern "system" fn(*mut core::ffi::c_void, Point, *mut Point) -> windows_core::HRESULT,
+    pub TryTransform:
+        unsafe extern "system" fn(*mut core::ffi::c_void, Point, *mut Point, *mut bool) -> windows_core::HRESULT,
+    pub TransformBounds: unsafe extern "system" fn(*mut core::ffi::c_void, Rect, *mut Rect) -> windows_core::HRESULT,
+}
+windows_core::imp::define_winrt_interface!(
+    IGeneralTransformFactory,
+    IGeneralTransformFactory_Vtbl,
+    0x2f1025a3_5391_5d1b_8382_3caaa1d26a96,
+    b"Microsoft.UI.Xaml.Media.IGeneralTransformFactory"
+);
+#[repr(C)]
+pub struct IGeneralTransformFactory_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+    pub CreateInstance: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_winrt_interface!(
+    IGeneralTransformOverrides,
+    IGeneralTransformOverrides_Vtbl,
+    0xce8970f1_83f8_543f_9cf5_439c461601f1,
+    b"Microsoft.UI.Xaml.Media.IGeneralTransformOverrides"
+);
+#[repr(C)]
+pub struct IGeneralTransformOverrides_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+    pub InverseCore:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub TryTransformCore:
+        unsafe extern "system" fn(*mut core::ffi::c_void, Point, *mut Point, *mut bool) -> windows_core::HRESULT,
+    pub TransformBoundsCore:
+        unsafe extern "system" fn(*mut core::ffi::c_void, Rect, *mut Rect) -> windows_core::HRESULT,
 }
 windows_core::imp::define_winrt_interface!(
     IGeometry,
@@ -24211,38 +27817,6 @@ pub struct IPanel_Vtbl {
         unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void) -> windows_core::HRESULT,
 }
 windows_core::imp::define_winrt_interface!(
-    IPanelFactory,
-    IPanelFactory_Vtbl,
-    0xf5e7e21c_4c97_5d20_bee6_3e4fc6ab14e9,
-    b"Microsoft.UI.Xaml.Controls.IPanelFactory"
-);
-#[repr(C)]
-pub struct IPanelFactory_Vtbl {
-    pub base__: windows_core::IInspectable_Vtbl,
-    pub CreateInstance: unsafe extern "system" fn(
-        *mut core::ffi::c_void,
-        *mut core::ffi::c_void,
-        *mut *mut core::ffi::c_void,
-        *mut *mut core::ffi::c_void,
-    ) -> windows_core::HRESULT,
-}
-windows_core::imp::define_winrt_interface!(
-    IPanelStatics,
-    IPanelStatics_Vtbl,
-    0x76a9caa7_a5d4_5061_a325_17c76f66de51,
-    b"Microsoft.UI.Xaml.Controls.IPanelStatics"
-);
-#[repr(C)]
-pub struct IPanelStatics_Vtbl {
-    pub base__: windows_core::IInspectable_Vtbl,
-    pub BackgroundProperty:
-        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
-    pub IsItemsHostProperty:
-        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
-    pub ChildrenTransitionsProperty:
-        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
-}
-windows_core::imp::define_winrt_interface!(
     IPathKeyFrameAnimation,
     IPathKeyFrameAnimation_Vtbl,
     0x2b692808_43da_5118_b66d_904a3ec74fd9,
@@ -24300,16 +27874,6 @@ windows_core::imp::define_winrt_interface!(
 );
 #[repr(C)]
 pub struct IPopup_Vtbl {
-    pub base__: windows_core::IInspectable_Vtbl,
-}
-windows_core::imp::define_winrt_interface!(
-    IPowerEasingFunction,
-    IPowerEasingFunction_Vtbl,
-    0x0268a272_ea06_5fb0_8def_49726bcee39b,
-    b"Microsoft.UI.Composition.IPowerEasingFunction"
-);
-#[repr(C)]
-pub struct IPowerEasingFunction_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
 }
 windows_core::imp::define_winrt_interface!(
@@ -24571,71 +28135,11 @@ windows_core::imp::define_winrt_interface!(
     b"Microsoft.Windows.ApplicationModel.Resources.IResourceContext"
 );
 windows_core::imp::interface_hierarchy!(IResourceContext, windows_core::IUnknown, windows_core::IInspectable);
-impl IResourceContext {
-    pub fn QualifierValues(
-        &self,
-    ) -> windows_core::Result<windows_collections::IMap<windows_core::HSTRING, windows_core::HSTRING>> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).QualifierValues)(
-                windows_core::Interface::as_raw(self),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-}
 impl windows_core::RuntimeName for IResourceContext {
     const NAME: &'static str = "Microsoft.Windows.ApplicationModel.Resources.IResourceContext";
 }
-pub trait IResourceContext_Impl: windows_core::IUnknownImpl {
-    fn QualifierValues(
-        &self,
-    ) -> windows_core::Result<windows_collections::IMap<windows_core::HSTRING, windows_core::HSTRING>>;
-}
-impl IResourceContext_Vtbl {
-    pub const fn new<Identity: IResourceContext_Impl, const OFFSET: isize>() -> Self {
-        unsafe extern "system" fn QualifierValues<Identity: IResourceContext_Impl, const OFFSET: isize>(
-            this: *mut core::ffi::c_void,
-            result__: *mut *mut core::ffi::c_void,
-        ) -> windows_core::HRESULT {
-            unsafe {
-                let this: &Identity = &*((this as *const *const ()).offset(OFFSET) as *const Identity);
-                match IResourceContext_Impl::QualifierValues(this) {
-                    Ok(ok__) => {
-                        core::ptr::write(result__.cast(), ok__);
-                        windows_core::HRESULT(0)
-                    }
-                    Err(err) => {
-                        result__.write_bytes(0, 1);
-                        err.into()
-                    }
-                }
-            }
-        }
-        Self {
-            base__: windows_core::IInspectable_Vtbl::new::<Identity, OFFSET>(),
-            QualifierValues: QualifierValues::<Identity, OFFSET>,
-        }
-    }
-    pub fn matches(iid: &windows_core::GUID) -> bool {
-        iid == &<IResourceContext as windows_core::Interface>::IID
-    }
-}
 #[repr(C)]
 pub struct IResourceContext_Vtbl {
-    pub base__: windows_core::IInspectable_Vtbl,
-    pub QualifierValues:
-        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
-}
-windows_core::imp::define_winrt_interface!(
-    IResourceContext2,
-    IResourceContext2_Vtbl,
-    0x7a3b1158_798c_5949_969d_03510b9ce6ca,
-    b"Microsoft.Windows.ApplicationModel.Resources.IResourceContext2"
-);
-#[repr(C)]
-pub struct IResourceContext2_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
 }
 windows_core::imp::define_winrt_interface!(
@@ -24993,6 +28497,120 @@ pub struct IScalarTransition_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
 }
 windows_core::imp::define_winrt_interface!(
+    IScrollAnchorProvider,
+    IScrollAnchorProvider_Vtbl,
+    0x885df41f_f240_5b7b_a703_bfaf39c6a2cd,
+    b"Microsoft.UI.Xaml.Controls.IScrollAnchorProvider"
+);
+windows_core::imp::interface_hierarchy!(
+    IScrollAnchorProvider,
+    windows_core::IUnknown,
+    windows_core::IInspectable
+);
+impl IScrollAnchorProvider {
+    pub fn CurrentAnchor(&self) -> windows_core::Result<UIElement> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).CurrentAnchor)(windows_core::Interface::as_raw(self), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn RegisterAnchorCandidate<P0>(&self, element: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<UIElement>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).RegisterAnchorCandidate)(
+                windows_core::Interface::as_raw(self),
+                element.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn UnregisterAnchorCandidate<P0>(&self, element: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<UIElement>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).UnregisterAnchorCandidate)(
+                windows_core::Interface::as_raw(self),
+                element.param().abi(),
+            )
+            .ok()
+        }
+    }
+}
+impl windows_core::RuntimeName for IScrollAnchorProvider {
+    const NAME: &'static str = "Microsoft.UI.Xaml.Controls.IScrollAnchorProvider";
+}
+pub trait IScrollAnchorProvider_Impl: windows_core::IUnknownImpl {
+    fn CurrentAnchor(&self) -> windows_core::Result<UIElement>;
+    fn RegisterAnchorCandidate(&self, element: windows_core::Ref<UIElement>) -> windows_core::Result<()>;
+    fn UnregisterAnchorCandidate(&self, element: windows_core::Ref<UIElement>) -> windows_core::Result<()>;
+}
+impl IScrollAnchorProvider_Vtbl {
+    pub const fn new<Identity: IScrollAnchorProvider_Impl, const OFFSET: isize>() -> Self {
+        unsafe extern "system" fn CurrentAnchor<Identity: IScrollAnchorProvider_Impl, const OFFSET: isize>(
+            this: *mut core::ffi::c_void,
+            result__: *mut *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity = &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                match IScrollAnchorProvider_Impl::CurrentAnchor(this) {
+                    Ok(ok__) => {
+                        core::ptr::write(result__.cast(), ok__);
+                        windows_core::HRESULT(0)
+                    }
+                    Err(err) => {
+                        result__.write_bytes(0, 1);
+                        err.into()
+                    }
+                }
+            }
+        }
+        unsafe extern "system" fn RegisterAnchorCandidate<Identity: IScrollAnchorProvider_Impl, const OFFSET: isize>(
+            this: *mut core::ffi::c_void,
+            element: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity = &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                IScrollAnchorProvider_Impl::RegisterAnchorCandidate(this, core::mem::transmute_copy(&element)).into()
+            }
+        }
+        unsafe extern "system" fn UnregisterAnchorCandidate<
+            Identity: IScrollAnchorProvider_Impl,
+            const OFFSET: isize,
+        >(
+            this: *mut core::ffi::c_void,
+            element: *mut core::ffi::c_void,
+        ) -> windows_core::HRESULT {
+            unsafe {
+                let this: &Identity = &*((this as *const *const ()).offset(OFFSET) as *const Identity);
+                IScrollAnchorProvider_Impl::UnregisterAnchorCandidate(this, core::mem::transmute_copy(&element)).into()
+            }
+        }
+        Self {
+            base__: windows_core::IInspectable_Vtbl::new::<Identity, OFFSET>(),
+            CurrentAnchor: CurrentAnchor::<Identity, OFFSET>,
+            RegisterAnchorCandidate: RegisterAnchorCandidate::<Identity, OFFSET>,
+            UnregisterAnchorCandidate: UnregisterAnchorCandidate::<Identity, OFFSET>,
+        }
+    }
+    pub fn matches(iid: &windows_core::GUID) -> bool {
+        iid == &<IScrollAnchorProvider as windows_core::Interface>::IID
+    }
+}
+#[repr(C)]
+pub struct IScrollAnchorProvider_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+    pub CurrentAnchor:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub RegisterAnchorCandidate:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub UnregisterAnchorCandidate:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void) -> windows_core::HRESULT,
+}
+windows_core::imp::define_winrt_interface!(
     IScrollViewer,
     IScrollViewer_Vtbl,
     0x1dc28c2e_996c_5394_89c3_4dc656b4ad46,
@@ -25000,6 +28618,335 @@ windows_core::imp::define_winrt_interface!(
 );
 #[repr(C)]
 pub struct IScrollViewer_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+    pub HorizontalScrollBarVisibility:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut ScrollBarVisibility) -> windows_core::HRESULT,
+    pub SetHorizontalScrollBarVisibility:
+        unsafe extern "system" fn(*mut core::ffi::c_void, ScrollBarVisibility) -> windows_core::HRESULT,
+    pub VerticalScrollBarVisibility:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut ScrollBarVisibility) -> windows_core::HRESULT,
+    pub SetVerticalScrollBarVisibility:
+        unsafe extern "system" fn(*mut core::ffi::c_void, ScrollBarVisibility) -> windows_core::HRESULT,
+    pub IsHorizontalRailEnabled: unsafe extern "system" fn(*mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetIsHorizontalRailEnabled: unsafe extern "system" fn(*mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub IsVerticalRailEnabled: unsafe extern "system" fn(*mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetIsVerticalRailEnabled: unsafe extern "system" fn(*mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub IsHorizontalScrollChainingEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetIsHorizontalScrollChainingEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub IsVerticalScrollChainingEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetIsVerticalScrollChainingEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub IsZoomChainingEnabled: unsafe extern "system" fn(*mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetIsZoomChainingEnabled: unsafe extern "system" fn(*mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub IsScrollInertiaEnabled: unsafe extern "system" fn(*mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetIsScrollInertiaEnabled: unsafe extern "system" fn(*mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub IsZoomInertiaEnabled: unsafe extern "system" fn(*mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetIsZoomInertiaEnabled: unsafe extern "system" fn(*mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub HorizontalScrollMode:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut ScrollMode) -> windows_core::HRESULT,
+    pub SetHorizontalScrollMode: unsafe extern "system" fn(*mut core::ffi::c_void, ScrollMode) -> windows_core::HRESULT,
+    pub VerticalScrollMode: unsafe extern "system" fn(*mut core::ffi::c_void, *mut ScrollMode) -> windows_core::HRESULT,
+    pub SetVerticalScrollMode: unsafe extern "system" fn(*mut core::ffi::c_void, ScrollMode) -> windows_core::HRESULT,
+    pub ZoomMode: unsafe extern "system" fn(*mut core::ffi::c_void, *mut ZoomMode) -> windows_core::HRESULT,
+    pub SetZoomMode: unsafe extern "system" fn(*mut core::ffi::c_void, ZoomMode) -> windows_core::HRESULT,
+    pub HorizontalSnapPointsAlignment:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut SnapPointsAlignment) -> windows_core::HRESULT,
+    pub SetHorizontalSnapPointsAlignment:
+        unsafe extern "system" fn(*mut core::ffi::c_void, SnapPointsAlignment) -> windows_core::HRESULT,
+    pub VerticalSnapPointsAlignment:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut SnapPointsAlignment) -> windows_core::HRESULT,
+    pub SetVerticalSnapPointsAlignment:
+        unsafe extern "system" fn(*mut core::ffi::c_void, SnapPointsAlignment) -> windows_core::HRESULT,
+    pub HorizontalSnapPointsType:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut SnapPointsType) -> windows_core::HRESULT,
+    pub SetHorizontalSnapPointsType:
+        unsafe extern "system" fn(*mut core::ffi::c_void, SnapPointsType) -> windows_core::HRESULT,
+    pub VerticalSnapPointsType:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut SnapPointsType) -> windows_core::HRESULT,
+    pub SetVerticalSnapPointsType:
+        unsafe extern "system" fn(*mut core::ffi::c_void, SnapPointsType) -> windows_core::HRESULT,
+    pub ZoomSnapPointsType:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut SnapPointsType) -> windows_core::HRESULT,
+    pub SetZoomSnapPointsType:
+        unsafe extern "system" fn(*mut core::ffi::c_void, SnapPointsType) -> windows_core::HRESULT,
+    pub HorizontalOffset: unsafe extern "system" fn(*mut core::ffi::c_void, *mut f64) -> windows_core::HRESULT,
+    pub ViewportWidth: unsafe extern "system" fn(*mut core::ffi::c_void, *mut f64) -> windows_core::HRESULT,
+    pub ScrollableWidth: unsafe extern "system" fn(*mut core::ffi::c_void, *mut f64) -> windows_core::HRESULT,
+    pub ComputedHorizontalScrollBarVisibility:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut Visibility) -> windows_core::HRESULT,
+    pub ExtentWidth: unsafe extern "system" fn(*mut core::ffi::c_void, *mut f64) -> windows_core::HRESULT,
+    pub VerticalOffset: unsafe extern "system" fn(*mut core::ffi::c_void, *mut f64) -> windows_core::HRESULT,
+    pub ViewportHeight: unsafe extern "system" fn(*mut core::ffi::c_void, *mut f64) -> windows_core::HRESULT,
+    pub ScrollableHeight: unsafe extern "system" fn(*mut core::ffi::c_void, *mut f64) -> windows_core::HRESULT,
+    pub ComputedVerticalScrollBarVisibility:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut Visibility) -> windows_core::HRESULT,
+    pub ExtentHeight: unsafe extern "system" fn(*mut core::ffi::c_void, *mut f64) -> windows_core::HRESULT,
+    pub MinZoomFactor: unsafe extern "system" fn(*mut core::ffi::c_void, *mut f32) -> windows_core::HRESULT,
+    pub SetMinZoomFactor: unsafe extern "system" fn(*mut core::ffi::c_void, f32) -> windows_core::HRESULT,
+    pub MaxZoomFactor: unsafe extern "system" fn(*mut core::ffi::c_void, *mut f32) -> windows_core::HRESULT,
+    pub SetMaxZoomFactor: unsafe extern "system" fn(*mut core::ffi::c_void, f32) -> windows_core::HRESULT,
+    pub ZoomFactor: unsafe extern "system" fn(*mut core::ffi::c_void, *mut f32) -> windows_core::HRESULT,
+    pub ZoomSnapPoints:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub TopLeftHeader:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub SetTopLeftHeader:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub LeftHeader:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub SetLeftHeader:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub TopHeader:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub SetTopHeader:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub ReduceViewportForCoreInputViewOcclusions:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetReduceViewportForCoreInputViewOcclusions:
+        unsafe extern "system" fn(*mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub HorizontalAnchorRatio: unsafe extern "system" fn(*mut core::ffi::c_void, *mut f64) -> windows_core::HRESULT,
+    pub SetHorizontalAnchorRatio: unsafe extern "system" fn(*mut core::ffi::c_void, f64) -> windows_core::HRESULT,
+    pub VerticalAnchorRatio: unsafe extern "system" fn(*mut core::ffi::c_void, *mut f64) -> windows_core::HRESULT,
+    pub SetVerticalAnchorRatio: unsafe extern "system" fn(*mut core::ffi::c_void, f64) -> windows_core::HRESULT,
+    pub CanContentRenderOutsideBounds:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetCanContentRenderOutsideBounds:
+        unsafe extern "system" fn(*mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub AnchorRequested:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, *mut i64) -> windows_core::HRESULT,
+    pub RemoveAnchorRequested: unsafe extern "system" fn(*mut core::ffi::c_void, i64) -> windows_core::HRESULT,
+    pub ViewChanging:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, *mut i64) -> windows_core::HRESULT,
+    pub RemoveViewChanging: unsafe extern "system" fn(*mut core::ffi::c_void, i64) -> windows_core::HRESULT,
+    pub ViewChanged:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, *mut i64) -> windows_core::HRESULT,
+    pub RemoveViewChanged: unsafe extern "system" fn(*mut core::ffi::c_void, i64) -> windows_core::HRESULT,
+    pub DirectManipulationStarted:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, *mut i64) -> windows_core::HRESULT,
+    pub RemoveDirectManipulationStarted:
+        unsafe extern "system" fn(*mut core::ffi::c_void, i64) -> windows_core::HRESULT,
+    pub DirectManipulationCompleted:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, *mut i64) -> windows_core::HRESULT,
+    pub RemoveDirectManipulationCompleted:
+        unsafe extern "system" fn(*mut core::ffi::c_void, i64) -> windows_core::HRESULT,
+    pub ScrollToHorizontalOffset: unsafe extern "system" fn(*mut core::ffi::c_void, f64) -> windows_core::HRESULT,
+    pub ScrollToVerticalOffset: unsafe extern "system" fn(*mut core::ffi::c_void, f64) -> windows_core::HRESULT,
+    pub ZoomToFactor: unsafe extern "system" fn(*mut core::ffi::c_void, f32) -> windows_core::HRESULT,
+    pub ChangeView: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut bool,
+    ) -> windows_core::HRESULT,
+    pub ChangeViewWithOptionalAnimation: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        bool,
+        *mut bool,
+    ) -> windows_core::HRESULT,
+    pub InvalidateScrollInfo: unsafe extern "system" fn(*mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub IsDeferredScrollingEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetIsDeferredScrollingEnabled: unsafe extern "system" fn(*mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub BringIntoViewOnFocusChange:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetBringIntoViewOnFocusChange: unsafe extern "system" fn(*mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+}
+windows_core::imp::define_winrt_interface!(
+    IScrollViewerStatics,
+    IScrollViewerStatics_Vtbl,
+    0xd971fd86_0a96_50c4_a6e1_9975faa2a142,
+    b"Microsoft.UI.Xaml.Controls.IScrollViewerStatics"
+);
+#[repr(C)]
+pub struct IScrollViewerStatics_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+    pub HorizontalSnapPointsAlignmentProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub VerticalSnapPointsAlignmentProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub HorizontalSnapPointsTypeProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub VerticalSnapPointsTypeProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub ZoomSnapPointsTypeProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub HorizontalOffsetProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub ViewportWidthProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub ScrollableWidthProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub ComputedHorizontalScrollBarVisibilityProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub ExtentWidthProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub VerticalOffsetProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub ViewportHeightProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub ScrollableHeightProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub ComputedVerticalScrollBarVisibilityProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub ExtentHeightProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub MinZoomFactorProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub MaxZoomFactorProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub ZoomFactorProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub ZoomSnapPointsProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub TopLeftHeaderProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub LeftHeaderProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub TopHeaderProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub ReduceViewportForCoreInputViewOcclusionsProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub HorizontalAnchorRatioProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub VerticalAnchorRatioProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub HorizontalScrollBarVisibilityProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub GetHorizontalScrollBarVisibility: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut ScrollBarVisibility,
+    ) -> windows_core::HRESULT,
+    pub SetHorizontalScrollBarVisibility: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        ScrollBarVisibility,
+    ) -> windows_core::HRESULT,
+    pub VerticalScrollBarVisibilityProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub GetVerticalScrollBarVisibility: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut ScrollBarVisibility,
+    ) -> windows_core::HRESULT,
+    pub SetVerticalScrollBarVisibility: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        ScrollBarVisibility,
+    ) -> windows_core::HRESULT,
+    pub IsHorizontalRailEnabledProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub GetIsHorizontalRailEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetIsHorizontalRailEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub IsVerticalRailEnabledProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub GetIsVerticalRailEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetIsVerticalRailEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub IsHorizontalScrollChainingEnabledProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub GetIsHorizontalScrollChainingEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetIsHorizontalScrollChainingEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub IsVerticalScrollChainingEnabledProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub GetIsVerticalScrollChainingEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetIsVerticalScrollChainingEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub IsZoomChainingEnabledProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub GetIsZoomChainingEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetIsZoomChainingEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub IsScrollInertiaEnabledProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub GetIsScrollInertiaEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetIsScrollInertiaEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub IsZoomInertiaEnabledProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub GetIsZoomInertiaEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetIsZoomInertiaEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub HorizontalScrollModeProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub GetHorizontalScrollMode: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut ScrollMode,
+    ) -> windows_core::HRESULT,
+    pub SetHorizontalScrollMode:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, ScrollMode) -> windows_core::HRESULT,
+    pub VerticalScrollModeProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub GetVerticalScrollMode: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut ScrollMode,
+    ) -> windows_core::HRESULT,
+    pub SetVerticalScrollMode:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, ScrollMode) -> windows_core::HRESULT,
+    pub ZoomModeProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub GetZoomMode: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut ZoomMode,
+    ) -> windows_core::HRESULT,
+    pub SetZoomMode:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, ZoomMode) -> windows_core::HRESULT,
+    pub CanContentRenderOutsideBoundsProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub GetCanContentRenderOutsideBounds:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetCanContentRenderOutsideBounds:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub IsDeferredScrollingEnabledProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub GetIsDeferredScrollingEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetIsDeferredScrollingEnabled:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+    pub BringIntoViewOnFocusChangeProperty:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut *mut core::ffi::c_void) -> windows_core::HRESULT,
+    pub GetBringIntoViewOnFocusChange:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, *mut bool) -> windows_core::HRESULT,
+    pub SetBringIntoViewOnFocusChange:
+        unsafe extern "system" fn(*mut core::ffi::c_void, *mut core::ffi::c_void, bool) -> windows_core::HRESULT,
+}
+windows_core::imp::define_winrt_interface!(
+    IScrollViewerViewChangedEventArgs,
+    IScrollViewerViewChangedEventArgs_Vtbl,
+    0xbf7bb85b_1d46_5004_a370_ecb626630588,
+    b"Microsoft.UI.Xaml.Controls.IScrollViewerViewChangedEventArgs"
+);
+#[repr(C)]
+pub struct IScrollViewerViewChangedEventArgs_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+}
+windows_core::imp::define_winrt_interface!(
+    IScrollViewerViewChangingEventArgs,
+    IScrollViewerViewChangingEventArgs_Vtbl,
+    0xaee37d7c_4696_55f1_96ca_656832fc0fd2,
+    b"Microsoft.UI.Xaml.Controls.IScrollViewerViewChangingEventArgs"
+);
+#[repr(C)]
+pub struct IScrollViewerViewChangingEventArgs_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
 }
 windows_core::imp::define_winrt_interface!(
@@ -25087,16 +29034,6 @@ windows_core::imp::define_winrt_interface!(
 );
 #[repr(C)]
 pub struct IShapeVisual_Vtbl {
-    pub base__: windows_core::IInspectable_Vtbl,
-}
-windows_core::imp::define_winrt_interface!(
-    ISineEasingFunction,
-    ISineEasingFunction_Vtbl,
-    0x7fccb5f8_cb0e_5a01_a26b_98880ff49dc6,
-    b"Microsoft.UI.Composition.ISineEasingFunction"
-);
-#[repr(C)]
-pub struct ISineEasingFunction_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
 }
 windows_core::imp::define_winrt_interface!(
@@ -26526,517 +30463,6 @@ windows_core::imp::required_hierarchy!(
     CompositionAnimation,
     CompositionObject
 );
-impl KeyFrameAnimation {
-    pub fn PopulatePropertyInfo<P1>(
-        &self,
-        propertyname: &windows_core::HSTRING,
-        propertyinfo: P1,
-    ) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<AnimationPropertyInfo>,
-    {
-        let this = &windows_core::Interface::cast::<IAnimationObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).PopulatePropertyInfo)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                propertyinfo.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn Close(&self) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IClosable>(self)?;
-        unsafe { (windows_core::Interface::vtable(this).Close)(windows_core::Interface::as_raw(this)).ok() }
-    }
-    pub fn ClearAllParameters(&self) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).ClearAllParameters)(windows_core::Interface::as_raw(this)).ok()
-        }
-    }
-    pub fn ClearParameter(&self, key: &windows_core::HSTRING) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).ClearParameter)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(key),
-            )
-            .ok()
-        }
-    }
-    pub fn SetColorParameter(&self, key: &windows_core::HSTRING, value: Color) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetColorParameter)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(key),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn SetMatrix3x2Parameter(
-        &self,
-        key: &windows_core::HSTRING,
-        value: windows_numerics::Matrix3x2,
-    ) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetMatrix3x2Parameter)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(key),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn SetMatrix4x4Parameter(
-        &self,
-        key: &windows_core::HSTRING,
-        value: windows_numerics::Matrix4x4,
-    ) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetMatrix4x4Parameter)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(key),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn SetQuaternionParameter(&self, key: &windows_core::HSTRING, value: Quaternion) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetQuaternionParameter)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(key),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn SetReferenceParameter<P1>(
-        &self,
-        key: &windows_core::HSTRING,
-        compositionobject: P1,
-    ) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<CompositionObject>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetReferenceParameter)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(key),
-                compositionobject.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn SetScalarParameter(&self, key: &windows_core::HSTRING, value: f32) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetScalarParameter)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(key),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn SetVector2Parameter(
-        &self,
-        key: &windows_core::HSTRING,
-        value: windows_numerics::Vector2,
-    ) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetVector2Parameter)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(key),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn SetVector3Parameter(
-        &self,
-        key: &windows_core::HSTRING,
-        value: windows_numerics::Vector3,
-    ) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetVector3Parameter)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(key),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn SetVector4Parameter(
-        &self,
-        key: &windows_core::HSTRING,
-        value: windows_numerics::Vector4,
-    ) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetVector4Parameter)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(key),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn SetBooleanParameter(&self, key: &windows_core::HSTRING, value: bool) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetBooleanParameter)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(key),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn Target(&self) -> windows_core::Result<windows_core::HSTRING> {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation2>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Target)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| core::mem::transmute(result__))
-        }
-    }
-    pub fn SetTarget(&self, value: &windows_core::HSTRING) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetTarget)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(value),
-            )
-            .ok()
-        }
-    }
-    pub fn InitialValueExpressions(&self) -> windows_core::Result<InitialValueExpressionCollection> {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation3>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).InitialValueExpressions)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetExpressionReferenceParameter<P1>(
-        &self,
-        parametername: &windows_core::HSTRING,
-        source: P1,
-    ) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<IAnimationObject>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionAnimation4>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetExpressionReferenceParameter)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(parametername),
-                source.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn Compositor(&self) -> windows_core::Result<Compositor> {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Compositor)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn Properties(&self) -> windows_core::Result<CompositionPropertySet> {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Properties)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn StartAnimation<P1>(&self, propertyname: &windows_core::HSTRING, animation: P1) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<CompositionAnimation>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartAnimation)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                animation.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StopAnimation(&self, propertyname: &windows_core::HSTRING) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StopAnimation)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-            )
-            .ok()
-        }
-    }
-    pub fn Comment(&self) -> windows_core::Result<windows_core::HSTRING> {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Comment)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| core::mem::transmute(result__))
-        }
-    }
-    pub fn SetComment(&self, value: &windows_core::HSTRING) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetComment)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(value),
-            )
-            .ok()
-        }
-    }
-    pub fn ImplicitAnimations(&self) -> windows_core::Result<ImplicitAnimationCollection> {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ImplicitAnimations)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetImplicitAnimations<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ImplicitAnimationCollection>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetImplicitAnimations)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StartAnimationGroup<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ICompositionAnimationBase>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartAnimationGroup)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StopAnimationGroup<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ICompositionAnimationBase>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StopAnimationGroup)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn DispatcherQueue(&self) -> windows_core::Result<DispatcherQueue> {
-        let this = &windows_core::Interface::cast::<ICompositionObject3>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).DispatcherQueue)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn TryGetAnimationController(
-        &self,
-        propertyname: &windows_core::HSTRING,
-    ) -> windows_core::Result<AnimationController> {
-        let this = &windows_core::Interface::cast::<ICompositionObject4>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).TryGetAnimationController)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn StartAnimationWithController<P1, P2>(
-        &self,
-        propertyname: &windows_core::HSTRING,
-        animation: P1,
-        animationcontroller: P2,
-    ) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<CompositionAnimation>,
-        P2: windows_core::Param<AnimationController>,
-    {
-        let this = &windows_core::Interface::cast::<ICompositionObject5>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartAnimationWithController)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                animation.param().abi(),
-                animationcontroller.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn DelayTime(&self) -> windows_core::Result<windows_time::TimeSpan> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).DelayTime)(windows_core::Interface::as_raw(self), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetDelayTime(&self, value: windows_time::TimeSpan) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetDelayTime)(windows_core::Interface::as_raw(self), value).ok()
-        }
-    }
-    pub fn Duration(&self) -> windows_core::Result<windows_time::TimeSpan> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).Duration)(windows_core::Interface::as_raw(self), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetDuration(&self, value: windows_time::TimeSpan) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetDuration)(windows_core::Interface::as_raw(self), value).ok()
-        }
-    }
-    pub fn IterationBehavior(&self) -> windows_core::Result<AnimationIterationBehavior> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).IterationBehavior)(
-                windows_core::Interface::as_raw(self),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetIterationBehavior(&self, value: AnimationIterationBehavior) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetIterationBehavior)(windows_core::Interface::as_raw(self), value)
-                .ok()
-        }
-    }
-    pub fn IterationCount(&self) -> windows_core::Result<i32> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).IterationCount)(windows_core::Interface::as_raw(self), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetIterationCount(&self, value: i32) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetIterationCount)(windows_core::Interface::as_raw(self), value).ok()
-        }
-    }
-    pub fn KeyFrameCount(&self) -> windows_core::Result<i32> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).KeyFrameCount)(windows_core::Interface::as_raw(self), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn StopBehavior(&self) -> windows_core::Result<AnimationStopBehavior> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).StopBehavior)(windows_core::Interface::as_raw(self), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetStopBehavior(&self, value: AnimationStopBehavior) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetStopBehavior)(windows_core::Interface::as_raw(self), value).ok()
-        }
-    }
-    pub fn InsertExpressionKeyFrame(
-        &self,
-        normalizedprogresskey: f32,
-        value: &windows_core::HSTRING,
-    ) -> windows_core::Result<()> {
-        unsafe {
-            (windows_core::Interface::vtable(self).InsertExpressionKeyFrame)(
-                windows_core::Interface::as_raw(self),
-                normalizedprogresskey,
-                core::mem::transmute_copy(value),
-            )
-            .ok()
-        }
-    }
-    pub fn InsertExpressionKeyFrameWithEasingFunction<P2>(
-        &self,
-        normalizedprogresskey: f32,
-        value: &windows_core::HSTRING,
-        easingfunction: P2,
-    ) -> windows_core::Result<()>
-    where
-        P2: windows_core::Param<CompositionEasingFunction>,
-    {
-        unsafe {
-            (windows_core::Interface::vtable(self).InsertExpressionKeyFrameWithEasingFunction)(
-                windows_core::Interface::as_raw(self),
-                normalizedprogresskey,
-                core::mem::transmute_copy(value),
-                easingfunction.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn Direction(&self) -> windows_core::Result<AnimationDirection> {
-        let this = &windows_core::Interface::cast::<IKeyFrameAnimation2>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Direction)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetDirection(&self, value: AnimationDirection) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IKeyFrameAnimation2>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetDirection)(windows_core::Interface::as_raw(this), value).ok()
-        }
-    }
-    pub fn DelayBehavior(&self) -> windows_core::Result<AnimationDelayBehavior> {
-        let this = &windows_core::Interface::cast::<IKeyFrameAnimation3>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).DelayBehavior)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetDelayBehavior(&self, value: AnimationDelayBehavior) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IKeyFrameAnimation3>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetDelayBehavior)(windows_core::Interface::as_raw(this), value).ok()
-        }
-    }
-}
 impl windows_core::RuntimeType for KeyFrameAnimation {
     const SIGNATURE: windows_core::imp::ConstBuffer =
         windows_core::imp::ConstBuffer::for_class::<Self, IKeyFrameAnimation>();
@@ -42329,3629 +45755,6 @@ windows_core::imp::required_hierarchy!(
     UIElement,
     DependencyObject
 );
-impl Panel {
-    pub fn PopulatePropertyInfo<P1>(
-        &self,
-        propertyname: &windows_core::HSTRING,
-        propertyinfo: P1,
-    ) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<AnimationPropertyInfo>,
-    {
-        let this = &windows_core::Interface::cast::<IAnimationObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).PopulatePropertyInfo)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                propertyinfo.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn GetValue<P0>(&self, dp: P0) -> windows_core::Result<windows_core::IInspectable>
-    where
-        P0: windows_core::Param<DependencyProperty>,
-    {
-        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).GetValue)(
-                windows_core::Interface::as_raw(this),
-                dp.param().abi(),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetValue<P0, P1>(&self, dp: P0, value: P1) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<DependencyProperty>,
-        P1: windows_core::Param<windows_core::IInspectable>,
-    {
-        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetValue)(
-                windows_core::Interface::as_raw(this),
-                dp.param().abi(),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn ClearValue<P0>(&self, dp: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<DependencyProperty>,
-    {
-        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).ClearValue)(windows_core::Interface::as_raw(this), dp.param().abi())
-                .ok()
-        }
-    }
-    pub fn ReadLocalValue<P0>(&self, dp: P0) -> windows_core::Result<windows_core::IInspectable>
-    where
-        P0: windows_core::Param<DependencyProperty>,
-    {
-        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ReadLocalValue)(
-                windows_core::Interface::as_raw(this),
-                dp.param().abi(),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn GetAnimationBaseValue<P0>(&self, dp: P0) -> windows_core::Result<windows_core::IInspectable>
-    where
-        P0: windows_core::Param<DependencyProperty>,
-    {
-        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).GetAnimationBaseValue)(
-                windows_core::Interface::as_raw(this),
-                dp.param().abi(),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn RegisterPropertyChangedCallback<P0, P1>(&self, dp: P0, callback: P1) -> windows_core::Result<i64>
-    where
-        P0: windows_core::Param<DependencyProperty>,
-        P1: windows_core::Param<DependencyPropertyChangedCallback>,
-    {
-        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).RegisterPropertyChangedCallback)(
-                windows_core::Interface::as_raw(this),
-                dp.param().abi(),
-                callback.param().abi(),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn UnregisterPropertyChangedCallback<P0>(&self, dp: P0, token: i64) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<DependencyProperty>,
-    {
-        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).UnregisterPropertyChangedCallback)(
-                windows_core::Interface::as_raw(this),
-                dp.param().abi(),
-                token,
-            )
-            .ok()
-        }
-    }
-    pub fn Dispatcher(&self) -> windows_core::Result<CoreDispatcher> {
-        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Dispatcher)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn DispatcherQueue(&self) -> windows_core::Result<DispatcherQueue> {
-        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).DispatcherQueue)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn Triggers(&self) -> windows_core::Result<TriggerCollection> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Triggers)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn Resources(&self) -> windows_core::Result<ResourceDictionary> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Resources)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetResources<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ResourceDictionary>,
-    {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetResources)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn Tag(&self) -> windows_core::Result<windows_core::IInspectable> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Tag)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetTag<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<windows_core::IInspectable>,
-    {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetTag)(windows_core::Interface::as_raw(this), value.param().abi())
-                .ok()
-        }
-    }
-    pub fn Language(&self) -> windows_core::Result<windows_core::HSTRING> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Language)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| core::mem::transmute(result__))
-        }
-    }
-    pub fn SetLanguage(&self, value: &windows_core::HSTRING) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetLanguage)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(value),
-            )
-            .ok()
-        }
-    }
-    pub fn ActualWidth(&self) -> windows_core::Result<f64> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ActualWidth)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn ActualHeight(&self) -> windows_core::Result<f64> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ActualHeight)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn Width(&self) -> windows_core::Result<f64> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Width)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetWidth(&self, value: f64) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe { (windows_core::Interface::vtable(this).SetWidth)(windows_core::Interface::as_raw(this), value).ok() }
-    }
-    pub fn Height(&self) -> windows_core::Result<f64> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Height)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetHeight(&self, value: f64) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe { (windows_core::Interface::vtable(this).SetHeight)(windows_core::Interface::as_raw(this), value).ok() }
-    }
-    pub fn MinWidth(&self) -> windows_core::Result<f64> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).MinWidth)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetMinWidth(&self, value: f64) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetMinWidth)(windows_core::Interface::as_raw(this), value).ok()
-        }
-    }
-    pub fn MaxWidth(&self) -> windows_core::Result<f64> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).MaxWidth)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetMaxWidth(&self, value: f64) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetMaxWidth)(windows_core::Interface::as_raw(this), value).ok()
-        }
-    }
-    pub fn MinHeight(&self) -> windows_core::Result<f64> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).MinHeight)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetMinHeight(&self, value: f64) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetMinHeight)(windows_core::Interface::as_raw(this), value).ok()
-        }
-    }
-    pub fn MaxHeight(&self) -> windows_core::Result<f64> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).MaxHeight)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetMaxHeight(&self, value: f64) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetMaxHeight)(windows_core::Interface::as_raw(this), value).ok()
-        }
-    }
-    pub fn HorizontalAlignment(&self) -> windows_core::Result<HorizontalAlignment> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).HorizontalAlignment)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetHorizontalAlignment(&self, value: HorizontalAlignment) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetHorizontalAlignment)(windows_core::Interface::as_raw(this), value)
-                .ok()
-        }
-    }
-    pub fn VerticalAlignment(&self) -> windows_core::Result<VerticalAlignment> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).VerticalAlignment)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetVerticalAlignment(&self, value: VerticalAlignment) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetVerticalAlignment)(windows_core::Interface::as_raw(this), value)
-                .ok()
-        }
-    }
-    pub fn Margin(&self) -> windows_core::Result<Thickness> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Margin)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetMargin(&self, value: Thickness) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe { (windows_core::Interface::vtable(this).SetMargin)(windows_core::Interface::as_raw(this), value).ok() }
-    }
-    pub fn Name(&self) -> windows_core::Result<windows_core::HSTRING> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Name)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| core::mem::transmute(result__))
-        }
-    }
-    pub fn SetName(&self, value: &windows_core::HSTRING) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetName)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(value),
-            )
-            .ok()
-        }
-    }
-    pub fn BaseUri(&self) -> windows_core::Result<Uri> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).BaseUri)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn DataContext(&self) -> windows_core::Result<windows_core::IInspectable> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).DataContext)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetDataContext<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<windows_core::IInspectable>,
-    {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetDataContext)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn AllowFocusOnInteraction(&self) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).AllowFocusOnInteraction)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetAllowFocusOnInteraction(&self, value: bool) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetAllowFocusOnInteraction)(
-                windows_core::Interface::as_raw(this),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn FocusVisualMargin(&self) -> windows_core::Result<Thickness> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).FocusVisualMargin)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetFocusVisualMargin(&self, value: Thickness) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetFocusVisualMargin)(windows_core::Interface::as_raw(this), value)
-                .ok()
-        }
-    }
-    pub fn FocusVisualSecondaryThickness(&self) -> windows_core::Result<Thickness> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).FocusVisualSecondaryThickness)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetFocusVisualSecondaryThickness(&self, value: Thickness) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetFocusVisualSecondaryThickness)(
-                windows_core::Interface::as_raw(this),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn FocusVisualPrimaryThickness(&self) -> windows_core::Result<Thickness> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).FocusVisualPrimaryThickness)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetFocusVisualPrimaryThickness(&self, value: Thickness) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetFocusVisualPrimaryThickness)(
-                windows_core::Interface::as_raw(this),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn FocusVisualSecondaryBrush(&self) -> windows_core::Result<Brush> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).FocusVisualSecondaryBrush)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetFocusVisualSecondaryBrush<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<Brush>,
-    {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetFocusVisualSecondaryBrush)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn FocusVisualPrimaryBrush(&self) -> windows_core::Result<Brush> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).FocusVisualPrimaryBrush)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetFocusVisualPrimaryBrush<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<Brush>,
-    {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetFocusVisualPrimaryBrush)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn AllowFocusWhenDisabled(&self) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).AllowFocusWhenDisabled)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetAllowFocusWhenDisabled(&self, value: bool) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetAllowFocusWhenDisabled)(
-                windows_core::Interface::as_raw(this),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn Style(&self) -> windows_core::Result<Style> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Style)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetStyle<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<Style>,
-    {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetStyle)(windows_core::Interface::as_raw(this), value.param().abi())
-                .ok()
-        }
-    }
-    pub fn Parent(&self) -> windows_core::Result<DependencyObject> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Parent)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn FlowDirection(&self) -> windows_core::Result<FlowDirection> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).FlowDirection)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetFlowDirection(&self, value: FlowDirection) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetFlowDirection)(windows_core::Interface::as_raw(this), value).ok()
-        }
-    }
-    pub fn RequestedTheme(&self) -> windows_core::Result<ElementTheme> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).RequestedTheme)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetRequestedTheme(&self, value: ElementTheme) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetRequestedTheme)(windows_core::Interface::as_raw(this), value).ok()
-        }
-    }
-    pub fn IsLoaded(&self) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).IsLoaded)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn ActualTheme(&self) -> windows_core::Result<ElementTheme> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ActualTheme)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn Loaded<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<RoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        let handler = <RoutedEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).Loaded)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveLoaded,
-            ))
-        }
-    }
-    pub fn Unloaded<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<RoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        let handler = <RoutedEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).Unloaded)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveUnloaded,
-            ))
-        }
-    }
-    pub fn DataContextChanged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<FrameworkElement>, windows_core::Ref<DataContextChangedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        let handler = <TypedEventHandler<FrameworkElement, DataContextChangedEventArgs>>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).DataContextChanged)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveDataContextChanged,
-            ))
-        }
-    }
-    pub fn SizeChanged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<SizeChangedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        let handler = <SizeChangedEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).SizeChanged)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveSizeChanged,
-            ))
-        }
-    }
-    pub fn LayoutUpdated<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<windows_core::IInspectable>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        let handler = <EventHandler<windows_core::IInspectable>>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).LayoutUpdated)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveLayoutUpdated,
-            ))
-        }
-    }
-    pub fn Loading<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<FrameworkElement>, windows_core::Ref<windows_core::IInspectable>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        let handler = <TypedEventHandler<FrameworkElement, windows_core::IInspectable>>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).Loading)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveLoading,
-            ))
-        }
-    }
-    pub fn ActualThemeChanged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<FrameworkElement>, windows_core::Ref<windows_core::IInspectable>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        let handler = <TypedEventHandler<FrameworkElement, windows_core::IInspectable>>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).ActualThemeChanged)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveActualThemeChanged,
-            ))
-        }
-    }
-    pub fn EffectiveViewportChanged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<FrameworkElement>, windows_core::Ref<EffectiveViewportChangedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        let handler = <TypedEventHandler<FrameworkElement, EffectiveViewportChangedEventArgs>>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).EffectiveViewportChanged)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveEffectiveViewportChanged,
-            ))
-        }
-    }
-    pub fn FindName(&self, name: &windows_core::HSTRING) -> windows_core::Result<windows_core::IInspectable> {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).FindName)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(name),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetBinding<P0, P1>(&self, dp: P0, binding: P1) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<DependencyProperty>,
-        P1: windows_core::Param<BindingBase>,
-    {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetBinding)(
-                windows_core::Interface::as_raw(this),
-                dp.param().abi(),
-                binding.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn GetBindingExpression<P0>(&self, dp: P0) -> windows_core::Result<BindingExpression>
-    where
-        P0: windows_core::Param<DependencyProperty>,
-    {
-        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).GetBindingExpression)(
-                windows_core::Interface::as_raw(this),
-                dp.param().abi(),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn MeasureOverride(&self, availablesize: Size) -> windows_core::Result<Size> {
-        let this = &windows_core::Interface::cast::<IFrameworkElementOverrides>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).MeasureOverride)(
-                windows_core::Interface::as_raw(this),
-                availablesize,
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn ArrangeOverride(&self, finalsize: Size) -> windows_core::Result<Size> {
-        let this = &windows_core::Interface::cast::<IFrameworkElementOverrides>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ArrangeOverride)(
-                windows_core::Interface::as_raw(this),
-                finalsize,
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn OnApplyTemplate(&self) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElementOverrides>(self)?;
-        unsafe { (windows_core::Interface::vtable(this).OnApplyTemplate)(windows_core::Interface::as_raw(this)).ok() }
-    }
-    pub fn GoToElementStateCore(
-        &self,
-        statename: &windows_core::HSTRING,
-        usetransitions: bool,
-    ) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IFrameworkElementOverrides>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).GoToElementStateCore)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(statename),
-                usetransitions,
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn InvalidateViewport(&self) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IFrameworkElementProtected>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).InvalidateViewport)(windows_core::Interface::as_raw(this)).ok()
-        }
-    }
-    pub fn Children(&self) -> windows_core::Result<UIElementCollection> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).Children)(windows_core::Interface::as_raw(self), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn Background(&self) -> windows_core::Result<Brush> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).Background)(windows_core::Interface::as_raw(self), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetBackground<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<Brush>,
-    {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetBackground)(
-                windows_core::Interface::as_raw(self),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn IsItemsHost(&self) -> windows_core::Result<bool> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).IsItemsHost)(windows_core::Interface::as_raw(self), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn ChildrenTransitions(&self) -> windows_core::Result<TransitionCollection> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).ChildrenTransitions)(
-                windows_core::Interface::as_raw(self),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetChildrenTransitions<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<TransitionCollection>,
-    {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetChildrenTransitions)(
-                windows_core::Interface::as_raw(self),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn BackgroundTransition(&self) -> windows_core::Result<BrushTransition> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).BackgroundTransition)(
-                windows_core::Interface::as_raw(self),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetBackgroundTransition<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<BrushTransition>,
-    {
-        unsafe {
-            (windows_core::Interface::vtable(self).SetBackgroundTransition)(
-                windows_core::Interface::as_raw(self),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn new() -> windows_core::Result<Self> {
-        Self::IPanelFactory(|this| unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CreateInstance)(
-                windows_core::Interface::as_raw(this),
-                core::ptr::null_mut(),
-                &mut None::<windows_core::IInspectable> as *mut _ as _,
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        })
-    }
-    pub fn compose<T>(compose: T) -> windows_core::Result<Self>
-    where
-        T: windows_core::Compose,
-    {
-        Self::IPanelFactory(|this| unsafe {
-            let (derived__, base__) = windows_core::Compose::compose(compose);
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CreateInstance)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(&derived__),
-                base__ as *mut _ as _,
-                &mut result__,
-            )
-            .ok()?;
-            let _ = &derived__;
-            windows_core::imp::from_abi(result__)
-        })
-    }
-    pub fn BackgroundProperty() -> windows_core::Result<DependencyProperty> {
-        Self::IPanelStatics(|this| unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).BackgroundProperty)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        })
-    }
-    pub fn IsItemsHostProperty() -> windows_core::Result<DependencyProperty> {
-        Self::IPanelStatics(|this| unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).IsItemsHostProperty)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        })
-    }
-    pub fn ChildrenTransitionsProperty() -> windows_core::Result<DependencyProperty> {
-        Self::IPanelStatics(|this| unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ChildrenTransitionsProperty)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        })
-    }
-    pub fn DesiredSize(&self) -> windows_core::Result<Size> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).DesiredSize)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn AllowDrop(&self) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).AllowDrop)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetAllowDrop(&self, value: bool) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetAllowDrop)(windows_core::Interface::as_raw(this), value).ok()
-        }
-    }
-    pub fn Opacity(&self) -> windows_core::Result<f64> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Opacity)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetOpacity(&self, value: f64) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe { (windows_core::Interface::vtable(this).SetOpacity)(windows_core::Interface::as_raw(this), value).ok() }
-    }
-    pub fn Clip(&self) -> windows_core::Result<RectangleGeometry> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Clip)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetClip<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<RectangleGeometry>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetClip)(windows_core::Interface::as_raw(this), value.param().abi())
-                .ok()
-        }
-    }
-    pub fn RenderTransform(&self) -> windows_core::Result<Transform> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).RenderTransform)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetRenderTransform<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<Transform>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetRenderTransform)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn Projection(&self) -> windows_core::Result<Projection> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Projection)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetProjection<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<Projection>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetProjection)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn Transform3D(&self) -> windows_core::Result<Transform3D> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Transform3D)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetTransform3D<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<Transform3D>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetTransform3D)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn RenderTransformOrigin(&self) -> windows_core::Result<Point> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).RenderTransformOrigin)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetRenderTransformOrigin(&self, value: Point) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetRenderTransformOrigin)(
-                windows_core::Interface::as_raw(this),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn IsHitTestVisible(&self) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).IsHitTestVisible)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetIsHitTestVisible(&self, value: bool) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetIsHitTestVisible)(windows_core::Interface::as_raw(this), value)
-                .ok()
-        }
-    }
-    pub fn Visibility(&self) -> windows_core::Result<Visibility> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Visibility)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetVisibility(&self, value: Visibility) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetVisibility)(windows_core::Interface::as_raw(this), value).ok()
-        }
-    }
-    pub fn RenderSize(&self) -> windows_core::Result<Size> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).RenderSize)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn UseLayoutRounding(&self) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).UseLayoutRounding)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetUseLayoutRounding(&self, value: bool) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetUseLayoutRounding)(windows_core::Interface::as_raw(this), value)
-                .ok()
-        }
-    }
-    pub fn Transitions(&self) -> windows_core::Result<TransitionCollection> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Transitions)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetTransitions<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<TransitionCollection>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetTransitions)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn CacheMode(&self) -> windows_core::Result<CacheMode> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CacheMode)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetCacheMode<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<CacheMode>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetCacheMode)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn IsTapEnabled(&self) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).IsTapEnabled)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetIsTapEnabled(&self, value: bool) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetIsTapEnabled)(windows_core::Interface::as_raw(this), value).ok()
-        }
-    }
-    pub fn IsDoubleTapEnabled(&self) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).IsDoubleTapEnabled)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetIsDoubleTapEnabled(&self, value: bool) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetIsDoubleTapEnabled)(windows_core::Interface::as_raw(this), value)
-                .ok()
-        }
-    }
-    pub fn CanDrag(&self) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CanDrag)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetCanDrag(&self, value: bool) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe { (windows_core::Interface::vtable(this).SetCanDrag)(windows_core::Interface::as_raw(this), value).ok() }
-    }
-    pub fn IsRightTapEnabled(&self) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).IsRightTapEnabled)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetIsRightTapEnabled(&self, value: bool) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetIsRightTapEnabled)(windows_core::Interface::as_raw(this), value)
-                .ok()
-        }
-    }
-    pub fn IsHoldingEnabled(&self) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).IsHoldingEnabled)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetIsHoldingEnabled(&self, value: bool) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetIsHoldingEnabled)(windows_core::Interface::as_raw(this), value)
-                .ok()
-        }
-    }
-    pub fn ManipulationMode(&self) -> windows_core::Result<ManipulationModes> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ManipulationMode)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetManipulationMode(&self, value: ManipulationModes) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetManipulationMode)(windows_core::Interface::as_raw(this), value)
-                .ok()
-        }
-    }
-    pub fn PointerCaptures(&self) -> windows_core::Result<windows_collections::IVectorView<Pointer>> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).PointerCaptures)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn ContextFlyout(&self) -> windows_core::Result<FlyoutBase> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ContextFlyout)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetContextFlyout<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<FlyoutBase>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetContextFlyout)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn CompositeMode(&self) -> windows_core::Result<ElementCompositeMode> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CompositeMode)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetCompositeMode(&self, value: ElementCompositeMode) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetCompositeMode)(windows_core::Interface::as_raw(this), value).ok()
-        }
-    }
-    pub fn Lights(&self) -> windows_core::Result<windows_collections::IVector<XamlLight>> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Lights)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn CanBeScrollAnchor(&self) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CanBeScrollAnchor)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetCanBeScrollAnchor(&self, value: bool) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetCanBeScrollAnchor)(windows_core::Interface::as_raw(this), value)
-                .ok()
-        }
-    }
-    pub fn ExitDisplayModeOnAccessKeyInvoked(&self) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ExitDisplayModeOnAccessKeyInvoked)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetExitDisplayModeOnAccessKeyInvoked(&self, value: bool) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetExitDisplayModeOnAccessKeyInvoked)(
-                windows_core::Interface::as_raw(this),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn IsAccessKeyScope(&self) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).IsAccessKeyScope)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetIsAccessKeyScope(&self, value: bool) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetIsAccessKeyScope)(windows_core::Interface::as_raw(this), value)
-                .ok()
-        }
-    }
-    pub fn AccessKeyScopeOwner(&self) -> windows_core::Result<DependencyObject> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).AccessKeyScopeOwner)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetAccessKeyScopeOwner<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<DependencyObject>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetAccessKeyScopeOwner)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn AccessKey(&self) -> windows_core::Result<windows_core::HSTRING> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).AccessKey)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| core::mem::transmute(result__))
-        }
-    }
-    pub fn SetAccessKey(&self, value: &windows_core::HSTRING) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetAccessKey)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(value),
-            )
-            .ok()
-        }
-    }
-    pub fn KeyTipPlacementMode(&self) -> windows_core::Result<KeyTipPlacementMode> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).KeyTipPlacementMode)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetKeyTipPlacementMode(&self, value: KeyTipPlacementMode) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetKeyTipPlacementMode)(windows_core::Interface::as_raw(this), value)
-                .ok()
-        }
-    }
-    pub fn KeyTipHorizontalOffset(&self) -> windows_core::Result<f64> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).KeyTipHorizontalOffset)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetKeyTipHorizontalOffset(&self, value: f64) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetKeyTipHorizontalOffset)(
-                windows_core::Interface::as_raw(this),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn KeyTipVerticalOffset(&self) -> windows_core::Result<f64> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).KeyTipVerticalOffset)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetKeyTipVerticalOffset(&self, value: f64) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetKeyTipVerticalOffset)(
-                windows_core::Interface::as_raw(this),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn KeyTipTarget(&self) -> windows_core::Result<DependencyObject> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).KeyTipTarget)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetKeyTipTarget<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<DependencyObject>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetKeyTipTarget)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn XYFocusKeyboardNavigation(&self) -> windows_core::Result<XYFocusKeyboardNavigationMode> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).XYFocusKeyboardNavigation)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetXYFocusKeyboardNavigation(&self, value: XYFocusKeyboardNavigationMode) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetXYFocusKeyboardNavigation)(
-                windows_core::Interface::as_raw(this),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn XYFocusUpNavigationStrategy(&self) -> windows_core::Result<XYFocusNavigationStrategy> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).XYFocusUpNavigationStrategy)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetXYFocusUpNavigationStrategy(&self, value: XYFocusNavigationStrategy) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetXYFocusUpNavigationStrategy)(
-                windows_core::Interface::as_raw(this),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn XYFocusDownNavigationStrategy(&self) -> windows_core::Result<XYFocusNavigationStrategy> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).XYFocusDownNavigationStrategy)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetXYFocusDownNavigationStrategy(&self, value: XYFocusNavigationStrategy) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetXYFocusDownNavigationStrategy)(
-                windows_core::Interface::as_raw(this),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn XYFocusLeftNavigationStrategy(&self) -> windows_core::Result<XYFocusNavigationStrategy> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).XYFocusLeftNavigationStrategy)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetXYFocusLeftNavigationStrategy(&self, value: XYFocusNavigationStrategy) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetXYFocusLeftNavigationStrategy)(
-                windows_core::Interface::as_raw(this),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn XYFocusRightNavigationStrategy(&self) -> windows_core::Result<XYFocusNavigationStrategy> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).XYFocusRightNavigationStrategy)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetXYFocusRightNavigationStrategy(&self, value: XYFocusNavigationStrategy) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetXYFocusRightNavigationStrategy)(
-                windows_core::Interface::as_raw(this),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn KeyboardAccelerators(&self) -> windows_core::Result<windows_collections::IVector<KeyboardAccelerator>> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).KeyboardAccelerators)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn KeyboardAcceleratorPlacementTarget(&self) -> windows_core::Result<DependencyObject> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).KeyboardAcceleratorPlacementTarget)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetKeyboardAcceleratorPlacementTarget<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<DependencyObject>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetKeyboardAcceleratorPlacementTarget)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn KeyboardAcceleratorPlacementMode(&self) -> windows_core::Result<KeyboardAcceleratorPlacementMode> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).KeyboardAcceleratorPlacementMode)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetKeyboardAcceleratorPlacementMode(
-        &self,
-        value: KeyboardAcceleratorPlacementMode,
-    ) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetKeyboardAcceleratorPlacementMode)(
-                windows_core::Interface::as_raw(this),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn HighContrastAdjustment(&self) -> windows_core::Result<ElementHighContrastAdjustment> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).HighContrastAdjustment)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetHighContrastAdjustment(&self, value: ElementHighContrastAdjustment) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetHighContrastAdjustment)(
-                windows_core::Interface::as_raw(this),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn TabFocusNavigation(&self) -> windows_core::Result<KeyboardNavigationMode> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).TabFocusNavigation)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetTabFocusNavigation(&self, value: KeyboardNavigationMode) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetTabFocusNavigation)(windows_core::Interface::as_raw(this), value)
-                .ok()
-        }
-    }
-    pub fn OpacityTransition(&self) -> windows_core::Result<ScalarTransition> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).OpacityTransition)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetOpacityTransition<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ScalarTransition>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetOpacityTransition)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn Translation(&self) -> windows_core::Result<windows_numerics::Vector3> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Translation)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetTranslation(&self, value: windows_numerics::Vector3) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetTranslation)(windows_core::Interface::as_raw(this), value).ok()
-        }
-    }
-    pub fn TranslationTransition(&self) -> windows_core::Result<Vector3Transition> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).TranslationTransition)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetTranslationTransition<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<Vector3Transition>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetTranslationTransition)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn Rotation(&self) -> windows_core::Result<f32> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Rotation)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetRotation(&self, value: f32) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetRotation)(windows_core::Interface::as_raw(this), value).ok()
-        }
-    }
-    pub fn RotationTransition(&self) -> windows_core::Result<ScalarTransition> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).RotationTransition)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetRotationTransition<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ScalarTransition>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetRotationTransition)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn Scale(&self) -> windows_core::Result<windows_numerics::Vector3> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Scale)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetScale(&self, value: windows_numerics::Vector3) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe { (windows_core::Interface::vtable(this).SetScale)(windows_core::Interface::as_raw(this), value).ok() }
-    }
-    pub fn ScaleTransition(&self) -> windows_core::Result<Vector3Transition> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ScaleTransition)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetScaleTransition<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<Vector3Transition>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetScaleTransition)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn TransformMatrix(&self) -> windows_core::Result<windows_numerics::Matrix4x4> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).TransformMatrix)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetTransformMatrix(&self, value: windows_numerics::Matrix4x4) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetTransformMatrix)(windows_core::Interface::as_raw(this), value)
-                .ok()
-        }
-    }
-    pub fn CenterPoint(&self) -> windows_core::Result<windows_numerics::Vector3> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CenterPoint)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetCenterPoint(&self, value: windows_numerics::Vector3) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetCenterPoint)(windows_core::Interface::as_raw(this), value).ok()
-        }
-    }
-    pub fn RotationAxis(&self) -> windows_core::Result<windows_numerics::Vector3> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).RotationAxis)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetRotationAxis(&self, value: windows_numerics::Vector3) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetRotationAxis)(windows_core::Interface::as_raw(this), value).ok()
-        }
-    }
-    pub fn ActualOffset(&self) -> windows_core::Result<windows_numerics::Vector3> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ActualOffset)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn ActualSize(&self) -> windows_core::Result<windows_numerics::Vector2> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ActualSize)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn XamlRoot(&self) -> windows_core::Result<XamlRoot> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).XamlRoot)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetXamlRoot<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<XamlRoot>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetXamlRoot)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn Shadow(&self) -> windows_core::Result<Shadow> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Shadow)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetShadow<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<Shadow>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetShadow)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn RasterizationScale(&self) -> windows_core::Result<f64> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).RasterizationScale)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetRasterizationScale(&self, value: f64) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetRasterizationScale)(windows_core::Interface::as_raw(this), value)
-                .ok()
-        }
-    }
-    pub fn FocusState(&self) -> windows_core::Result<FocusState> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).FocusState)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn UseSystemFocusVisuals(&self) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).UseSystemFocusVisuals)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn SetUseSystemFocusVisuals(&self, value: bool) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetUseSystemFocusVisuals)(
-                windows_core::Interface::as_raw(this),
-                value,
-            )
-            .ok()
-        }
-    }
-    pub fn XYFocusLeft(&self) -> windows_core::Result<DependencyObject> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).XYFocusLeft)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetXYFocusLeft<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<DependencyObject>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetXYFocusLeft)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn XYFocusRight(&self) -> windows_core::Result<DependencyObject> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).XYFocusRight)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetXYFocusRight<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<DependencyObject>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetXYFocusRight)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn XYFocusUp(&self) -> windows_core::Result<DependencyObject> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).XYFocusUp)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetXYFocusUp<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<DependencyObject>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetXYFocusUp)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn XYFocusDown(&self) -> windows_core::Result<DependencyObject> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).XYFocusDown)(windows_core::Interface::as_raw(this), &mut result__)
-                .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetXYFocusDown<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<DependencyObject>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetXYFocusDown)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn IsTabStop(&self) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).IsTabStop)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetIsTabStop(&self, value: bool) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetIsTabStop)(windows_core::Interface::as_raw(this), value).ok()
-        }
-    }
-    pub fn TabIndex(&self) -> windows_core::Result<i32> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).TabIndex)(windows_core::Interface::as_raw(this), &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn SetTabIndex(&self, value: i32) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetTabIndex)(windows_core::Interface::as_raw(this), value).ok()
-        }
-    }
-    pub fn KeyUp<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<KeyRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <KeyEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).KeyUp)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveKeyUp,
-            ))
-        }
-    }
-    pub fn KeyDown<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<KeyRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <KeyEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).KeyDown)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveKeyDown,
-            ))
-        }
-    }
-    pub fn GotFocus<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<RoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <RoutedEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).GotFocus)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveGotFocus,
-            ))
-        }
-    }
-    pub fn LostFocus<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<RoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <RoutedEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).LostFocus)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveLostFocus,
-            ))
-        }
-    }
-    pub fn DragStarting<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<DragStartingEventArgs>) + Send + Sync + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <TypedEventHandler<UIElement, DragStartingEventArgs>>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).DragStarting)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveDragStarting,
-            ))
-        }
-    }
-    pub fn DropCompleted<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<DropCompletedEventArgs>) + Send + Sync + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <TypedEventHandler<UIElement, DropCompletedEventArgs>>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).DropCompleted)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveDropCompleted,
-            ))
-        }
-    }
-    pub fn CharacterReceived<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<CharacterReceivedRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <TypedEventHandler<UIElement, CharacterReceivedRoutedEventArgs>>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).CharacterReceived)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveCharacterReceived,
-            ))
-        }
-    }
-    pub fn DragEnter<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<DragEventArgs>) + Send + Sync + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <DragEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).DragEnter)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveDragEnter,
-            ))
-        }
-    }
-    pub fn DragLeave<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<DragEventArgs>) + Send + Sync + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <DragEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).DragLeave)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveDragLeave,
-            ))
-        }
-    }
-    pub fn DragOver<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<DragEventArgs>) + Send + Sync + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <DragEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).DragOver)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveDragOver,
-            ))
-        }
-    }
-    pub fn Drop<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<DragEventArgs>) + Send + Sync + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <DragEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).Drop)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveDrop,
-            ))
-        }
-    }
-    pub fn PointerPressed<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <PointerEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).PointerPressed)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemovePointerPressed,
-            ))
-        }
-    }
-    pub fn PointerMoved<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <PointerEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).PointerMoved)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemovePointerMoved,
-            ))
-        }
-    }
-    pub fn PointerReleased<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <PointerEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).PointerReleased)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemovePointerReleased,
-            ))
-        }
-    }
-    pub fn PointerEntered<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <PointerEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).PointerEntered)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemovePointerEntered,
-            ))
-        }
-    }
-    pub fn PointerExited<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <PointerEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).PointerExited)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemovePointerExited,
-            ))
-        }
-    }
-    pub fn PointerCaptureLost<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <PointerEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).PointerCaptureLost)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemovePointerCaptureLost,
-            ))
-        }
-    }
-    pub fn PointerCanceled<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <PointerEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).PointerCanceled)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemovePointerCanceled,
-            ))
-        }
-    }
-    pub fn PointerWheelChanged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <PointerEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).PointerWheelChanged)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemovePointerWheelChanged,
-            ))
-        }
-    }
-    pub fn Tapped<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<TappedRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <TappedEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).Tapped)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveTapped,
-            ))
-        }
-    }
-    pub fn DoubleTapped<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<DoubleTappedRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <DoubleTappedEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).DoubleTapped)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveDoubleTapped,
-            ))
-        }
-    }
-    pub fn Holding<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<HoldingRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <HoldingEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).Holding)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveHolding,
-            ))
-        }
-    }
-    pub fn ContextRequested<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<ContextRequestedEventArgs>) + Send + Sync + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <TypedEventHandler<UIElement, ContextRequestedEventArgs>>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).ContextRequested)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveContextRequested,
-            ))
-        }
-    }
-    pub fn ContextCanceled<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<RoutedEventArgs>) + Send + Sync + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <TypedEventHandler<UIElement, RoutedEventArgs>>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).ContextCanceled)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveContextCanceled,
-            ))
-        }
-    }
-    pub fn RightTapped<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<RightTappedRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <RightTappedEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).RightTapped)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveRightTapped,
-            ))
-        }
-    }
-    pub fn ManipulationStarting<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<ManipulationStartingRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <ManipulationStartingEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).ManipulationStarting)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveManipulationStarting,
-            ))
-        }
-    }
-    pub fn ManipulationInertiaStarting<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(
-                windows_core::Ref<windows_core::IInspectable>,
-                windows_core::Ref<ManipulationInertiaStartingRoutedEventArgs>,
-            ) + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <ManipulationInertiaStartingEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).ManipulationInertiaStarting)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveManipulationInertiaStarting,
-            ))
-        }
-    }
-    pub fn ManipulationStarted<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<ManipulationStartedRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <ManipulationStartedEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).ManipulationStarted)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveManipulationStarted,
-            ))
-        }
-    }
-    pub fn ManipulationDelta<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<ManipulationDeltaRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <ManipulationDeltaEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).ManipulationDelta)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveManipulationDelta,
-            ))
-        }
-    }
-    pub fn ManipulationCompleted<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<ManipulationCompletedRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <ManipulationCompletedEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).ManipulationCompleted)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveManipulationCompleted,
-            ))
-        }
-    }
-    pub fn AccessKeyDisplayRequested<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<AccessKeyDisplayRequestedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <TypedEventHandler<UIElement, AccessKeyDisplayRequestedEventArgs>>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).AccessKeyDisplayRequested)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveAccessKeyDisplayRequested,
-            ))
-        }
-    }
-    pub fn AccessKeyDisplayDismissed<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<AccessKeyDisplayDismissedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <TypedEventHandler<UIElement, AccessKeyDisplayDismissedEventArgs>>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).AccessKeyDisplayDismissed)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveAccessKeyDisplayDismissed,
-            ))
-        }
-    }
-    pub fn AccessKeyInvoked<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<AccessKeyInvokedEventArgs>) + Send + Sync + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <TypedEventHandler<UIElement, AccessKeyInvokedEventArgs>>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).AccessKeyInvoked)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveAccessKeyInvoked,
-            ))
-        }
-    }
-    pub fn ProcessKeyboardAccelerators<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<ProcessKeyboardAcceleratorEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <TypedEventHandler<UIElement, ProcessKeyboardAcceleratorEventArgs>>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).ProcessKeyboardAccelerators)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveProcessKeyboardAccelerators,
-            ))
-        }
-    }
-    pub fn GettingFocus<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<GettingFocusEventArgs>) + Send + Sync + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <TypedEventHandler<UIElement, GettingFocusEventArgs>>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).GettingFocus)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveGettingFocus,
-            ))
-        }
-    }
-    pub fn LosingFocus<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<LosingFocusEventArgs>) + Send + Sync + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <TypedEventHandler<UIElement, LosingFocusEventArgs>>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).LosingFocus)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveLosingFocus,
-            ))
-        }
-    }
-    pub fn NoFocusCandidateFound<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<NoFocusCandidateFoundEventArgs>) + Send + Sync + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <TypedEventHandler<UIElement, NoFocusCandidateFoundEventArgs>>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).NoFocusCandidateFound)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveNoFocusCandidateFound,
-            ))
-        }
-    }
-    pub fn PreviewKeyDown<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<KeyRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <KeyEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).PreviewKeyDown)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemovePreviewKeyDown,
-            ))
-        }
-    }
-    pub fn PreviewKeyUp<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<KeyRoutedEventArgs>)
-            + Send
-            + Sync
-            + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <KeyEventHandler>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).PreviewKeyUp)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemovePreviewKeyUp,
-            ))
-        }
-    }
-    pub fn BringIntoViewRequested<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
-    where
-        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<BringIntoViewRequestedEventArgs>) + Send + Sync + 'static,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        let handler = <TypedEventHandler<UIElement, BringIntoViewRequestedEventArgs>>::new(move |a0, a1| {
-            handler(a0, a1);
-            Ok(())
-        });
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            let token__ = (windows_core::Interface::vtable(this).BringIntoViewRequested)(
-                windows_core::Interface::as_raw(this),
-                windows_core::Interface::as_raw(&handler),
-                &mut result__,
-            )
-            .map(|| result__)?;
-            Ok(windows_core::EventRevoker::new(
-                this.clone(),
-                token__,
-                windows_core::Interface::vtable(this).RemoveBringIntoViewRequested,
-            ))
-        }
-    }
-    pub fn Measure(&self, availablesize: Size) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).Measure)(windows_core::Interface::as_raw(this), availablesize).ok()
-        }
-    }
-    pub fn Arrange(&self, finalrect: Rect) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).Arrange)(windows_core::Interface::as_raw(this), finalrect).ok()
-        }
-    }
-    pub fn CapturePointer<P0>(&self, value: P0) -> windows_core::Result<bool>
-    where
-        P0: windows_core::Param<Pointer>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CapturePointer)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn ReleasePointerCapture<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<Pointer>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).ReleasePointerCapture)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn ReleasePointerCaptures(&self) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).ReleasePointerCaptures)(windows_core::Interface::as_raw(this)).ok()
-        }
-    }
-    pub fn AddHandler<P0, P1>(&self, routedevent: P0, handler: P1, handledeventstoo: bool) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<RoutedEvent>,
-        P1: windows_core::Param<windows_core::IInspectable>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).AddHandler)(
-                windows_core::Interface::as_raw(this),
-                routedevent.param().abi(),
-                handler.param().abi(),
-                handledeventstoo,
-            )
-            .ok()
-        }
-    }
-    pub fn RemoveHandler<P0, P1>(&self, routedevent: P0, handler: P1) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<RoutedEvent>,
-        P1: windows_core::Param<windows_core::IInspectable>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).RemoveHandler)(
-                windows_core::Interface::as_raw(this),
-                routedevent.param().abi(),
-                handler.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn TransformToVisual<P0>(&self, visual: P0) -> windows_core::Result<GeneralTransform>
-    where
-        P0: windows_core::Param<UIElement>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).TransformToVisual)(
-                windows_core::Interface::as_raw(this),
-                visual.param().abi(),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn InvalidateMeasure(&self) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe { (windows_core::Interface::vtable(this).InvalidateMeasure)(windows_core::Interface::as_raw(this)).ok() }
-    }
-    pub fn InvalidateArrange(&self) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe { (windows_core::Interface::vtable(this).InvalidateArrange)(windows_core::Interface::as_raw(this)).ok() }
-    }
-    pub fn UpdateLayout(&self) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe { (windows_core::Interface::vtable(this).UpdateLayout)(windows_core::Interface::as_raw(this)).ok() }
-    }
-    pub fn CancelDirectManipulations(&self) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).CancelDirectManipulations)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .map(|| result__)
-        }
-    }
-    pub fn StartDragAsync<P0>(
-        &self,
-        pointerpoint: P0,
-    ) -> windows_core::Result<windows_future::IAsyncOperation<DataPackageOperation>>
-    where
-        P0: windows_core::Param<PointerPoint>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).StartDragAsync)(
-                windows_core::Interface::as_raw(this),
-                pointerpoint.param().abi(),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn StartBringIntoView(&self) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartBringIntoView)(windows_core::Interface::as_raw(this)).ok()
-        }
-    }
-    pub fn StartBringIntoViewWithOptions<P0>(&self, options: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<BringIntoViewOptions>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartBringIntoViewWithOptions)(
-                windows_core::Interface::as_raw(this),
-                options.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn TryInvokeKeyboardAccelerator<P0>(&self, args: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ProcessKeyboardAcceleratorEventArgs>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).TryInvokeKeyboardAccelerator)(
-                windows_core::Interface::as_raw(this),
-                args.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn Focus(&self, value: FocusState) -> windows_core::Result<bool> {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).Focus)(windows_core::Interface::as_raw(this), value, &mut result__)
-                .map(|| result__)
-        }
-    }
-    pub fn StartAnimation<P0>(&self, animation: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ICompositionAnimationBase>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StartAnimation)(
-                windows_core::Interface::as_raw(this),
-                animation.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn StopAnimation<P0>(&self, animation: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ICompositionAnimationBase>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).StopAnimation)(
-                windows_core::Interface::as_raw(this),
-                animation.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn OnCreateAutomationPeer(&self) -> windows_core::Result<AutomationPeer> {
-        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).OnCreateAutomationPeer)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn OnDisconnectVisualChildren(&self) -> windows_core::Result<()> {
-        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).OnDisconnectVisualChildren)(windows_core::Interface::as_raw(this))
-                .ok()
-        }
-    }
-    pub fn FindSubElementsForTouchTargeting(
-        &self,
-        point: Point,
-        boundingrect: Rect,
-    ) -> windows_core::Result<windows_collections::IIterable<windows_collections::IIterable<Point>>> {
-        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).FindSubElementsForTouchTargeting)(
-                windows_core::Interface::as_raw(this),
-                point,
-                boundingrect,
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn GetChildrenInTabFocusOrder(&self) -> windows_core::Result<windows_collections::IIterable<DependencyObject>> {
-        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).GetChildrenInTabFocusOrder)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn OnKeyboardAcceleratorInvoked<P0>(&self, args: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<KeyboardAcceleratorInvokedEventArgs>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).OnKeyboardAcceleratorInvoked)(
-                windows_core::Interface::as_raw(this),
-                args.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn OnProcessKeyboardAccelerators<P0>(&self, args: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<ProcessKeyboardAcceleratorEventArgs>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).OnProcessKeyboardAccelerators)(
-                windows_core::Interface::as_raw(this),
-                args.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn OnBringIntoViewRequested<P0>(&self, e: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<BringIntoViewRequestedEventArgs>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).OnBringIntoViewRequested)(
-                windows_core::Interface::as_raw(this),
-                e.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn PopulatePropertyInfoOverride<P1>(
-        &self,
-        propertyname: &windows_core::HSTRING,
-        animationpropertyinfo: P1,
-    ) -> windows_core::Result<()>
-    where
-        P1: windows_core::Param<AnimationPropertyInfo>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).PopulatePropertyInfoOverride)(
-                windows_core::Interface::as_raw(this),
-                core::mem::transmute_copy(propertyname),
-                animationpropertyinfo.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn ProtectedCursor(&self) -> windows_core::Result<InputCursor> {
-        let this = &windows_core::Interface::cast::<IUIElementProtected>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).ProtectedCursor)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    pub fn SetProtectedCursor<P0>(&self, value: P0) -> windows_core::Result<()>
-    where
-        P0: windows_core::Param<InputCursor>,
-    {
-        let this = &windows_core::Interface::cast::<IUIElementProtected>(self)?;
-        unsafe {
-            (windows_core::Interface::vtable(this).SetProtectedCursor)(
-                windows_core::Interface::as_raw(this),
-                value.param().abi(),
-            )
-            .ok()
-        }
-    }
-    pub fn GetVisualInternal(&self) -> windows_core::Result<Visual> {
-        let this = &windows_core::Interface::cast::<IVisualElement2>(self)?;
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(this).GetVisualInternal)(
-                windows_core::Interface::as_raw(this),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-    fn IPanelFactory<R, F: FnOnce(&IPanelFactory) -> windows_core::Result<R>>(callback: F) -> windows_core::Result<R> {
-        static SHARED: windows_core::imp::FactoryCache<Panel, IPanelFactory> = windows_core::imp::FactoryCache::new();
-        SHARED.call(callback)
-    }
-    fn IPanelStatics<R, F: FnOnce(&IPanelStatics) -> windows_core::Result<R>>(callback: F) -> windows_core::Result<R> {
-        static SHARED: windows_core::imp::FactoryCache<Panel, IPanelStatics> = windows_core::imp::FactoryCache::new();
-        SHARED.call(callback)
-    }
-}
 impl windows_core::RuntimeType for Panel {
     const SIGNATURE: windows_core::imp::ConstBuffer = windows_core::imp::ConstBuffer::for_class::<Self, IPanel>();
 }
@@ -46203,25 +46006,6 @@ impl windows_core::RuntimeName for Popup {
 }
 unsafe impl Send for Popup {}
 unsafe impl Sync for Popup {}
-#[repr(transparent)]
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct PowerEasingFunction(windows_core::IUnknown);
-windows_core::imp::interface_hierarchy!(PowerEasingFunction, windows_core::IUnknown, windows_core::IInspectable);
-windows_core::imp::required_hierarchy!(PowerEasingFunction, CompositionEasingFunction, CompositionObject);
-impl windows_core::RuntimeType for PowerEasingFunction {
-    const SIGNATURE: windows_core::imp::ConstBuffer =
-        windows_core::imp::ConstBuffer::for_class::<Self, IPowerEasingFunction>();
-}
-unsafe impl windows_core::Interface for PowerEasingFunction {
-    type Vtable = <IPowerEasingFunction as windows_core::Interface>::Vtable;
-    const IID: windows_core::GUID = <IPowerEasingFunction as windows_core::Interface>::IID;
-    const INSPECTABLE: bool = true;
-}
-impl windows_core::RuntimeName for PowerEasingFunction {
-    const NAME: &'static str = "Microsoft.UI.Composition.PowerEasingFunction";
-}
-unsafe impl Send for PowerEasingFunction {}
-unsafe impl Sync for PowerEasingFunction {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ProcessKeyboardAcceleratorEventArgs(windows_core::IUnknown);
@@ -51527,20 +51311,6 @@ windows_core::imp::interface_hierarchy!(
     windows_core::IInspectable,
     IResourceContext
 );
-impl ResourceContext {
-    pub fn QualifierValues(
-        &self,
-    ) -> windows_core::Result<windows_collections::IMap<windows_core::HSTRING, windows_core::HSTRING>> {
-        unsafe {
-            let mut result__ = core::mem::zeroed();
-            (windows_core::Interface::vtable(self).QualifierValues)(
-                windows_core::Interface::as_raw(self),
-                &mut result__,
-            )
-            .and_then(|| windows_core::imp::from_abi(result__))
-        }
-    }
-}
 impl windows_core::RuntimeType for ResourceContext {
     const SIGNATURE: windows_core::imp::ConstBuffer =
         windows_core::imp::ConstBuffer::for_class::<Self, IResourceContext>();
@@ -53084,17 +52854,6246 @@ impl windows_core::RuntimeName for ScalarTransition {
 unsafe impl Send for ScalarTransition {}
 unsafe impl Sync for ScalarTransition {}
 #[repr(transparent)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct ScrollBarVisibility(pub i32);
+impl ScrollBarVisibility {
+    pub const Disabled: Self = Self(0);
+    pub const Auto: Self = Self(1);
+    pub const Hidden: Self = Self(2);
+    pub const Visible: Self = Self(3);
+}
+impl windows_core::imp::TypeKind for ScrollBarVisibility {
+    type TypeKind = windows_core::imp::CopyType;
+}
+impl windows_core::RuntimeType for ScrollBarVisibility {
+    const SIGNATURE: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::from_slice(b"enum(Microsoft.UI.Xaml.Controls.ScrollBarVisibility;i4)");
+    const NAME: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::from_slice(b"Microsoft.UI.Xaml.Controls.ScrollBarVisibility");
+}
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct ScrollMode(pub i32);
+impl ScrollMode {
+    pub const Disabled: Self = Self(0);
+    pub const Enabled: Self = Self(1);
+    pub const Auto: Self = Self(2);
+}
+impl windows_core::imp::TypeKind for ScrollMode {
+    type TypeKind = windows_core::imp::CopyType;
+}
+impl windows_core::RuntimeType for ScrollMode {
+    const SIGNATURE: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::from_slice(b"enum(Microsoft.UI.Xaml.Controls.ScrollMode;i4)");
+    const NAME: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::from_slice(b"Microsoft.UI.Xaml.Controls.ScrollMode");
+}
+#[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ScrollViewer(windows_core::IUnknown);
 windows_core::imp::interface_hierarchy!(ScrollViewer, windows_core::IUnknown, windows_core::IInspectable);
 windows_core::imp::required_hierarchy!(
     ScrollViewer,
+    IAnimationObject,
+    IScrollAnchorProvider,
+    IVisualElement,
+    IVisualElement2,
     ContentControl,
     Control,
     FrameworkElement,
     UIElement,
     DependencyObject
 );
+impl ScrollViewer {
+    pub fn new() -> windows_core::Result<Self> {
+        Self::IActivationFactory(|f| f.ActivateInstance::<Self>())
+    }
+    fn IActivationFactory<R, F: FnOnce(&windows_core::imp::IGenericFactory) -> windows_core::Result<R>>(
+        callback: F,
+    ) -> windows_core::Result<R> {
+        static SHARED: windows_core::imp::FactoryCache<ScrollViewer, windows_core::imp::IGenericFactory> =
+            windows_core::imp::FactoryCache::new();
+        SHARED.call(callback)
+    }
+    pub fn PopulatePropertyInfo<P1>(
+        &self,
+        propertyname: &windows_core::HSTRING,
+        propertyinfo: P1,
+    ) -> windows_core::Result<()>
+    where
+        P1: windows_core::Param<AnimationPropertyInfo>,
+    {
+        let this = &windows_core::Interface::cast::<IAnimationObject>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).PopulatePropertyInfo)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(propertyname),
+                propertyinfo.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Content(&self) -> windows_core::Result<windows_core::IInspectable> {
+        let this = &windows_core::Interface::cast::<IContentControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Content)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetContent<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<windows_core::IInspectable>,
+    {
+        let this = &windows_core::Interface::cast::<IContentControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetContent)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn ContentTemplate(&self) -> windows_core::Result<DataTemplate> {
+        let this = &windows_core::Interface::cast::<IContentControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ContentTemplate)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetContentTemplate<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DataTemplate>,
+    {
+        let this = &windows_core::Interface::cast::<IContentControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetContentTemplate)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn ContentTemplateSelector(&self) -> windows_core::Result<DataTemplateSelector> {
+        let this = &windows_core::Interface::cast::<IContentControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ContentTemplateSelector)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetContentTemplateSelector<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DataTemplateSelector>,
+    {
+        let this = &windows_core::Interface::cast::<IContentControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetContentTemplateSelector)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn ContentTransitions(&self) -> windows_core::Result<TransitionCollection> {
+        let this = &windows_core::Interface::cast::<IContentControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ContentTransitions)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetContentTransitions<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<TransitionCollection>,
+    {
+        let this = &windows_core::Interface::cast::<IContentControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetContentTransitions)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn ContentTemplateRoot(&self) -> windows_core::Result<UIElement> {
+        let this = &windows_core::Interface::cast::<IContentControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ContentTemplateRoot)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn OnContentChanged<P0, P1>(&self, oldcontent: P0, newcontent: P1) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<windows_core::IInspectable>,
+        P1: windows_core::Param<windows_core::IInspectable>,
+    {
+        let this = &windows_core::Interface::cast::<IContentControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnContentChanged)(
+                windows_core::Interface::as_raw(this),
+                oldcontent.param().abi(),
+                newcontent.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnContentTemplateChanged<P0, P1>(
+        &self,
+        oldcontenttemplate: P0,
+        newcontenttemplate: P1,
+    ) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DataTemplate>,
+        P1: windows_core::Param<DataTemplate>,
+    {
+        let this = &windows_core::Interface::cast::<IContentControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnContentTemplateChanged)(
+                windows_core::Interface::as_raw(this),
+                oldcontenttemplate.param().abi(),
+                newcontenttemplate.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnContentTemplateSelectorChanged<P0, P1>(
+        &self,
+        oldcontenttemplateselector: P0,
+        newcontenttemplateselector: P1,
+    ) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DataTemplateSelector>,
+        P1: windows_core::Param<DataTemplateSelector>,
+    {
+        let this = &windows_core::Interface::cast::<IContentControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnContentTemplateSelectorChanged)(
+                windows_core::Interface::as_raw(this),
+                oldcontenttemplateselector.param().abi(),
+                newcontenttemplateselector.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn IsFocusEngagementEnabled(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsFocusEngagementEnabled)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsFocusEngagementEnabled(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsFocusEngagementEnabled)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn IsFocusEngaged(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsFocusEngaged)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetIsFocusEngaged(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsFocusEngaged)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn RequiresPointer(&self) -> windows_core::Result<RequiresPointer> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RequiresPointer)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetRequiresPointer(&self, value: RequiresPointer) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetRequiresPointer)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn FontSize(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FontSize)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetFontSize(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFontSize)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn FontFamily(&self) -> windows_core::Result<FontFamily> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FontFamily)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetFontFamily<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<FontFamily>,
+    {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFontFamily)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn FontWeight(&self) -> windows_core::Result<FontWeight> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FontWeight)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetFontWeight(&self, value: FontWeight) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFontWeight)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn FontStyle(&self) -> windows_core::Result<FontStyle> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FontStyle)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetFontStyle(&self, value: FontStyle) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFontStyle)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn FontStretch(&self) -> windows_core::Result<FontStretch> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FontStretch)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetFontStretch(&self, value: FontStretch) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFontStretch)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn CharacterSpacing(&self) -> windows_core::Result<i32> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CharacterSpacing)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetCharacterSpacing(&self, value: i32) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetCharacterSpacing)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn Foreground(&self) -> windows_core::Result<Brush> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Foreground)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetForeground<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Brush>,
+    {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetForeground)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn IsTextScaleFactorEnabled(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsTextScaleFactorEnabled)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsTextScaleFactorEnabled(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsTextScaleFactorEnabled)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn IsEnabled(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsEnabled)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetIsEnabled(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsEnabled)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn TabNavigation(&self) -> windows_core::Result<KeyboardNavigationMode> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).TabNavigation)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetTabNavigation(&self, value: KeyboardNavigationMode) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTabNavigation)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn Template(&self) -> windows_core::Result<ControlTemplate> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Template)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetTemplate<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ControlTemplate>,
+    {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTemplate)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Padding(&self) -> windows_core::Result<Thickness> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Padding)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetPadding(&self, value: Thickness) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).SetPadding)(windows_core::Interface::as_raw(this), value).ok() }
+    }
+    pub fn HorizontalContentAlignment(&self) -> windows_core::Result<HorizontalAlignment> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).HorizontalContentAlignment)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetHorizontalContentAlignment(&self, value: HorizontalAlignment) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetHorizontalContentAlignment)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn VerticalContentAlignment(&self) -> windows_core::Result<VerticalAlignment> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).VerticalContentAlignment)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetVerticalContentAlignment(&self, value: VerticalAlignment) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetVerticalContentAlignment)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn Background(&self) -> windows_core::Result<Brush> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Background)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetBackground<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Brush>,
+    {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetBackground)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn BackgroundSizing(&self) -> windows_core::Result<BackgroundSizing> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).BackgroundSizing)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetBackgroundSizing(&self, value: BackgroundSizing) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetBackgroundSizing)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn BorderThickness(&self) -> windows_core::Result<Thickness> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).BorderThickness)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetBorderThickness(&self, value: Thickness) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetBorderThickness)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn BorderBrush(&self) -> windows_core::Result<Brush> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).BorderBrush)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetBorderBrush<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Brush>,
+    {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetBorderBrush)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn DefaultStyleResourceUri(&self) -> windows_core::Result<Uri> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).DefaultStyleResourceUri)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetDefaultStyleResourceUri<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Uri>,
+    {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetDefaultStyleResourceUri)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn ElementSoundMode(&self) -> windows_core::Result<ElementSoundMode> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ElementSoundMode)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetElementSoundMode(&self, value: ElementSoundMode) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetElementSoundMode)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn CornerRadius(&self) -> windows_core::Result<CornerRadius> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CornerRadius)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetCornerRadius(&self, value: CornerRadius) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetCornerRadius)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn FocusEngaged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<Control>, windows_core::Ref<FocusEngagedEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        let handler = <TypedEventHandler<Control, FocusEngagedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).FocusEngaged)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveFocusEngaged,
+            ))
+        }
+    }
+    pub fn FocusDisengaged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<Control>, windows_core::Ref<FocusDisengagedEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        let handler = <TypedEventHandler<Control, FocusDisengagedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).FocusDisengaged)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveFocusDisengaged,
+            ))
+        }
+    }
+    pub fn IsEnabledChanged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<DependencyPropertyChangedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        let handler = <DependencyPropertyChangedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).IsEnabledChanged)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveIsEnabledChanged,
+            ))
+        }
+    }
+    pub fn RemoveFocusEngagement(&self) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).RemoveFocusEngagement)(windows_core::Interface::as_raw(this)).ok()
+        }
+    }
+    pub fn ApplyTemplate(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IControl>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ApplyTemplate)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn OnPointerEntered<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<PointerRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPointerEntered)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnPointerPressed<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<PointerRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPointerPressed)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnPointerMoved<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<PointerRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPointerMoved)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnPointerReleased<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<PointerRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPointerReleased)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnPointerExited<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<PointerRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPointerExited)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnPointerCaptureLost<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<PointerRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPointerCaptureLost)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnPointerCanceled<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<PointerRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPointerCanceled)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnPointerWheelChanged<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<PointerRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPointerWheelChanged)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnTapped<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<TappedRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnTapped)(windows_core::Interface::as_raw(this), e.param().abi())
+                .ok()
+        }
+    }
+    pub fn OnDoubleTapped<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DoubleTappedRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnDoubleTapped)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnHolding<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<HoldingRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnHolding)(windows_core::Interface::as_raw(this), e.param().abi())
+                .ok()
+        }
+    }
+    pub fn OnRightTapped<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<RightTappedRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnRightTapped)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnManipulationStarting<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ManipulationStartingRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnManipulationStarting)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnManipulationInertiaStarting<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ManipulationInertiaStartingRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnManipulationInertiaStarting)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnManipulationStarted<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ManipulationStartedRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnManipulationStarted)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnManipulationDelta<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ManipulationDeltaRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnManipulationDelta)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnManipulationCompleted<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ManipulationCompletedRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnManipulationCompleted)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnKeyUp<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<KeyRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnKeyUp)(windows_core::Interface::as_raw(this), e.param().abi()).ok()
+        }
+    }
+    pub fn OnKeyDown<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<KeyRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnKeyDown)(windows_core::Interface::as_raw(this), e.param().abi())
+                .ok()
+        }
+    }
+    pub fn OnPreviewKeyDown<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<KeyRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPreviewKeyDown)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnPreviewKeyUp<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<KeyRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnPreviewKeyUp)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnGotFocus<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<RoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnGotFocus)(windows_core::Interface::as_raw(this), e.param().abi())
+                .ok()
+        }
+    }
+    pub fn OnLostFocus<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<RoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnLostFocus)(windows_core::Interface::as_raw(this), e.param().abi())
+                .ok()
+        }
+    }
+    pub fn OnCharacterReceived<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<CharacterReceivedRoutedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnCharacterReceived)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnDragEnter<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DragEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnDragEnter)(windows_core::Interface::as_raw(this), e.param().abi())
+                .ok()
+        }
+    }
+    pub fn OnDragLeave<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DragEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnDragLeave)(windows_core::Interface::as_raw(this), e.param().abi())
+                .ok()
+        }
+    }
+    pub fn OnDragOver<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DragEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnDragOver)(windows_core::Interface::as_raw(this), e.param().abi())
+                .ok()
+        }
+    }
+    pub fn OnDrop<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DragEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IControlOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnDrop)(windows_core::Interface::as_raw(this), e.param().abi()).ok()
+        }
+    }
+    pub fn DefaultStyleKey(&self) -> windows_core::Result<windows_core::IInspectable> {
+        let this = &windows_core::Interface::cast::<IControlProtected>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).DefaultStyleKey)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetDefaultStyleKey<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<windows_core::IInspectable>,
+    {
+        let this = &windows_core::Interface::cast::<IControlProtected>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetDefaultStyleKey)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn GetTemplateChild(&self, childname: &windows_core::HSTRING) -> windows_core::Result<DependencyObject> {
+        let this = &windows_core::Interface::cast::<IControlProtected>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetTemplateChild)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(childname),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn GetValue<P0>(&self, dp: P0) -> windows_core::Result<windows_core::IInspectable>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetValue)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetValue<P0, P1>(&self, dp: P0, value: P1) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+        P1: windows_core::Param<windows_core::IInspectable>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetValue)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn ClearValue<P0>(&self, dp: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).ClearValue)(windows_core::Interface::as_raw(this), dp.param().abi())
+                .ok()
+        }
+    }
+    pub fn ReadLocalValue<P0>(&self, dp: P0) -> windows_core::Result<windows_core::IInspectable>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ReadLocalValue)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn GetAnimationBaseValue<P0>(&self, dp: P0) -> windows_core::Result<windows_core::IInspectable>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetAnimationBaseValue)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn RegisterPropertyChangedCallback<P0, P1>(&self, dp: P0, callback: P1) -> windows_core::Result<i64>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+        P1: windows_core::Param<DependencyPropertyChangedCallback>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RegisterPropertyChangedCallback)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                callback.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn UnregisterPropertyChangedCallback<P0>(&self, dp: P0, token: i64) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+    {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).UnregisterPropertyChangedCallback)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                token,
+            )
+            .ok()
+        }
+    }
+    pub fn Dispatcher(&self) -> windows_core::Result<CoreDispatcher> {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Dispatcher)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn DispatcherQueue(&self) -> windows_core::Result<DispatcherQueue> {
+        let this = &windows_core::Interface::cast::<IDependencyObject>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).DispatcherQueue)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn Triggers(&self) -> windows_core::Result<TriggerCollection> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Triggers)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn Resources(&self) -> windows_core::Result<ResourceDictionary> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Resources)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetResources<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ResourceDictionary>,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetResources)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Tag(&self) -> windows_core::Result<windows_core::IInspectable> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Tag)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetTag<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<windows_core::IInspectable>,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTag)(windows_core::Interface::as_raw(this), value.param().abi())
+                .ok()
+        }
+    }
+    pub fn Language(&self) -> windows_core::Result<windows_core::HSTRING> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Language)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| core::mem::transmute(result__))
+        }
+    }
+    pub fn SetLanguage(&self, value: &windows_core::HSTRING) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetLanguage)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(value),
+            )
+            .ok()
+        }
+    }
+    pub fn ActualWidth(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ActualWidth)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn ActualHeight(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ActualHeight)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn Width(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Width)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetWidth(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).SetWidth)(windows_core::Interface::as_raw(this), value).ok() }
+    }
+    pub fn Height(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Height)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetHeight(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).SetHeight)(windows_core::Interface::as_raw(this), value).ok() }
+    }
+    pub fn MinWidth(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).MinWidth)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetMinWidth(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetMinWidth)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn MaxWidth(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).MaxWidth)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetMaxWidth(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetMaxWidth)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn MinHeight(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).MinHeight)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetMinHeight(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetMinHeight)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn MaxHeight(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).MaxHeight)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetMaxHeight(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetMaxHeight)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn HorizontalAlignment(&self) -> windows_core::Result<HorizontalAlignment> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).HorizontalAlignment)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetHorizontalAlignment(&self, value: HorizontalAlignment) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetHorizontalAlignment)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn VerticalAlignment(&self) -> windows_core::Result<VerticalAlignment> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).VerticalAlignment)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetVerticalAlignment(&self, value: VerticalAlignment) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetVerticalAlignment)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn Margin(&self) -> windows_core::Result<Thickness> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Margin)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetMargin(&self, value: Thickness) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).SetMargin)(windows_core::Interface::as_raw(this), value).ok() }
+    }
+    pub fn Name(&self) -> windows_core::Result<windows_core::HSTRING> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Name)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| core::mem::transmute(result__))
+        }
+    }
+    pub fn SetName(&self, value: &windows_core::HSTRING) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetName)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(value),
+            )
+            .ok()
+        }
+    }
+    pub fn BaseUri(&self) -> windows_core::Result<Uri> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).BaseUri)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn DataContext(&self) -> windows_core::Result<windows_core::IInspectable> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).DataContext)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetDataContext<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<windows_core::IInspectable>,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetDataContext)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn AllowFocusOnInteraction(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).AllowFocusOnInteraction)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetAllowFocusOnInteraction(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetAllowFocusOnInteraction)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn FocusVisualMargin(&self) -> windows_core::Result<Thickness> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FocusVisualMargin)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetFocusVisualMargin(&self, value: Thickness) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFocusVisualMargin)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn FocusVisualSecondaryThickness(&self) -> windows_core::Result<Thickness> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FocusVisualSecondaryThickness)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetFocusVisualSecondaryThickness(&self, value: Thickness) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFocusVisualSecondaryThickness)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn FocusVisualPrimaryThickness(&self) -> windows_core::Result<Thickness> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FocusVisualPrimaryThickness)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetFocusVisualPrimaryThickness(&self, value: Thickness) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFocusVisualPrimaryThickness)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn FocusVisualSecondaryBrush(&self) -> windows_core::Result<Brush> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FocusVisualSecondaryBrush)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetFocusVisualSecondaryBrush<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Brush>,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFocusVisualSecondaryBrush)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn FocusVisualPrimaryBrush(&self) -> windows_core::Result<Brush> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FocusVisualPrimaryBrush)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetFocusVisualPrimaryBrush<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Brush>,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFocusVisualPrimaryBrush)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn AllowFocusWhenDisabled(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).AllowFocusWhenDisabled)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetAllowFocusWhenDisabled(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetAllowFocusWhenDisabled)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn Style(&self) -> windows_core::Result<Style> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Style)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetStyle<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Style>,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetStyle)(windows_core::Interface::as_raw(this), value.param().abi())
+                .ok()
+        }
+    }
+    pub fn Parent(&self) -> windows_core::Result<DependencyObject> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Parent)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn FlowDirection(&self) -> windows_core::Result<FlowDirection> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FlowDirection)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetFlowDirection(&self, value: FlowDirection) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetFlowDirection)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn RequestedTheme(&self) -> windows_core::Result<ElementTheme> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RequestedTheme)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetRequestedTheme(&self, value: ElementTheme) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetRequestedTheme)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn IsLoaded(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsLoaded)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn ActualTheme(&self) -> windows_core::Result<ElementTheme> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ActualTheme)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn Loaded<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<RoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        let handler = <RoutedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).Loaded)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveLoaded,
+            ))
+        }
+    }
+    pub fn Unloaded<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<RoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        let handler = <RoutedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).Unloaded)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveUnloaded,
+            ))
+        }
+    }
+    pub fn DataContextChanged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<FrameworkElement>, windows_core::Ref<DataContextChangedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        let handler = <TypedEventHandler<FrameworkElement, DataContextChangedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).DataContextChanged)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveDataContextChanged,
+            ))
+        }
+    }
+    pub fn SizeChanged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<SizeChangedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        let handler = <SizeChangedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).SizeChanged)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveSizeChanged,
+            ))
+        }
+    }
+    pub fn LayoutUpdated<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<windows_core::IInspectable>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        let handler = <EventHandler<windows_core::IInspectable>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).LayoutUpdated)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveLayoutUpdated,
+            ))
+        }
+    }
+    pub fn Loading<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<FrameworkElement>, windows_core::Ref<windows_core::IInspectable>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        let handler = <TypedEventHandler<FrameworkElement, windows_core::IInspectable>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).Loading)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveLoading,
+            ))
+        }
+    }
+    pub fn ActualThemeChanged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<FrameworkElement>, windows_core::Ref<windows_core::IInspectable>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        let handler = <TypedEventHandler<FrameworkElement, windows_core::IInspectable>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).ActualThemeChanged)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveActualThemeChanged,
+            ))
+        }
+    }
+    pub fn EffectiveViewportChanged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<FrameworkElement>, windows_core::Ref<EffectiveViewportChangedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        let handler = <TypedEventHandler<FrameworkElement, EffectiveViewportChangedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).EffectiveViewportChanged)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveEffectiveViewportChanged,
+            ))
+        }
+    }
+    pub fn FindName(&self, name: &windows_core::HSTRING) -> windows_core::Result<windows_core::IInspectable> {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FindName)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(name),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetBinding<P0, P1>(&self, dp: P0, binding: P1) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+        P1: windows_core::Param<BindingBase>,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetBinding)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                binding.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn GetBindingExpression<P0>(&self, dp: P0) -> windows_core::Result<BindingExpression>
+    where
+        P0: windows_core::Param<DependencyProperty>,
+    {
+        let this = &windows_core::Interface::cast::<IFrameworkElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetBindingExpression)(
+                windows_core::Interface::as_raw(this),
+                dp.param().abi(),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn MeasureOverride(&self, availablesize: Size) -> windows_core::Result<Size> {
+        let this = &windows_core::Interface::cast::<IFrameworkElementOverrides>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).MeasureOverride)(
+                windows_core::Interface::as_raw(this),
+                availablesize,
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn ArrangeOverride(&self, finalsize: Size) -> windows_core::Result<Size> {
+        let this = &windows_core::Interface::cast::<IFrameworkElementOverrides>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ArrangeOverride)(
+                windows_core::Interface::as_raw(this),
+                finalsize,
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn OnApplyTemplate(&self) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElementOverrides>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).OnApplyTemplate)(windows_core::Interface::as_raw(this)).ok() }
+    }
+    pub fn GoToElementStateCore(
+        &self,
+        statename: &windows_core::HSTRING,
+        usetransitions: bool,
+    ) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IFrameworkElementOverrides>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GoToElementStateCore)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(statename),
+                usetransitions,
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn InvalidateViewport(&self) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IFrameworkElementProtected>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).InvalidateViewport)(windows_core::Interface::as_raw(this)).ok()
+        }
+    }
+    pub fn CurrentAnchor(&self) -> windows_core::Result<UIElement> {
+        let this = &windows_core::Interface::cast::<IScrollAnchorProvider>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CurrentAnchor)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn RegisterAnchorCandidate<P0>(&self, element: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<UIElement>,
+    {
+        let this = &windows_core::Interface::cast::<IScrollAnchorProvider>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).RegisterAnchorCandidate)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn UnregisterAnchorCandidate<P0>(&self, element: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<UIElement>,
+    {
+        let this = &windows_core::Interface::cast::<IScrollAnchorProvider>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).UnregisterAnchorCandidate)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn HorizontalScrollBarVisibility(&self) -> windows_core::Result<ScrollBarVisibility> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).HorizontalScrollBarVisibility)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetHorizontalScrollBarVisibility(&self, value: ScrollBarVisibility) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetHorizontalScrollBarVisibility)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn VerticalScrollBarVisibility(&self) -> windows_core::Result<ScrollBarVisibility> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).VerticalScrollBarVisibility)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetVerticalScrollBarVisibility(&self, value: ScrollBarVisibility) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetVerticalScrollBarVisibility)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn IsHorizontalRailEnabled(&self) -> windows_core::Result<bool> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsHorizontalRailEnabled)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsHorizontalRailEnabled(&self, value: bool) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetIsHorizontalRailEnabled)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn IsVerticalRailEnabled(&self) -> windows_core::Result<bool> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsVerticalRailEnabled)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsVerticalRailEnabled(&self, value: bool) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetIsVerticalRailEnabled)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn IsHorizontalScrollChainingEnabled(&self) -> windows_core::Result<bool> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsHorizontalScrollChainingEnabled)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsHorizontalScrollChainingEnabled(&self, value: bool) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetIsHorizontalScrollChainingEnabled)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn IsVerticalScrollChainingEnabled(&self) -> windows_core::Result<bool> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsVerticalScrollChainingEnabled)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsVerticalScrollChainingEnabled(&self, value: bool) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetIsVerticalScrollChainingEnabled)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn IsZoomChainingEnabled(&self) -> windows_core::Result<bool> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsZoomChainingEnabled)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsZoomChainingEnabled(&self, value: bool) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetIsZoomChainingEnabled)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn IsScrollInertiaEnabled(&self) -> windows_core::Result<bool> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsScrollInertiaEnabled)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsScrollInertiaEnabled(&self, value: bool) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetIsScrollInertiaEnabled)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn IsZoomInertiaEnabled(&self) -> windows_core::Result<bool> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsZoomInertiaEnabled)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsZoomInertiaEnabled(&self, value: bool) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetIsZoomInertiaEnabled)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn HorizontalScrollMode(&self) -> windows_core::Result<ScrollMode> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).HorizontalScrollMode)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetHorizontalScrollMode(&self, value: ScrollMode) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetHorizontalScrollMode)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn VerticalScrollMode(&self) -> windows_core::Result<ScrollMode> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).VerticalScrollMode)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetVerticalScrollMode(&self, value: ScrollMode) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetVerticalScrollMode)(windows_core::Interface::as_raw(self), value)
+                .ok()
+        }
+    }
+    pub fn ZoomMode(&self) -> windows_core::Result<ZoomMode> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ZoomMode)(windows_core::Interface::as_raw(self), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetZoomMode(&self, value: ZoomMode) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetZoomMode)(windows_core::Interface::as_raw(self), value).ok()
+        }
+    }
+    pub fn HorizontalSnapPointsAlignment(&self) -> windows_core::Result<SnapPointsAlignment> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).HorizontalSnapPointsAlignment)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetHorizontalSnapPointsAlignment(&self, value: SnapPointsAlignment) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetHorizontalSnapPointsAlignment)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn VerticalSnapPointsAlignment(&self) -> windows_core::Result<SnapPointsAlignment> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).VerticalSnapPointsAlignment)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetVerticalSnapPointsAlignment(&self, value: SnapPointsAlignment) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetVerticalSnapPointsAlignment)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn HorizontalSnapPointsType(&self) -> windows_core::Result<SnapPointsType> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).HorizontalSnapPointsType)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetHorizontalSnapPointsType(&self, value: SnapPointsType) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetHorizontalSnapPointsType)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn VerticalSnapPointsType(&self) -> windows_core::Result<SnapPointsType> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).VerticalSnapPointsType)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetVerticalSnapPointsType(&self, value: SnapPointsType) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetVerticalSnapPointsType)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn ZoomSnapPointsType(&self) -> windows_core::Result<SnapPointsType> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ZoomSnapPointsType)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetZoomSnapPointsType(&self, value: SnapPointsType) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetZoomSnapPointsType)(windows_core::Interface::as_raw(self), value)
+                .ok()
+        }
+    }
+    pub fn HorizontalOffset(&self) -> windows_core::Result<f64> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).HorizontalOffset)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn ViewportWidth(&self) -> windows_core::Result<f64> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ViewportWidth)(windows_core::Interface::as_raw(self), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn ScrollableWidth(&self) -> windows_core::Result<f64> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ScrollableWidth)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn ComputedHorizontalScrollBarVisibility(&self) -> windows_core::Result<Visibility> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ComputedHorizontalScrollBarVisibility)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn ExtentWidth(&self) -> windows_core::Result<f64> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ExtentWidth)(windows_core::Interface::as_raw(self), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn VerticalOffset(&self) -> windows_core::Result<f64> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).VerticalOffset)(windows_core::Interface::as_raw(self), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn ViewportHeight(&self) -> windows_core::Result<f64> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ViewportHeight)(windows_core::Interface::as_raw(self), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn ScrollableHeight(&self) -> windows_core::Result<f64> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ScrollableHeight)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn ComputedVerticalScrollBarVisibility(&self) -> windows_core::Result<Visibility> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ComputedVerticalScrollBarVisibility)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn ExtentHeight(&self) -> windows_core::Result<f64> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ExtentHeight)(windows_core::Interface::as_raw(self), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn MinZoomFactor(&self) -> windows_core::Result<f32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).MinZoomFactor)(windows_core::Interface::as_raw(self), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetMinZoomFactor(&self, value: f32) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetMinZoomFactor)(windows_core::Interface::as_raw(self), value).ok()
+        }
+    }
+    pub fn MaxZoomFactor(&self) -> windows_core::Result<f32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).MaxZoomFactor)(windows_core::Interface::as_raw(self), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetMaxZoomFactor(&self, value: f32) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetMaxZoomFactor)(windows_core::Interface::as_raw(self), value).ok()
+        }
+    }
+    pub fn ZoomFactor(&self) -> windows_core::Result<f32> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ZoomFactor)(windows_core::Interface::as_raw(self), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn ZoomSnapPoints(&self) -> windows_core::Result<windows_collections::IVector<f32>> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ZoomSnapPoints)(windows_core::Interface::as_raw(self), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn TopLeftHeader(&self) -> windows_core::Result<UIElement> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).TopLeftHeader)(windows_core::Interface::as_raw(self), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetTopLeftHeader<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<UIElement>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetTopLeftHeader)(
+                windows_core::Interface::as_raw(self),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn LeftHeader(&self) -> windows_core::Result<UIElement> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).LeftHeader)(windows_core::Interface::as_raw(self), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetLeftHeader<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<UIElement>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetLeftHeader)(
+                windows_core::Interface::as_raw(self),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn TopHeader(&self) -> windows_core::Result<UIElement> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).TopHeader)(windows_core::Interface::as_raw(self), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetTopHeader<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<UIElement>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetTopHeader)(
+                windows_core::Interface::as_raw(self),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn ReduceViewportForCoreInputViewOcclusions(&self) -> windows_core::Result<bool> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ReduceViewportForCoreInputViewOcclusions)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetReduceViewportForCoreInputViewOcclusions(&self, value: bool) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetReduceViewportForCoreInputViewOcclusions)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn HorizontalAnchorRatio(&self) -> windows_core::Result<f64> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).HorizontalAnchorRatio)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetHorizontalAnchorRatio(&self, value: f64) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetHorizontalAnchorRatio)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn VerticalAnchorRatio(&self) -> windows_core::Result<f64> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).VerticalAnchorRatio)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetVerticalAnchorRatio(&self, value: f64) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetVerticalAnchorRatio)(windows_core::Interface::as_raw(self), value)
+                .ok()
+        }
+    }
+    pub fn CanContentRenderOutsideBounds(&self) -> windows_core::Result<bool> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).CanContentRenderOutsideBounds)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetCanContentRenderOutsideBounds(&self, value: bool) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetCanContentRenderOutsideBounds)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn AnchorRequested<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<Self>, windows_core::Ref<AnchorRequestedEventArgs>) + Send + Sync + 'static,
+    {
+        let handler = <TypedEventHandler<Self, AnchorRequestedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(self).AnchorRequested)(
+                windows_core::Interface::as_raw(self),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                self.clone(),
+                token__,
+                windows_core::Interface::vtable(self).RemoveAnchorRequested,
+            ))
+        }
+    }
+    pub fn ViewChanging<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<ScrollViewerViewChangingEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let handler = <EventHandler<ScrollViewerViewChangingEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(self).ViewChanging)(
+                windows_core::Interface::as_raw(self),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                self.clone(),
+                token__,
+                windows_core::Interface::vtable(self).RemoveViewChanging,
+            ))
+        }
+    }
+    pub fn ViewChanged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<ScrollViewerViewChangedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let handler = <EventHandler<ScrollViewerViewChangedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(self).ViewChanged)(
+                windows_core::Interface::as_raw(self),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                self.clone(),
+                token__,
+                windows_core::Interface::vtable(self).RemoveViewChanged,
+            ))
+        }
+    }
+    pub fn DirectManipulationStarted<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<windows_core::IInspectable>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let handler = <EventHandler<windows_core::IInspectable>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(self).DirectManipulationStarted)(
+                windows_core::Interface::as_raw(self),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                self.clone(),
+                token__,
+                windows_core::Interface::vtable(self).RemoveDirectManipulationStarted,
+            ))
+        }
+    }
+    pub fn DirectManipulationCompleted<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<windows_core::IInspectable>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let handler = <EventHandler<windows_core::IInspectable>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(self).DirectManipulationCompleted)(
+                windows_core::Interface::as_raw(self),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                self.clone(),
+                token__,
+                windows_core::Interface::vtable(self).RemoveDirectManipulationCompleted,
+            ))
+        }
+    }
+    pub fn ScrollToHorizontalOffset(&self, offset: f64) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).ScrollToHorizontalOffset)(
+                windows_core::Interface::as_raw(self),
+                offset,
+            )
+            .ok()
+        }
+    }
+    pub fn ScrollToVerticalOffset(&self, offset: f64) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).ScrollToVerticalOffset)(
+                windows_core::Interface::as_raw(self),
+                offset,
+            )
+            .ok()
+        }
+    }
+    pub fn ZoomToFactor(&self, factor: f32) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).ZoomToFactor)(windows_core::Interface::as_raw(self), factor).ok()
+        }
+    }
+    pub fn ChangeView(
+        &self,
+        horizontaloffset: Option<f64>,
+        verticaloffset: Option<f64>,
+        zoomfactor: Option<f32>,
+    ) -> windows_core::Result<bool> {
+        let horizontaloffset__ = horizontaloffset.map(<windows_reference::IReference<f64> as From<_>>::from);
+        let verticaloffset__ = verticaloffset.map(<windows_reference::IReference<f64> as From<_>>::from);
+        let zoomfactor__ = zoomfactor.map(<windows_reference::IReference<f32> as From<_>>::from);
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ChangeView)(
+                windows_core::Interface::as_raw(self),
+                windows_core::Param::param(horizontaloffset__.as_ref()).abi(),
+                windows_core::Param::param(verticaloffset__.as_ref()).abi(),
+                windows_core::Param::param(zoomfactor__.as_ref()).abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn ChangeViewWithOptionalAnimation(
+        &self,
+        horizontaloffset: Option<f64>,
+        verticaloffset: Option<f64>,
+        zoomfactor: Option<f32>,
+        disableanimation: bool,
+    ) -> windows_core::Result<bool> {
+        let horizontaloffset__ = horizontaloffset.map(<windows_reference::IReference<f64> as From<_>>::from);
+        let verticaloffset__ = verticaloffset.map(<windows_reference::IReference<f64> as From<_>>::from);
+        let zoomfactor__ = zoomfactor.map(<windows_reference::IReference<f32> as From<_>>::from);
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).ChangeViewWithOptionalAnimation)(
+                windows_core::Interface::as_raw(self),
+                windows_core::Param::param(horizontaloffset__.as_ref()).abi(),
+                windows_core::Param::param(verticaloffset__.as_ref()).abi(),
+                windows_core::Param::param(zoomfactor__.as_ref()).abi(),
+                disableanimation,
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn InvalidateScrollInfo(&self) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).InvalidateScrollInfo)(windows_core::Interface::as_raw(self)).ok()
+        }
+    }
+    pub fn IsDeferredScrollingEnabled(&self) -> windows_core::Result<bool> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).IsDeferredScrollingEnabled)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsDeferredScrollingEnabled(&self, value: bool) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetIsDeferredScrollingEnabled)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn BringIntoViewOnFocusChange(&self) -> windows_core::Result<bool> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).BringIntoViewOnFocusChange)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetBringIntoViewOnFocusChange(&self, value: bool) -> windows_core::Result<()> {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetBringIntoViewOnFocusChange)(
+                windows_core::Interface::as_raw(self),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn HorizontalSnapPointsAlignmentProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).HorizontalSnapPointsAlignmentProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn VerticalSnapPointsAlignmentProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).VerticalSnapPointsAlignmentProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn HorizontalSnapPointsTypeProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).HorizontalSnapPointsTypeProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn VerticalSnapPointsTypeProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).VerticalSnapPointsTypeProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn ZoomSnapPointsTypeProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ZoomSnapPointsTypeProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn HorizontalOffsetProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).HorizontalOffsetProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn ViewportWidthProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ViewportWidthProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn ScrollableWidthProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ScrollableWidthProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn ComputedHorizontalScrollBarVisibilityProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ComputedHorizontalScrollBarVisibilityProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn ExtentWidthProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ExtentWidthProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn VerticalOffsetProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).VerticalOffsetProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn ViewportHeightProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ViewportHeightProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn ScrollableHeightProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ScrollableHeightProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn ComputedVerticalScrollBarVisibilityProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ComputedVerticalScrollBarVisibilityProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn ExtentHeightProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ExtentHeightProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn MinZoomFactorProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).MinZoomFactorProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn MaxZoomFactorProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).MaxZoomFactorProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn ZoomFactorProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ZoomFactorProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn ZoomSnapPointsProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ZoomSnapPointsProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn TopLeftHeaderProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).TopLeftHeaderProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn LeftHeaderProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).LeftHeaderProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn TopHeaderProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).TopHeaderProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn ReduceViewportForCoreInputViewOcclusionsProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ReduceViewportForCoreInputViewOcclusionsProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn HorizontalAnchorRatioProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).HorizontalAnchorRatioProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn VerticalAnchorRatioProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).VerticalAnchorRatioProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn HorizontalScrollBarVisibilityProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).HorizontalScrollBarVisibilityProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn GetHorizontalScrollBarVisibility<P0>(element: P0) -> windows_core::Result<ScrollBarVisibility>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetHorizontalScrollBarVisibility)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        })
+    }
+    pub fn SetHorizontalScrollBarVisibility2<P0>(
+        element: P0,
+        horizontalscrollbarvisibility: ScrollBarVisibility,
+    ) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            (windows_core::Interface::vtable(this).SetHorizontalScrollBarVisibility)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                horizontalscrollbarvisibility,
+            )
+            .ok()
+        })
+    }
+    pub fn VerticalScrollBarVisibilityProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).VerticalScrollBarVisibilityProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn GetVerticalScrollBarVisibility<P0>(element: P0) -> windows_core::Result<ScrollBarVisibility>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetVerticalScrollBarVisibility)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        })
+    }
+    pub fn SetVerticalScrollBarVisibility2<P0>(
+        element: P0,
+        verticalscrollbarvisibility: ScrollBarVisibility,
+    ) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            (windows_core::Interface::vtable(this).SetVerticalScrollBarVisibility)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                verticalscrollbarvisibility,
+            )
+            .ok()
+        })
+    }
+    pub fn IsHorizontalRailEnabledProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsHorizontalRailEnabledProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn GetIsHorizontalRailEnabled<P0>(element: P0) -> windows_core::Result<bool>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetIsHorizontalRailEnabled)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        })
+    }
+    pub fn SetIsHorizontalRailEnabled2<P0>(element: P0, ishorizontalrailenabled: bool) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            (windows_core::Interface::vtable(this).SetIsHorizontalRailEnabled)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                ishorizontalrailenabled,
+            )
+            .ok()
+        })
+    }
+    pub fn IsVerticalRailEnabledProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsVerticalRailEnabledProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn GetIsVerticalRailEnabled<P0>(element: P0) -> windows_core::Result<bool>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetIsVerticalRailEnabled)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        })
+    }
+    pub fn SetIsVerticalRailEnabled2<P0>(element: P0, isverticalrailenabled: bool) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            (windows_core::Interface::vtable(this).SetIsVerticalRailEnabled)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                isverticalrailenabled,
+            )
+            .ok()
+        })
+    }
+    pub fn IsHorizontalScrollChainingEnabledProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsHorizontalScrollChainingEnabledProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn GetIsHorizontalScrollChainingEnabled<P0>(element: P0) -> windows_core::Result<bool>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetIsHorizontalScrollChainingEnabled)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        })
+    }
+    pub fn SetIsHorizontalScrollChainingEnabled2<P0>(
+        element: P0,
+        ishorizontalscrollchainingenabled: bool,
+    ) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            (windows_core::Interface::vtable(this).SetIsHorizontalScrollChainingEnabled)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                ishorizontalscrollchainingenabled,
+            )
+            .ok()
+        })
+    }
+    pub fn IsVerticalScrollChainingEnabledProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsVerticalScrollChainingEnabledProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn GetIsVerticalScrollChainingEnabled<P0>(element: P0) -> windows_core::Result<bool>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetIsVerticalScrollChainingEnabled)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        })
+    }
+    pub fn SetIsVerticalScrollChainingEnabled2<P0>(
+        element: P0,
+        isverticalscrollchainingenabled: bool,
+    ) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            (windows_core::Interface::vtable(this).SetIsVerticalScrollChainingEnabled)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                isverticalscrollchainingenabled,
+            )
+            .ok()
+        })
+    }
+    pub fn IsZoomChainingEnabledProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsZoomChainingEnabledProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn GetIsZoomChainingEnabled<P0>(element: P0) -> windows_core::Result<bool>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetIsZoomChainingEnabled)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        })
+    }
+    pub fn SetIsZoomChainingEnabled2<P0>(element: P0, iszoomchainingenabled: bool) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            (windows_core::Interface::vtable(this).SetIsZoomChainingEnabled)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                iszoomchainingenabled,
+            )
+            .ok()
+        })
+    }
+    pub fn IsScrollInertiaEnabledProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsScrollInertiaEnabledProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn GetIsScrollInertiaEnabled<P0>(element: P0) -> windows_core::Result<bool>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetIsScrollInertiaEnabled)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        })
+    }
+    pub fn SetIsScrollInertiaEnabled2<P0>(element: P0, isscrollinertiaenabled: bool) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            (windows_core::Interface::vtable(this).SetIsScrollInertiaEnabled)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                isscrollinertiaenabled,
+            )
+            .ok()
+        })
+    }
+    pub fn IsZoomInertiaEnabledProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsZoomInertiaEnabledProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn GetIsZoomInertiaEnabled<P0>(element: P0) -> windows_core::Result<bool>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetIsZoomInertiaEnabled)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        })
+    }
+    pub fn SetIsZoomInertiaEnabled2<P0>(element: P0, iszoominertiaenabled: bool) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            (windows_core::Interface::vtable(this).SetIsZoomInertiaEnabled)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                iszoominertiaenabled,
+            )
+            .ok()
+        })
+    }
+    pub fn HorizontalScrollModeProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).HorizontalScrollModeProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn GetHorizontalScrollMode<P0>(element: P0) -> windows_core::Result<ScrollMode>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetHorizontalScrollMode)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        })
+    }
+    pub fn SetHorizontalScrollMode2<P0>(element: P0, horizontalscrollmode: ScrollMode) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            (windows_core::Interface::vtable(this).SetHorizontalScrollMode)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                horizontalscrollmode,
+            )
+            .ok()
+        })
+    }
+    pub fn VerticalScrollModeProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).VerticalScrollModeProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn GetVerticalScrollMode<P0>(element: P0) -> windows_core::Result<ScrollMode>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetVerticalScrollMode)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        })
+    }
+    pub fn SetVerticalScrollMode2<P0>(element: P0, verticalscrollmode: ScrollMode) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            (windows_core::Interface::vtable(this).SetVerticalScrollMode)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                verticalscrollmode,
+            )
+            .ok()
+        })
+    }
+    pub fn ZoomModeProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ZoomModeProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn GetZoomMode<P0>(element: P0) -> windows_core::Result<ZoomMode>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetZoomMode)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        })
+    }
+    pub fn SetZoomMode2<P0>(element: P0, zoommode: ZoomMode) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            (windows_core::Interface::vtable(this).SetZoomMode)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                zoommode,
+            )
+            .ok()
+        })
+    }
+    pub fn CanContentRenderOutsideBoundsProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CanContentRenderOutsideBoundsProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn GetCanContentRenderOutsideBounds<P0>(element: P0) -> windows_core::Result<bool>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetCanContentRenderOutsideBounds)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        })
+    }
+    pub fn SetCanContentRenderOutsideBounds2<P0>(
+        element: P0,
+        cancontentrenderoutsidebounds: bool,
+    ) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            (windows_core::Interface::vtable(this).SetCanContentRenderOutsideBounds)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                cancontentrenderoutsidebounds,
+            )
+            .ok()
+        })
+    }
+    pub fn IsDeferredScrollingEnabledProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsDeferredScrollingEnabledProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn GetIsDeferredScrollingEnabled<P0>(element: P0) -> windows_core::Result<bool>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetIsDeferredScrollingEnabled)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        })
+    }
+    pub fn SetIsDeferredScrollingEnabled2<P0>(element: P0, isdeferredscrollingenabled: bool) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            (windows_core::Interface::vtable(this).SetIsDeferredScrollingEnabled)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                isdeferredscrollingenabled,
+            )
+            .ok()
+        })
+    }
+    pub fn BringIntoViewOnFocusChangeProperty() -> windows_core::Result<DependencyProperty> {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).BringIntoViewOnFocusChangeProperty)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    pub fn GetBringIntoViewOnFocusChange<P0>(element: P0) -> windows_core::Result<bool>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetBringIntoViewOnFocusChange)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        })
+    }
+    pub fn SetBringIntoViewOnFocusChange2<P0>(element: P0, bringintoviewonfocuschange: bool) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        Self::IScrollViewerStatics(|this| unsafe {
+            (windows_core::Interface::vtable(this).SetBringIntoViewOnFocusChange)(
+                windows_core::Interface::as_raw(this),
+                element.param().abi(),
+                bringintoviewonfocuschange,
+            )
+            .ok()
+        })
+    }
+    pub fn DesiredSize(&self) -> windows_core::Result<Size> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).DesiredSize)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn AllowDrop(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).AllowDrop)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetAllowDrop(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetAllowDrop)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn Opacity(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Opacity)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetOpacity(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).SetOpacity)(windows_core::Interface::as_raw(this), value).ok() }
+    }
+    pub fn Clip(&self) -> windows_core::Result<RectangleGeometry> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Clip)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetClip<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<RectangleGeometry>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetClip)(windows_core::Interface::as_raw(this), value.param().abi())
+                .ok()
+        }
+    }
+    pub fn RenderTransform(&self) -> windows_core::Result<Transform> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RenderTransform)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetRenderTransform<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Transform>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetRenderTransform)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Projection(&self) -> windows_core::Result<Projection> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Projection)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetProjection<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Projection>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetProjection)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Transform3D(&self) -> windows_core::Result<Transform3D> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Transform3D)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetTransform3D<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Transform3D>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTransform3D)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn RenderTransformOrigin(&self) -> windows_core::Result<Point> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RenderTransformOrigin)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetRenderTransformOrigin(&self, value: Point) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetRenderTransformOrigin)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn IsHitTestVisible(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsHitTestVisible)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsHitTestVisible(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsHitTestVisible)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn Visibility(&self) -> windows_core::Result<Visibility> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Visibility)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetVisibility(&self, value: Visibility) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetVisibility)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn RenderSize(&self) -> windows_core::Result<Size> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RenderSize)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn UseLayoutRounding(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).UseLayoutRounding)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetUseLayoutRounding(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetUseLayoutRounding)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn Transitions(&self) -> windows_core::Result<TransitionCollection> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Transitions)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetTransitions<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<TransitionCollection>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTransitions)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn CacheMode(&self) -> windows_core::Result<CacheMode> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CacheMode)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetCacheMode<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<CacheMode>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetCacheMode)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn IsTapEnabled(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsTapEnabled)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetIsTapEnabled(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsTapEnabled)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn IsDoubleTapEnabled(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsDoubleTapEnabled)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsDoubleTapEnabled(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsDoubleTapEnabled)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn CanDrag(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CanDrag)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetCanDrag(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).SetCanDrag)(windows_core::Interface::as_raw(this), value).ok() }
+    }
+    pub fn IsRightTapEnabled(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsRightTapEnabled)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsRightTapEnabled(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsRightTapEnabled)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn IsHoldingEnabled(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsHoldingEnabled)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsHoldingEnabled(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsHoldingEnabled)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn ManipulationMode(&self) -> windows_core::Result<ManipulationModes> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ManipulationMode)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetManipulationMode(&self, value: ManipulationModes) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetManipulationMode)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn PointerCaptures(&self) -> windows_core::Result<windows_collections::IVectorView<Pointer>> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).PointerCaptures)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn ContextFlyout(&self) -> windows_core::Result<FlyoutBase> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ContextFlyout)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetContextFlyout<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<FlyoutBase>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetContextFlyout)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn CompositeMode(&self) -> windows_core::Result<ElementCompositeMode> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CompositeMode)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetCompositeMode(&self, value: ElementCompositeMode) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetCompositeMode)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn Lights(&self) -> windows_core::Result<windows_collections::IVector<XamlLight>> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Lights)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn CanBeScrollAnchor(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CanBeScrollAnchor)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetCanBeScrollAnchor(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetCanBeScrollAnchor)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn ExitDisplayModeOnAccessKeyInvoked(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ExitDisplayModeOnAccessKeyInvoked)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetExitDisplayModeOnAccessKeyInvoked(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetExitDisplayModeOnAccessKeyInvoked)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn IsAccessKeyScope(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsAccessKeyScope)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetIsAccessKeyScope(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsAccessKeyScope)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn AccessKeyScopeOwner(&self) -> windows_core::Result<DependencyObject> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).AccessKeyScopeOwner)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetAccessKeyScopeOwner<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetAccessKeyScopeOwner)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn AccessKey(&self) -> windows_core::Result<windows_core::HSTRING> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).AccessKey)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| core::mem::transmute(result__))
+        }
+    }
+    pub fn SetAccessKey(&self, value: &windows_core::HSTRING) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetAccessKey)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(value),
+            )
+            .ok()
+        }
+    }
+    pub fn KeyTipPlacementMode(&self) -> windows_core::Result<KeyTipPlacementMode> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).KeyTipPlacementMode)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetKeyTipPlacementMode(&self, value: KeyTipPlacementMode) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetKeyTipPlacementMode)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn KeyTipHorizontalOffset(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).KeyTipHorizontalOffset)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetKeyTipHorizontalOffset(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetKeyTipHorizontalOffset)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn KeyTipVerticalOffset(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).KeyTipVerticalOffset)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetKeyTipVerticalOffset(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetKeyTipVerticalOffset)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn KeyTipTarget(&self) -> windows_core::Result<DependencyObject> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).KeyTipTarget)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetKeyTipTarget<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetKeyTipTarget)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn XYFocusKeyboardNavigation(&self) -> windows_core::Result<XYFocusKeyboardNavigationMode> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XYFocusKeyboardNavigation)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetXYFocusKeyboardNavigation(&self, value: XYFocusKeyboardNavigationMode) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXYFocusKeyboardNavigation)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn XYFocusUpNavigationStrategy(&self) -> windows_core::Result<XYFocusNavigationStrategy> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XYFocusUpNavigationStrategy)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetXYFocusUpNavigationStrategy(&self, value: XYFocusNavigationStrategy) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXYFocusUpNavigationStrategy)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn XYFocusDownNavigationStrategy(&self) -> windows_core::Result<XYFocusNavigationStrategy> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XYFocusDownNavigationStrategy)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetXYFocusDownNavigationStrategy(&self, value: XYFocusNavigationStrategy) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXYFocusDownNavigationStrategy)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn XYFocusLeftNavigationStrategy(&self) -> windows_core::Result<XYFocusNavigationStrategy> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XYFocusLeftNavigationStrategy)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetXYFocusLeftNavigationStrategy(&self, value: XYFocusNavigationStrategy) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXYFocusLeftNavigationStrategy)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn XYFocusRightNavigationStrategy(&self) -> windows_core::Result<XYFocusNavigationStrategy> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XYFocusRightNavigationStrategy)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetXYFocusRightNavigationStrategy(&self, value: XYFocusNavigationStrategy) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXYFocusRightNavigationStrategy)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn KeyboardAccelerators(&self) -> windows_core::Result<windows_collections::IVector<KeyboardAccelerator>> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).KeyboardAccelerators)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn KeyboardAcceleratorPlacementTarget(&self) -> windows_core::Result<DependencyObject> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).KeyboardAcceleratorPlacementTarget)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetKeyboardAcceleratorPlacementTarget<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetKeyboardAcceleratorPlacementTarget)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn KeyboardAcceleratorPlacementMode(&self) -> windows_core::Result<KeyboardAcceleratorPlacementMode> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).KeyboardAcceleratorPlacementMode)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetKeyboardAcceleratorPlacementMode(
+        &self,
+        value: KeyboardAcceleratorPlacementMode,
+    ) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetKeyboardAcceleratorPlacementMode)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn HighContrastAdjustment(&self) -> windows_core::Result<ElementHighContrastAdjustment> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).HighContrastAdjustment)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetHighContrastAdjustment(&self, value: ElementHighContrastAdjustment) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetHighContrastAdjustment)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn TabFocusNavigation(&self) -> windows_core::Result<KeyboardNavigationMode> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).TabFocusNavigation)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetTabFocusNavigation(&self, value: KeyboardNavigationMode) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTabFocusNavigation)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn OpacityTransition(&self) -> windows_core::Result<ScalarTransition> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).OpacityTransition)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetOpacityTransition<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ScalarTransition>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetOpacityTransition)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Translation(&self) -> windows_core::Result<windows_numerics::Vector3> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Translation)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetTranslation(&self, value: windows_numerics::Vector3) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTranslation)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn TranslationTransition(&self) -> windows_core::Result<Vector3Transition> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).TranslationTransition)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetTranslationTransition<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Vector3Transition>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTranslationTransition)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Rotation(&self) -> windows_core::Result<f32> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Rotation)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetRotation(&self, value: f32) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetRotation)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn RotationTransition(&self) -> windows_core::Result<ScalarTransition> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RotationTransition)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetRotationTransition<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ScalarTransition>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetRotationTransition)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Scale(&self) -> windows_core::Result<windows_numerics::Vector3> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Scale)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetScale(&self, value: windows_numerics::Vector3) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).SetScale)(windows_core::Interface::as_raw(this), value).ok() }
+    }
+    pub fn ScaleTransition(&self) -> windows_core::Result<Vector3Transition> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ScaleTransition)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetScaleTransition<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Vector3Transition>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetScaleTransition)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn TransformMatrix(&self) -> windows_core::Result<windows_numerics::Matrix4x4> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).TransformMatrix)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetTransformMatrix(&self, value: windows_numerics::Matrix4x4) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTransformMatrix)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn CenterPoint(&self) -> windows_core::Result<windows_numerics::Vector3> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CenterPoint)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetCenterPoint(&self, value: windows_numerics::Vector3) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetCenterPoint)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn RotationAxis(&self) -> windows_core::Result<windows_numerics::Vector3> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RotationAxis)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetRotationAxis(&self, value: windows_numerics::Vector3) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetRotationAxis)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn ActualOffset(&self) -> windows_core::Result<windows_numerics::Vector3> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ActualOffset)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn ActualSize(&self) -> windows_core::Result<windows_numerics::Vector2> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ActualSize)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn XamlRoot(&self) -> windows_core::Result<XamlRoot> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XamlRoot)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetXamlRoot<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<XamlRoot>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXamlRoot)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Shadow(&self) -> windows_core::Result<Shadow> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Shadow)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetShadow<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Shadow>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetShadow)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn RasterizationScale(&self) -> windows_core::Result<f64> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).RasterizationScale)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetRasterizationScale(&self, value: f64) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetRasterizationScale)(windows_core::Interface::as_raw(this), value)
+                .ok()
+        }
+    }
+    pub fn FocusState(&self) -> windows_core::Result<FocusState> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FocusState)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn UseSystemFocusVisuals(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).UseSystemFocusVisuals)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn SetUseSystemFocusVisuals(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetUseSystemFocusVisuals)(
+                windows_core::Interface::as_raw(this),
+                value,
+            )
+            .ok()
+        }
+    }
+    pub fn XYFocusLeft(&self) -> windows_core::Result<DependencyObject> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XYFocusLeft)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetXYFocusLeft<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXYFocusLeft)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn XYFocusRight(&self) -> windows_core::Result<DependencyObject> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XYFocusRight)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetXYFocusRight<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXYFocusRight)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn XYFocusUp(&self) -> windows_core::Result<DependencyObject> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XYFocusUp)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetXYFocusUp<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXYFocusUp)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn XYFocusDown(&self) -> windows_core::Result<DependencyObject> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).XYFocusDown)(windows_core::Interface::as_raw(this), &mut result__)
+                .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetXYFocusDown<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<DependencyObject>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetXYFocusDown)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn IsTabStop(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).IsTabStop)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetIsTabStop(&self, value: bool) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetIsTabStop)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn TabIndex(&self) -> windows_core::Result<i32> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).TabIndex)(windows_core::Interface::as_raw(this), &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn SetTabIndex(&self, value: i32) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetTabIndex)(windows_core::Interface::as_raw(this), value).ok()
+        }
+    }
+    pub fn KeyUp<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<KeyRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <KeyEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).KeyUp)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveKeyUp,
+            ))
+        }
+    }
+    pub fn KeyDown<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<KeyRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <KeyEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).KeyDown)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveKeyDown,
+            ))
+        }
+    }
+    pub fn GotFocus<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<RoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <RoutedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).GotFocus)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveGotFocus,
+            ))
+        }
+    }
+    pub fn LostFocus<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<RoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <RoutedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).LostFocus)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveLostFocus,
+            ))
+        }
+    }
+    pub fn DragStarting<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<DragStartingEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, DragStartingEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).DragStarting)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveDragStarting,
+            ))
+        }
+    }
+    pub fn DropCompleted<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<DropCompletedEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, DropCompletedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).DropCompleted)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveDropCompleted,
+            ))
+        }
+    }
+    pub fn CharacterReceived<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<CharacterReceivedRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, CharacterReceivedRoutedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).CharacterReceived)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveCharacterReceived,
+            ))
+        }
+    }
+    pub fn DragEnter<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<DragEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <DragEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).DragEnter)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveDragEnter,
+            ))
+        }
+    }
+    pub fn DragLeave<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<DragEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <DragEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).DragLeave)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveDragLeave,
+            ))
+        }
+    }
+    pub fn DragOver<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<DragEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <DragEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).DragOver)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveDragOver,
+            ))
+        }
+    }
+    pub fn Drop<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<DragEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <DragEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).Drop)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveDrop,
+            ))
+        }
+    }
+    pub fn PointerPressed<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <PointerEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PointerPressed)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePointerPressed,
+            ))
+        }
+    }
+    pub fn PointerMoved<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <PointerEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PointerMoved)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePointerMoved,
+            ))
+        }
+    }
+    pub fn PointerReleased<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <PointerEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PointerReleased)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePointerReleased,
+            ))
+        }
+    }
+    pub fn PointerEntered<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <PointerEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PointerEntered)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePointerEntered,
+            ))
+        }
+    }
+    pub fn PointerExited<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <PointerEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PointerExited)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePointerExited,
+            ))
+        }
+    }
+    pub fn PointerCaptureLost<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <PointerEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PointerCaptureLost)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePointerCaptureLost,
+            ))
+        }
+    }
+    pub fn PointerCanceled<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <PointerEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PointerCanceled)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePointerCanceled,
+            ))
+        }
+    }
+    pub fn PointerWheelChanged<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<PointerRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <PointerEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PointerWheelChanged)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePointerWheelChanged,
+            ))
+        }
+    }
+    pub fn Tapped<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<TappedRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TappedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).Tapped)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveTapped,
+            ))
+        }
+    }
+    pub fn DoubleTapped<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<DoubleTappedRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <DoubleTappedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).DoubleTapped)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveDoubleTapped,
+            ))
+        }
+    }
+    pub fn Holding<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<HoldingRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <HoldingEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).Holding)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveHolding,
+            ))
+        }
+    }
+    pub fn ContextRequested<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<ContextRequestedEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, ContextRequestedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).ContextRequested)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveContextRequested,
+            ))
+        }
+    }
+    pub fn ContextCanceled<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<RoutedEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, RoutedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).ContextCanceled)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveContextCanceled,
+            ))
+        }
+    }
+    pub fn RightTapped<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<RightTappedRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <RightTappedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).RightTapped)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveRightTapped,
+            ))
+        }
+    }
+    pub fn ManipulationStarting<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<ManipulationStartingRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <ManipulationStartingEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).ManipulationStarting)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveManipulationStarting,
+            ))
+        }
+    }
+    pub fn ManipulationInertiaStarting<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(
+                windows_core::Ref<windows_core::IInspectable>,
+                windows_core::Ref<ManipulationInertiaStartingRoutedEventArgs>,
+            ) + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <ManipulationInertiaStartingEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).ManipulationInertiaStarting)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveManipulationInertiaStarting,
+            ))
+        }
+    }
+    pub fn ManipulationStarted<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<ManipulationStartedRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <ManipulationStartedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).ManipulationStarted)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveManipulationStarted,
+            ))
+        }
+    }
+    pub fn ManipulationDelta<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<ManipulationDeltaRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <ManipulationDeltaEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).ManipulationDelta)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveManipulationDelta,
+            ))
+        }
+    }
+    pub fn ManipulationCompleted<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<ManipulationCompletedRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <ManipulationCompletedEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).ManipulationCompleted)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveManipulationCompleted,
+            ))
+        }
+    }
+    pub fn AccessKeyDisplayRequested<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<AccessKeyDisplayRequestedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, AccessKeyDisplayRequestedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).AccessKeyDisplayRequested)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveAccessKeyDisplayRequested,
+            ))
+        }
+    }
+    pub fn AccessKeyDisplayDismissed<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<AccessKeyDisplayDismissedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, AccessKeyDisplayDismissedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).AccessKeyDisplayDismissed)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveAccessKeyDisplayDismissed,
+            ))
+        }
+    }
+    pub fn AccessKeyInvoked<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<AccessKeyInvokedEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, AccessKeyInvokedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).AccessKeyInvoked)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveAccessKeyInvoked,
+            ))
+        }
+    }
+    pub fn ProcessKeyboardAccelerators<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<ProcessKeyboardAcceleratorEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, ProcessKeyboardAcceleratorEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).ProcessKeyboardAccelerators)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveProcessKeyboardAccelerators,
+            ))
+        }
+    }
+    pub fn GettingFocus<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<GettingFocusEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, GettingFocusEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).GettingFocus)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveGettingFocus,
+            ))
+        }
+    }
+    pub fn LosingFocus<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<LosingFocusEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, LosingFocusEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).LosingFocus)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveLosingFocus,
+            ))
+        }
+    }
+    pub fn NoFocusCandidateFound<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<NoFocusCandidateFoundEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, NoFocusCandidateFoundEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).NoFocusCandidateFound)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveNoFocusCandidateFound,
+            ))
+        }
+    }
+    pub fn PreviewKeyDown<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<KeyRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <KeyEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PreviewKeyDown)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePreviewKeyDown,
+            ))
+        }
+    }
+    pub fn PreviewKeyUp<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<KeyRoutedEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <KeyEventHandler>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).PreviewKeyUp)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemovePreviewKeyUp,
+            ))
+        }
+    }
+    pub fn BringIntoViewRequested<F>(&self, handler: F) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<UIElement>, windows_core::Ref<BringIntoViewRequestedEventArgs>) + Send + Sync + 'static,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        let handler = <TypedEventHandler<UIElement, BringIntoViewRequestedEventArgs>>::new(move |a0, a1| {
+            handler(a0, a1);
+            Ok(())
+        });
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(this).BringIntoViewRequested)(
+                windows_core::Interface::as_raw(this),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                this.clone(),
+                token__,
+                windows_core::Interface::vtable(this).RemoveBringIntoViewRequested,
+            ))
+        }
+    }
+    pub fn Measure(&self, availablesize: Size) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).Measure)(windows_core::Interface::as_raw(this), availablesize).ok()
+        }
+    }
+    pub fn Arrange(&self, finalrect: Rect) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).Arrange)(windows_core::Interface::as_raw(this), finalrect).ok()
+        }
+    }
+    pub fn CapturePointer<P0>(&self, value: P0) -> windows_core::Result<bool>
+    where
+        P0: windows_core::Param<Pointer>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CapturePointer)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn ReleasePointerCapture<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<Pointer>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).ReleasePointerCapture)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn ReleasePointerCaptures(&self) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).ReleasePointerCaptures)(windows_core::Interface::as_raw(this)).ok()
+        }
+    }
+    pub fn AddHandler<P0, P1>(&self, routedevent: P0, handler: P1, handledeventstoo: bool) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<RoutedEvent>,
+        P1: windows_core::Param<windows_core::IInspectable>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).AddHandler)(
+                windows_core::Interface::as_raw(this),
+                routedevent.param().abi(),
+                handler.param().abi(),
+                handledeventstoo,
+            )
+            .ok()
+        }
+    }
+    pub fn RemoveHandler<P0, P1>(&self, routedevent: P0, handler: P1) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<RoutedEvent>,
+        P1: windows_core::Param<windows_core::IInspectable>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).RemoveHandler)(
+                windows_core::Interface::as_raw(this),
+                routedevent.param().abi(),
+                handler.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn TransformToVisual<P0>(&self, visual: P0) -> windows_core::Result<GeneralTransform>
+    where
+        P0: windows_core::Param<UIElement>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).TransformToVisual)(
+                windows_core::Interface::as_raw(this),
+                visual.param().abi(),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn InvalidateMeasure(&self) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).InvalidateMeasure)(windows_core::Interface::as_raw(this)).ok() }
+    }
+    pub fn InvalidateArrange(&self) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).InvalidateArrange)(windows_core::Interface::as_raw(this)).ok() }
+    }
+    pub fn UpdateLayout(&self) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe { (windows_core::Interface::vtable(this).UpdateLayout)(windows_core::Interface::as_raw(this)).ok() }
+    }
+    pub fn CancelDirectManipulations(&self) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CancelDirectManipulations)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .map(|| result__)
+        }
+    }
+    pub fn StartDragAsync<P0>(
+        &self,
+        pointerpoint: P0,
+    ) -> windows_core::Result<windows_future::IAsyncOperation<DataPackageOperation>>
+    where
+        P0: windows_core::Param<PointerPoint>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).StartDragAsync)(
+                windows_core::Interface::as_raw(this),
+                pointerpoint.param().abi(),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn StartBringIntoView(&self) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).StartBringIntoView)(windows_core::Interface::as_raw(this)).ok()
+        }
+    }
+    pub fn StartBringIntoViewWithOptions<P0>(&self, options: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<BringIntoViewOptions>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).StartBringIntoViewWithOptions)(
+                windows_core::Interface::as_raw(this),
+                options.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn TryInvokeKeyboardAccelerator<P0>(&self, args: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ProcessKeyboardAcceleratorEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).TryInvokeKeyboardAccelerator)(
+                windows_core::Interface::as_raw(this),
+                args.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn Focus(&self, value: FocusState) -> windows_core::Result<bool> {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).Focus)(windows_core::Interface::as_raw(this), value, &mut result__)
+                .map(|| result__)
+        }
+    }
+    pub fn StartAnimation<P0>(&self, animation: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ICompositionAnimationBase>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).StartAnimation)(
+                windows_core::Interface::as_raw(this),
+                animation.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn StopAnimation<P0>(&self, animation: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ICompositionAnimationBase>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElement>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).StopAnimation)(
+                windows_core::Interface::as_raw(this),
+                animation.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnCreateAutomationPeer(&self) -> windows_core::Result<AutomationPeer> {
+        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).OnCreateAutomationPeer)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn OnDisconnectVisualChildren(&self) -> windows_core::Result<()> {
+        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnDisconnectVisualChildren)(windows_core::Interface::as_raw(this))
+                .ok()
+        }
+    }
+    pub fn FindSubElementsForTouchTargeting(
+        &self,
+        point: Point,
+        boundingrect: Rect,
+    ) -> windows_core::Result<windows_collections::IIterable<windows_collections::IIterable<Point>>> {
+        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).FindSubElementsForTouchTargeting)(
+                windows_core::Interface::as_raw(this),
+                point,
+                boundingrect,
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn GetChildrenInTabFocusOrder(&self) -> windows_core::Result<windows_collections::IIterable<DependencyObject>> {
+        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetChildrenInTabFocusOrder)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn OnKeyboardAcceleratorInvoked<P0>(&self, args: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<KeyboardAcceleratorInvokedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnKeyboardAcceleratorInvoked)(
+                windows_core::Interface::as_raw(this),
+                args.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnProcessKeyboardAccelerators<P0>(&self, args: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<ProcessKeyboardAcceleratorEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnProcessKeyboardAccelerators)(
+                windows_core::Interface::as_raw(this),
+                args.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn OnBringIntoViewRequested<P0>(&self, e: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<BringIntoViewRequestedEventArgs>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).OnBringIntoViewRequested)(
+                windows_core::Interface::as_raw(this),
+                e.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn PopulatePropertyInfoOverride<P1>(
+        &self,
+        propertyname: &windows_core::HSTRING,
+        animationpropertyinfo: P1,
+    ) -> windows_core::Result<()>
+    where
+        P1: windows_core::Param<AnimationPropertyInfo>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElementOverrides>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).PopulatePropertyInfoOverride)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(propertyname),
+                animationpropertyinfo.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn ProtectedCursor(&self) -> windows_core::Result<InputCursor> {
+        let this = &windows_core::Interface::cast::<IUIElementProtected>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).ProtectedCursor)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetProtectedCursor<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<InputCursor>,
+    {
+        let this = &windows_core::Interface::cast::<IUIElementProtected>(self)?;
+        unsafe {
+            (windows_core::Interface::vtable(this).SetProtectedCursor)(
+                windows_core::Interface::as_raw(this),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+    pub fn GetVisualInternal(&self) -> windows_core::Result<Visual> {
+        let this = &windows_core::Interface::cast::<IVisualElement2>(self)?;
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).GetVisualInternal)(
+                windows_core::Interface::as_raw(this),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    fn IScrollViewerStatics<R, F: FnOnce(&IScrollViewerStatics) -> windows_core::Result<R>>(
+        callback: F,
+    ) -> windows_core::Result<R> {
+        static SHARED: windows_core::imp::FactoryCache<ScrollViewer, IScrollViewerStatics> =
+            windows_core::imp::FactoryCache::new();
+        SHARED.call(callback)
+    }
+}
 impl windows_core::RuntimeType for ScrollViewer {
     const SIGNATURE: windows_core::imp::ConstBuffer =
         windows_core::imp::ConstBuffer::for_class::<Self, IScrollViewer>();
@@ -53109,6 +59108,50 @@ impl windows_core::RuntimeName for ScrollViewer {
 }
 unsafe impl Send for ScrollViewer {}
 unsafe impl Sync for ScrollViewer {}
+#[repr(transparent)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ScrollViewerViewChangedEventArgs(windows_core::IUnknown);
+windows_core::imp::interface_hierarchy!(
+    ScrollViewerViewChangedEventArgs,
+    windows_core::IUnknown,
+    windows_core::IInspectable
+);
+impl windows_core::RuntimeType for ScrollViewerViewChangedEventArgs {
+    const SIGNATURE: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::for_class::<Self, IScrollViewerViewChangedEventArgs>();
+}
+unsafe impl windows_core::Interface for ScrollViewerViewChangedEventArgs {
+    type Vtable = <IScrollViewerViewChangedEventArgs as windows_core::Interface>::Vtable;
+    const IID: windows_core::GUID = <IScrollViewerViewChangedEventArgs as windows_core::Interface>::IID;
+    const INSPECTABLE: bool = true;
+}
+impl windows_core::RuntimeName for ScrollViewerViewChangedEventArgs {
+    const NAME: &'static str = "Microsoft.UI.Xaml.Controls.ScrollViewerViewChangedEventArgs";
+}
+unsafe impl Send for ScrollViewerViewChangedEventArgs {}
+unsafe impl Sync for ScrollViewerViewChangedEventArgs {}
+#[repr(transparent)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ScrollViewerViewChangingEventArgs(windows_core::IUnknown);
+windows_core::imp::interface_hierarchy!(
+    ScrollViewerViewChangingEventArgs,
+    windows_core::IUnknown,
+    windows_core::IInspectable
+);
+impl windows_core::RuntimeType for ScrollViewerViewChangingEventArgs {
+    const SIGNATURE: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::for_class::<Self, IScrollViewerViewChangingEventArgs>();
+}
+unsafe impl windows_core::Interface for ScrollViewerViewChangingEventArgs {
+    type Vtable = <IScrollViewerViewChangingEventArgs as windows_core::Interface>::Vtable;
+    const IID: windows_core::GUID = <IScrollViewerViewChangingEventArgs as windows_core::Interface>::IID;
+    const INSPECTABLE: bool = true;
+}
+impl windows_core::RuntimeName for ScrollViewerViewChangingEventArgs {
+    const NAME: &'static str = "Microsoft.UI.Xaml.Controls.ScrollViewerViewChangingEventArgs";
+}
+unsafe impl Send for ScrollViewerViewChangingEventArgs {}
+unsafe impl Sync for ScrollViewerViewChangingEventArgs {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Setter(windows_core::IUnknown);
@@ -53593,25 +59636,6 @@ impl windows_core::RuntimeName for ShapeVisual {
 }
 unsafe impl Send for ShapeVisual {}
 unsafe impl Sync for ShapeVisual {}
-#[repr(transparent)]
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct SineEasingFunction(windows_core::IUnknown);
-windows_core::imp::interface_hierarchy!(SineEasingFunction, windows_core::IUnknown, windows_core::IInspectable);
-windows_core::imp::required_hierarchy!(SineEasingFunction, CompositionEasingFunction, CompositionObject);
-impl windows_core::RuntimeType for SineEasingFunction {
-    const SIGNATURE: windows_core::imp::ConstBuffer =
-        windows_core::imp::ConstBuffer::for_class::<Self, ISineEasingFunction>();
-}
-unsafe impl windows_core::Interface for SineEasingFunction {
-    type Vtable = <ISineEasingFunction as windows_core::Interface>::Vtable;
-    const IID: windows_core::GUID = <ISineEasingFunction as windows_core::Interface>::IID;
-    const INSPECTABLE: bool = true;
-}
-impl windows_core::RuntimeName for SineEasingFunction {
-    const NAME: &'static str = "Microsoft.UI.Composition.SineEasingFunction";
-}
-unsafe impl Send for SineEasingFunction {}
-unsafe impl Sync for SineEasingFunction {}
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Size {
@@ -53745,6 +59769,43 @@ impl windows_core::RuntimeType for SizeInt32 {
         windows_core::imp::ConstBuffer::from_slice(b"struct(Windows.Graphics.SizeInt32;i4;i4)");
     const NAME: windows_core::imp::ConstBuffer =
         windows_core::imp::ConstBuffer::from_slice(b"Windows.Graphics.SizeInt32");
+}
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct SnapPointsAlignment(pub i32);
+impl SnapPointsAlignment {
+    pub const Near: Self = Self(0);
+    pub const Center: Self = Self(1);
+    pub const Far: Self = Self(2);
+}
+impl windows_core::imp::TypeKind for SnapPointsAlignment {
+    type TypeKind = windows_core::imp::CopyType;
+}
+impl windows_core::RuntimeType for SnapPointsAlignment {
+    const SIGNATURE: windows_core::imp::ConstBuffer = windows_core::imp::ConstBuffer::from_slice(
+        b"enum(Microsoft.UI.Xaml.Controls.Primitives.SnapPointsAlignment;i4)",
+    );
+    const NAME: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::from_slice(b"Microsoft.UI.Xaml.Controls.Primitives.SnapPointsAlignment");
+}
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct SnapPointsType(pub i32);
+impl SnapPointsType {
+    pub const None: Self = Self(0);
+    pub const Optional: Self = Self(1);
+    pub const Mandatory: Self = Self(2);
+    pub const OptionalSingle: Self = Self(3);
+    pub const MandatorySingle: Self = Self(4);
+}
+impl windows_core::imp::TypeKind for SnapPointsType {
+    type TypeKind = windows_core::imp::CopyType;
+}
+impl windows_core::RuntimeType for SnapPointsType {
+    const SIGNATURE: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::from_slice(b"enum(Microsoft.UI.Xaml.Controls.SnapPointsType;i4)");
+    const NAME: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::from_slice(b"Microsoft.UI.Xaml.Controls.SnapPointsType");
 }
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -59821,3 +65882,19 @@ impl windows_core::RuntimeName for XamlSourceFocusNavigationResult {
 }
 unsafe impl Send for XamlSourceFocusNavigationResult {}
 unsafe impl Sync for XamlSourceFocusNavigationResult {}
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct ZoomMode(pub i32);
+impl ZoomMode {
+    pub const Disabled: Self = Self(0);
+    pub const Enabled: Self = Self(1);
+}
+impl windows_core::imp::TypeKind for ZoomMode {
+    type TypeKind = windows_core::imp::CopyType;
+}
+impl windows_core::RuntimeType for ZoomMode {
+    const SIGNATURE: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::from_slice(b"enum(Microsoft.UI.Xaml.Controls.ZoomMode;i4)");
+    const NAME: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::from_slice(b"Microsoft.UI.Xaml.Controls.ZoomMode");
+}

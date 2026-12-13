@@ -1,10 +1,10 @@
-//! C#'s PipeTests: the pipe between the service (LocalSystem) and the apps: who may use it, and how the app knows it is
-//! the service's.
+//! The pipe between the service (LocalSystem) and the apps: who may use it, and how the app knows it is the
+//! service's.
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use opensense_contract::ipc::pipe::{ConnectError, access_rules, connect_to};
-use windows::Win32::Foundation::{CloseHandle, ERROR_PIPE_CONNECTED, HANDLE};
+use windows::Win32::Foundation::{CloseHandle, ERROR_NO_DATA, ERROR_PIPE_CONNECTED, HANDLE};
 use windows::Win32::Storage::FileSystem::PIPE_ACCESS_DUPLEX;
 use windows::Win32::System::Pipes::{
     ConnectNamedPipe, CreateNamedPipeW, PIPE_READMODE_BYTE, PIPE_TYPE_BYTE, PIPE_WAIT,
@@ -80,7 +80,9 @@ fn the_app_refuses_a_pipe_another_program_created() {
     let connected = std::thread::spawn(move || {
         // SAFETY: waits for the client on the pipe, which outlives the thread (joined below).
         let result = unsafe { ConnectNamedPipe(HANDLE(handle as *mut _), None) };
-        result.is_ok() || result.is_err_and(|e| e.code() == ERROR_PIPE_CONNECTED.to_hresult())
+        result.is_ok()
+            || result
+                .is_err_and(|e| e.code() == ERROR_PIPE_CONNECTED.to_hresult() || e.code() == ERROR_NO_DATA.to_hresult())
     });
 
     let refused = connect_to(&name, Duration::from_secs(10));

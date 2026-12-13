@@ -1,5 +1,5 @@
 //! Finds newer OpenSense releases on GitHub and downloads the matching installer or portable zip, verified against the
-//! SHA-256 digest GitHub publishes for every release asset (C#'s `GitHubUpdater`).
+//! SHA-256 digest GitHub publishes for every release asset.
 
 use std::fmt;
 use std::io::Write;
@@ -27,10 +27,41 @@ impl fmt::Display for Version {
 }
 
 impl Version {
-    /// This build's version.
     pub fn current() -> Self {
         parse_version(env!("CARGO_PKG_VERSION")).unwrap_or_default()
     }
+}
+
+/// A plain file name with a single normal path component and no directory or drive separators.
+pub fn is_safe_asset_name(name: &str) -> bool {
+    if name.is_empty() || name.contains(['/', '\\', ':']) {
+        return false;
+    }
+    let mut components = Path::new(name).components();
+    matches!(
+        (components.next(), components.next()),
+        (Some(std::path::Component::Normal(_)), None)
+    )
+}
+
+/// Requires an `https://` scheme (case-insensitive) with no control characters.
+pub fn is_https_url(url: &str) -> bool {
+    url.get(..8).is_some_and(|p| p.eq_ignore_ascii_case("https://"))
+        && url.len() > 8
+        && !url.chars().any(char::is_control)
+}
+
+/// Parses a `sha256:<64 hex chars>` digest without panicking on non-ASCII UTF-8 boundaries.
+fn parse_sha256_digest(digest: &str) -> Option<String> {
+    let prefix = digest.get(..7)?;
+    if !prefix.eq_ignore_ascii_case("sha256:") {
+        return None;
+    }
+    let hex = digest.get(7..)?;
+    if hex.len() != 64 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    Some(hex.to_ascii_lowercase())
 }
 
 /// "v1.2.3" or "1.2.3" (no pre-release suffix) as a three-part version; a fourth part may only be 0.
@@ -198,6 +229,12 @@ impl<H: HttpClient> GitHubUpdater<H> {
         path: &Path,
         progress: &mut dyn FnMut(f64),
     ) -> Result<(), UpdateError> {
+        if !is_safe_asset_name(&asset.name) {
+            return Err(UpdateError::InvalidData(format!(
+                "Refusing unsafe release asset name: {}",
+                asset.name
+            )));
+        }
         // Older API responses may omit the digest on the release listing; the asset itself always has it.
         let digest = match &asset.digest {
             Some(digest) => Some(digest.clone()),
@@ -210,11 +247,7 @@ impl<H: HttpClient> GitHubUpdater<H> {
                 None => None,
             },
         };
-        let Some(expected) = digest
-            .as_deref()
-            .filter(|d| d.len() > 7 && d[..7].eq_ignore_ascii_case("sha256:"))
-            .map(|d| d[7..].to_ascii_lowercase())
-        else {
+        let Some(expected) = digest.as_deref().and_then(parse_sha256_digest) else {
             return Err(UpdateError::Verification(
                 VerificationFailure::NoDigest,
                 format!(
@@ -280,7 +313,7 @@ pub fn select_asset(assets: &[GitHubAsset], kind: InstallKind, arm64: bool) -> O
     .to_ascii_lowercase();
     assets
         .iter()
-        .find(|a| a.name.to_ascii_lowercase().ends_with(&suffix))
+        .find(|a| is_safe_asset_name(&a.name) && a.name.to_ascii_lowercase().ends_with(&suffix))
         .map(|a| ReleaseAsset {
             name: a.name.clone(),
             download_url: a.browser_download_url.clone(),
@@ -504,5 +537,69 @@ mod tests {
             select_asset(&assets, InstallKind::Installer, true).unwrap().name,
             "OpenSense-0.2.0-Setup-arm64.exe"
         );
+    }
+
+    #[test]
+    fn unsafe_asset_names_are_rejected() {
+        assert!(is_safe_asset_name("OpenSense-0.2.0-Setup-x64.exe"));
+        assert!(is_safe_asset_name("OpenSense-0.2.0-Portable-arm64.zip"));
+        for bad in [
+            "",
+            ".",
+            "..",
+            "../OpenSense-0.2.0-Setup-x64.exe",
+            r"..\OpenSense-0.2.0-Setup-x64.exe",
+            "sub/OpenSense-0.2.0-Setup-x64.exe",
+            r"sub\OpenSense-0.2.0-Setup-x64.exe",
+            "C:OpenSense-0.2.0-Setup-x64.exe",
+            "OpenSense:stream-Setup-x64.exe",
+        ] {
+            assert!(!is_safe_asset_name(bad), "expected {bad:?} to be rejected");
+        }
+        let traversal = [GitHubAsset {
+            name: "../OpenSense-0.2.0-Setup-x64.exe".into(),
+            url: String::new(),
+            browser_download_url: String::new(),
+            size: 0,
+            digest: None,
+        }];
+        assert!(select_asset(&traversal, InstallKind::Installer, false).is_none());
+    }
+
+    #[test]
+    fn digest_parsing_handles_utf8_and_validates_sha256_hex() {
+        let valid_upper = format!("SHA256:{}", "A".repeat(64));
+        assert_eq!(parse_sha256_digest(&valid_upper), Some("a".repeat(64)));
+
+        // Non-ASCII strings whose byte index 7 falls inside a multi-byte character must not panic.
+        for bad in [
+            "",
+            "sha256:",
+            "sha256:00",
+            "éééééééé",
+            "🦀🦀🦀🦀",
+            &format!("sha256:{}", "g".repeat(64)),
+            &format!("sha256:{}", "0".repeat(63)),
+            &format!("sha256:{}", "0".repeat(65)),
+            &format!("sha512:{}", "0".repeat(64)),
+        ] {
+            assert_eq!(parse_sha256_digest(bad), None, "expected {bad:?} to be rejected");
+        }
+    }
+
+    #[test]
+    fn https_url_validation_requires_https_scheme() {
+        assert!(is_https_url("https://github.com/owner/opensense/releases/tag/v1.0.0"));
+        assert!(is_https_url("HTTPS://api.github.com/repos/owner/opensense"));
+        for bad in [
+            "",
+            "https://",
+            "http://github.com/owner/opensense",
+            "file:///C:/Windows/System32/calc.exe",
+            "javascript:alert(1)",
+            "https://example.com/\r\nfoo",
+        ] {
+            assert!(!is_https_url(bad), "expected {bad:?} to be rejected");
+        }
     }
 }

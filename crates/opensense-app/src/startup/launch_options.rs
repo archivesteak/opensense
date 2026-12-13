@@ -62,7 +62,7 @@ impl LaunchOptions {
                 }
                 "--wait" if has_value => {
                     i += 1;
-                    // Digits only, as .NET's NumberStyles.None reads them.
+                    // ASCII digits only (no signs or whitespace).
                     let text = args[i].as_ref();
                     options.wait_for_process = if text.bytes().all(|b| b.is_ascii_digit()) {
                         text.parse().ok()
@@ -83,8 +83,8 @@ impl LaunchOptions {
         if self.autostart {
             parts.push("--autostart".to_owned());
         }
-        if let Some(page) = &self.page {
-            parts.push(format!("--page {page}"));
+        if let Some(page) = self.page.as_deref().and_then(crate::app::Page::from_tag) {
+            parts.push(format!("--page {}", page.tag()));
         }
         if let Some(pid) = self.wait_for_process {
             parts.push(format!("--wait {pid}"));
@@ -111,5 +111,24 @@ mod tests {
         let uninstall = LaunchOptions::parse(&["--uninstall", "--remove-data"]);
         assert_eq!(uninstall.command, MaintenanceCommand::Uninstall);
         assert!(uninstall.remove_data);
+    }
+
+    #[test]
+    fn to_arguments_validates_and_canonicalizes_page() {
+        let valid = LaunchOptions::parse(&["--autostart", "--page", "Settings", "--wait", "42"]);
+        assert_eq!(valid.to_arguments(), "--autostart --page settings --wait 42");
+
+        for crafted in [
+            "settings --uninstall --remove-data",
+            "\" --apply-update C:\\evil",
+            "unknown",
+            "",
+        ] {
+            let options = LaunchOptions {
+                page: Some(crafted.to_owned()),
+                ..LaunchOptions::default()
+            };
+            assert_eq!(options.to_arguments(), "", "crafted page {crafted:?} must be omitted");
+        }
     }
 }

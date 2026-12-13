@@ -1,5 +1,5 @@
-//! The Lighting page (C#'s `LightingPage`): one light at a time, its preview and brightness, then its static colours,
-//! effect or colour per key.
+//! The Lighting page: one light at a time, its preview and brightness, then its static colours, effect or colour per
+//! key.
 
 use std::rc::Rc;
 
@@ -490,8 +490,7 @@ fn effects(vm: &LightingViewModel, theme: Theme, cx: &mut ViewContext<MainWindow
     StackPanel::new().spacing(16.0).children(parts).into()
 }
 
-/// The quick colour picks, in a row of their own (as the C# app's ItemsRepeater, so the buttons after it round to the
-/// same pixels).
+/// The quick colour picks, in a row of their own (so the buttons after it round to the same pixels).
 fn swatches(target: SwatchTarget, theme: Theme, cx: &mut ViewContext<MainWindow>) -> View {
     let buttons: Vec<View> = SWATCHES
         .iter()
@@ -540,9 +539,9 @@ fn color_picker(color: RgbColor, on_change: Callback<Color>) -> ColorPicker {
         .on_color_changed(on_change)
 }
 
-/// A button filled with `color` (C#'s ColorButtonStyle): a shade lighter under the pointer, lighter still pressed, the
-/// accent's disabled fill when off; its rim drawn as WinUI's accent controls' (a darker foot). `key` names the rim's
-/// canvas, unique on the page.
+/// A button filled with `color`: a shade lighter under the pointer, lighter still pressed, the accent's disabled fill
+/// when off; its rim drawn as WinUI's accent controls' (a darker foot). `key` names the rim's canvas, unique on the
+/// page.
 fn color_button(key: &str, color: RgbColor, enabled: bool, radius: f64, theme: Theme) -> Button {
     let fill = Color::rgb(color.r, color.g, color.b);
     let shade = |alpha: f64| Color::argb((255.0 * alpha).round() as u8, color.r, color.g, color.b);

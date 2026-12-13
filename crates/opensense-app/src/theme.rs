@@ -1,12 +1,11 @@
-//! The look the C# app had from WinUI's resources and its own Theme.xaml: WinUI's type ramp, the theme brushes windows-
-//! reactor doesn't name (as fixed colours per theme), and the app's page metrics.
+//! WinUI's type ramp, the theme brushes windows-reactor doesn't name (as fixed colours per theme), and the app's page
+//! metrics.
 
 use windows_reactor::{
     Callback, Color, FontWeight, Grid, GridLength, HorizontalAlignment, TextBlock, TextWrapping, Thickness,
     ToggleSwitch, VerticalAlignment, View,
 };
 
-/// Page metrics from Theme.xaml.
 pub const PAGE_MAX_WIDTH: f64 = 1180.0;
 
 pub fn page_padding() -> Thickness {
@@ -134,7 +133,7 @@ impl Theme {
     }
 }
 
-/// The app's CardStyle: a card's fill and outline, 8 px corners (OverlayCornerRadius), 20 px inside.
+/// A card's fill and outline: 8 px corners (OverlayCornerRadius), 20 px inside.
 pub fn card(theme: Theme) -> windows_reactor::Border {
     windows_reactor::Border::new()
         .background(theme.card())
@@ -144,9 +143,9 @@ pub fn card(theme: Theme) -> windows_reactor::Border {
         .padding(Thickness::uniform(20.0))
 }
 
-/// A toggle switch as the C# app's settings cards showed it: WinUI's On/Off text before the switch (the app's
-/// ToggleSwitch style, winui/toggle_switch.xaml), 36 high with the switch in the middle (the toolkit's
-/// RightAlignedCompactToggleSwitchStyle), which sets the height of a card without a description.
+/// A toggle switch for settings cards: WinUI's On/Off text before the switch (winui/toggle_switch.xaml), 36 px high
+/// with the switch in the middle (RightAlignedCompactToggleSwitchStyle), which sets the height of a card without a
+/// description.
 pub fn toggle(is_on: bool) -> ToggleSwitch {
     ToggleSwitch::new()
         .is_on(is_on)
@@ -186,7 +185,7 @@ pub fn caption(value: impl AsRef<str>) -> TextBlock {
     text(value, 12.0, FontWeight::NORMAL).text_wrapping(TextWrapping::Wrap)
 }
 
-/// The app's CaptionMutedStyle: a caption in the secondary text colour.
+/// A caption in the secondary text colour.
 pub fn caption_muted(value: impl AsRef<str>, theme: Theme) -> TextBlock {
     caption(value).foreground(theme.text_secondary())
 }
@@ -209,8 +208,7 @@ pub fn subtitle(value: impl AsRef<str>) -> TextBlock {
         .margin(Thickness::new(-bearing, 0.0, 0.0, 0.0))
 }
 
-/// The app's PageTitleStyle: TitleTextBlockStyle (28 px semibold, its first letter's side bearing trimmed) with 4 px
-/// below.
+/// TitleTextBlockStyle (28 px semibold, its first letter's side bearing trimmed) with 4 px below.
 pub fn page_title(value: impl AsRef<str>) -> TextBlock {
     let bearing = leading_bearing(value.as_ref(), 28.0);
     text(value, 28.0, FontWeight::SEMI_BOLD).margin(Thickness::new(-bearing, 0.0, 0.0, 4.0))
@@ -271,12 +269,11 @@ fn leading_bearing(text: &str, size: f64) -> f64 {
     (per_em * size).max(0.0)
 }
 
-/// The app's SectionHeaderStyle: body strong, 24 px above and 8 below.
+/// Body strong, 24 px above and 8 below.
 pub fn section_header(value: impl AsRef<str>) -> TextBlock {
     body_strong(value).margin(Thickness::new(1.0, 24.0, 0.0, 8.0))
 }
 
-/// The app's BigNumberStyle.
 pub fn big_number(value: impl AsRef<str>) -> TextBlock {
     TextBlock::new()
         .text(value)
@@ -286,7 +283,6 @@ pub fn big_number(value: impl AsRef<str>) -> TextBlock {
         .character_spacing(-20)
 }
 
-/// The app's TileValueStyle.
 pub fn tile_value(value: impl AsRef<str>) -> TextBlock {
     TextBlock::new()
         .text(value)

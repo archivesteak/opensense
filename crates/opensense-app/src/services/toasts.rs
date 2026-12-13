@@ -1,4 +1,4 @@
-//! Windows notifications (toasts), as the C# app's `ToastService` showed them:
+//! Windows notifications (toasts):
 //!
 //! - The installed app registers with Windows App SDK app notifications as "OpenSense": a toast can replace the one
 //!   before it (same tag), and clicking one opens the window. The registration is per user and kept between runs, so

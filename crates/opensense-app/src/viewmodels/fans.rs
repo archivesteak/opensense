@@ -1,6 +1,5 @@
-//! Fan mode, Auto's boost, Custom boosts and curves, CoolBoost, the fan table and operating modes (C#'s
-//! `FanControlViewModel`). Nothing here talks to the engine: the app sends [`FanControlViewModel::profile`] once a change
-//! has settled ([`PUSH_DELAY`]).
+//! Fan mode, Auto's boost, Custom boosts and curves, CoolBoost, the fan table and operating modes. Nothing here talks
+//! to the engine: the app sends [`FanControlViewModel::profile`] once a change has settled ([`PUSH_DELAY`]).
 
 use std::time::Duration;
 
@@ -318,7 +317,7 @@ impl FanControlViewModel {
         listed
     }
 
-    // ----- What the user changes; each returns the push to schedule -----
+    // User changes; each returns the push generation to schedule, or None if unchanged.
 
     fn changed(&mut self) -> u64 {
         self.push_generation += 1;
@@ -410,7 +409,6 @@ impl FanControlViewModel {
         self.set_curve(fan, curve)
     }
 
-    /// How a Dust Defender start went.
     pub fn dust_defender_started(&mut self, result: DustDefenderStart) {
         self.dust_defender_refusal = match result {
             DustDefenderStart::Busy => Some(l10n::get("DustDefender_Busy").to_owned()),

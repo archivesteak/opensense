@@ -17,8 +17,6 @@ fn hex(color: &str) -> RgbColor {
     RgbColor::from_hex(Some(color))
 }
 
-// --- keyboard ----------------------------------------------------------------------------------
-
 /// The keyboard's settings id.
 pub const KEYBOARD_ID: &str = "Keyboard";
 
@@ -279,8 +277,6 @@ impl EcLight for EcKeyboard {
     }
 }
 
-// --- keyboard brightness -----------------------------------------------------------------------
-
 /// The keyboard's brightness, where the firmware has no effective WMI RGB control.
 pub struct EcKeyboardBrightness {
     device: LightingDeviceInfo,
@@ -347,8 +343,6 @@ impl EcLight for EcKeyboardBrightness {
         }))
     }
 }
-
-// --- light bars --------------------------------------------------------------------------------
 
 /// The light bars on the embedded controller, as one light: effects and brightness reach every bar at once, so only the
 /// static colours are per zone (the bars' zones one after another, front to rear). A rear bar of five or more zones
@@ -500,8 +494,6 @@ impl EcLight for EcLightBars {
         Ok(None)
     }
 }
-
-// --- logo --------------------------------------------------------------------------------------
 
 /// The logo's settings id.
 pub const LOGO_ID: &str = "Logo";

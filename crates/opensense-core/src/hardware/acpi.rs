@@ -122,7 +122,7 @@ fn read(table: &str, aml: &[u8]) -> Option<AcpiModeCode> {
             .filter(|c| c.value == OPERATING_MODE_SETTING)
         {
             // The mode is whatever the code compares with Quiet, Balanced and Performance (a local, or a Switch's
-            // temporary). Groups in the order their operands first appear, as LINQ's GroupBy.
+            // temporary), grouped in the order operands first appear.
             let all = comparisons(aml, setting.body, setting.end);
             let mut operands: Vec<&str> = Vec::new();
             for c in &all {
@@ -208,21 +208,27 @@ fn comparison_at(aml: &[u8], at: usize, end: usize) -> Option<Comparison> {
         return None;
     }
     let (length, size) = pkg_length(aml, at + 1)?;
-    if at + 1 + length > end {
+    let if_end = at.checked_add(1)?.checked_add(length)?;
+    if if_end > end {
         return None;
     }
+    let slice = &aml[..if_end];
     // LEqual, an operand and a constant: three bytes at least.
     let predicate = at + 1 + size;
-    if predicate + 3 > at + 1 + length || aml[predicate] != LEQUAL_OP {
+    if predicate + 3 > if_end || slice[predicate] != LEQUAL_OP {
         return None;
     }
-    let (operand, operand_size) = operand(aml, predicate + 1)?;
-    let (value, constant_size) = constant(aml, predicate + 1 + operand_size)?;
+    let (operand, operand_size) = operand(slice, predicate + 1)?;
+    let (value, constant_size) = constant(slice, predicate + 1 + operand_size)?;
+    let body = predicate + 1 + operand_size + constant_size;
+    if body > if_end {
+        return None;
+    }
     Some(Comparison {
         operand,
         value,
-        body: predicate + 1 + operand_size + constant_size,
-        end: at + 1 + length,
+        body,
+        end: if_end,
     })
 }
 

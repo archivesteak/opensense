@@ -7,7 +7,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, RwLock};
+use std::sync::{Arc, Condvar, Mutex, RwLock};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
@@ -31,6 +31,7 @@ use crate::hardware::acer_device::AcerDevice;
 use crate::hardware::hid::ec_hid::EcHidStatus;
 use crate::hardware::operating_mode_channel::OperatingModeChannel;
 use crate::hardware::system_info::PowerSource;
+use crate::lock;
 use crate::monitoring::LoadMonitor;
 use crate::monitoring::direct::DirectSensors;
 use crate::task::{Completer, Task};
@@ -108,12 +109,12 @@ enum Which {
 pub struct Control {
     pub device: AcerDevice,
     modes: OperatingModeChannel,
-    controllable: Vec<FanChannel>,
     load: Arc<dyn LoadMonitor>,
     power: Arc<dyn PowerSource>,
     direct: Arc<DirectSensors>,
     followers: BTreeMap<FanId, CurveFollower>,
     limit_followers: BTreeMap<FanId, CurveFollower>,
+    target_scratch: Vec<(FanId, (FanBehavior, Option<i32>))>,
 
     // Last sensor sample.
     last_sample: DateTime,
@@ -139,8 +140,11 @@ pub struct Control {
     applied_behavior: Option<BTreeMap<FanId, FanBehavior>>,
     applied_percent: BTreeMap<FanId, i32>,
     applied_mode: Option<OperatingMode>,
+    refused_mode: Option<OperatingMode>,
     applied_cool_boost: Option<bool>,
+    refused_cool_boost: Option<bool>,
     applied_fan_table: Option<FanTable>,
+    refused_fan_table: Option<FanTable>,
     last_assert: DateTime,
     touched_fans: bool,
     default_mode_checked: bool,
@@ -176,12 +180,9 @@ impl Control {
     }
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(|p| p.into_inner())
-}
-
 pub struct FanControlService {
     capabilities: DeviceCapabilities,
+    controllable: Vec<FanChannel>,
     clock: Clock,
     interval: Mutex<Duration>,
     queue: Mutex<Queue>,
@@ -219,7 +220,7 @@ impl FanControlService {
             modes,
             followers: controllable.iter().map(|f| (f.id, CurveFollower::default())).collect(),
             limit_followers: controllable.iter().map(|f| (f.id, CurveFollower::default())).collect(),
-            controllable,
+            target_scratch: Vec::with_capacity(controllable.len()),
             load,
             power,
             direct,
@@ -242,8 +243,11 @@ impl FanControlService {
             applied_behavior: None,
             applied_percent: BTreeMap::new(),
             applied_mode: None,
+            refused_mode: None,
             applied_cool_boost: None,
+            refused_cool_boost: None,
             applied_fan_table: None,
+            refused_fan_table: None,
             last_assert: NEVER,
             touched_fans: false,
             default_mode_checked: false,
@@ -264,6 +268,7 @@ impl FanControlService {
         let (completion, completer) = Task::new();
         Arc::new(FanControlService {
             capabilities,
+            controllable,
             clock: options.clock.unwrap_or_else(time::system_clock),
             interval: Mutex::new(Duration::from_secs(1)),
             queue: Mutex::new(Queue {
@@ -392,7 +397,7 @@ impl FanControlService {
         action: impl FnOnce(&FanControlService, &mut Control) -> Result<T> + Send + 'static,
     ) -> Task<T> {
         let (task, completer) = Task::new();
-        // A job that fails fails its own task, not the loop's tick (C# caught every exception per job).
+        // A job that panics fails its own task, not the loop's tick.
         self.enqueue(Box::new(move |service, control| {
             completer.complete(catch_panic(|| action(service, control)))
         }));
@@ -561,7 +566,8 @@ impl FanControlService {
         let profile = self.profile();
 
         // Profile changes wake the loop early; don't hammer the sensors when that happens.
-        if time::elapsed_at_least(c.last_sample, now, self.interval().mul_f64(0.8)) {
+        let sampled = time::elapsed_at_least(c.last_sample, now, self.interval().mul_f64(0.8));
+        if sampled {
             self.sample(c)?;
             c.last_sample = now;
         }
@@ -584,7 +590,7 @@ impl FanControlService {
             .as_mut()
             .and_then(|clocks| clocks.step(wanted, gpu_on, reapply, &mut |event| self.gpu_clock_event(event)));
         self.track_dust_defender(c, now)?;
-        let (effective, fan_lock, _boosting) = self.apply_fans(c, &profile, now, reapply)?;
+        let (effective, fan_lock, _boosting) = self.apply_fans(c, &profile, now, reapply, sampled)?;
 
         let telemetry = Telemetry {
             timestamp: now,
@@ -691,10 +697,9 @@ impl FanControlService {
             c.rpm.insert(fan.id, rpm);
         }
 
-        for i in 0..c.controllable.len() {
-            let (id, chip) = (c.controllable[i].id, c.controllable[i].chip);
-            if let Some(t) = self.curve_temperature(c, chip) {
-                let entry = c.curve_temps.entry(id).or_insert((0.0, 0));
+        for fan in &self.controllable {
+            if let Some(t) = self.curve_temperature(c, fan.chip) {
+                let entry = c.curve_temps.entry(fan.id).or_insert((0.0, 0));
                 *entry = (entry.0 + t, entry.1 + 1);
             }
         }
@@ -781,16 +786,24 @@ impl FanControlService {
         if !caps.has_operating_modes() {
             return self.restore_default_mode(c);
         }
+        if reapply {
+            c.refused_mode = None;
+        }
         let Some(target) = mode_policy::target(profile, &caps.operating_modes, c.limit, caps.mode_rules()) else {
+            c.refused_mode = None;
             return Ok(());
         };
-        if Some(target) == c.applied_mode && !reapply {
+        if c.refused_mode != Some(target) {
+            c.refused_mode = None;
+        }
+        if !reapply && (Some(target) == c.applied_mode || Some(target) == c.refused_mode) {
             return Ok(());
         }
 
         let before = c.applied_mode;
         if c.modes.write(&c.device, target)? {
             c.applied_mode = Some(target);
+            c.refused_mode = None;
             if supply_changed && before.is_some() && before != Some(target) {
                 self.notice(ControlNotice {
                     operating_mode: Some(target),
@@ -799,6 +812,7 @@ impl FanControlService {
                 });
             }
         } else {
+            c.refused_mode = Some(target);
             self.notice(ControlNotice {
                 operating_mode: Some(target),
                 ..ControlNotice::new(NoticeKind::OperatingModeRejected)
@@ -823,30 +837,48 @@ impl FanControlService {
     }
 
     fn apply_cool_boost(&self, c: &mut Control, profile: &ControlProfile, reapply: bool) -> Result<()> {
+        if reapply {
+            c.refused_cool_boost = None;
+        }
         let Some(wanted) = profile.cool_boost.filter(|_| self.capabilities.cool_boost) else {
+            c.refused_cool_boost = None;
             return Ok(());
         };
-        if Some(wanted) == c.applied_cool_boost && !reapply {
+        if c.refused_cool_boost != Some(wanted) {
+            c.refused_cool_boost = None;
+        }
+        if !reapply && (Some(wanted) == c.applied_cool_boost || Some(wanted) == c.refused_cool_boost) {
             return Ok(());
         }
         if c.device.set_cool_boost(wanted)? {
             c.applied_cool_boost = Some(wanted);
+            c.refused_cool_boost = None;
         } else {
+            c.refused_cool_boost = Some(wanted);
             self.notice(ControlNotice::new(NoticeKind::CoolBoostRejected));
         }
         Ok(())
     }
 
     fn apply_fan_table(&self, c: &mut Control, profile: &ControlProfile, reapply: bool) -> Result<()> {
+        if reapply {
+            c.refused_fan_table = None;
+        }
         let Some(wanted) = profile.fan_table.filter(|_| self.capabilities.fan_table) else {
+            c.refused_fan_table = None;
             return Ok(());
         };
-        if Some(wanted) == c.applied_fan_table && !reapply {
+        if c.refused_fan_table != Some(wanted) {
+            c.refused_fan_table = None;
+        }
+        if !reapply && (Some(wanted) == c.applied_fan_table || Some(wanted) == c.refused_fan_table) {
             return Ok(());
         }
         if c.device.set_fan_table(wanted)? {
             c.applied_fan_table = Some(wanted);
+            c.refused_fan_table = None;
         } else {
+            c.refused_fan_table = Some(wanted);
             self.notice(ControlNotice::new(NoticeKind::FanTableRejected));
         }
         Ok(())
@@ -859,6 +891,7 @@ impl FanControlService {
         profile: &Arc<ControlProfile>,
         now: DateTime,
         reapply: bool,
+        sampled: bool,
     ) -> Result<(FanControlMode, Option<FanLock>, bool)> {
         // The firmware is running the fans backwards to clear dust: leave them alone until it is done.
         if c.dust_since.is_some() {
@@ -884,13 +917,15 @@ impl FanControlService {
 
         // Failsafe: boosting without a CPU temperature is flying blind.
         if boosting && c.cpu_temp.is_none() {
-            c.cpu_misses += 1;
-            if c.cpu_misses >= FAILSAFE_AFTER_MISSES && !c.failsafe {
-                c.failsafe = true;
-                self.notice(ControlNotice {
-                    important: true,
-                    ..ControlNotice::new(NoticeKind::FansHandedBack)
-                });
+            if sampled {
+                c.cpu_misses += 1;
+                if c.cpu_misses >= FAILSAFE_AFTER_MISSES && !c.failsafe {
+                    c.failsafe = true;
+                    self.notice(ControlNotice {
+                        important: true,
+                        ..ControlNotice::new(NoticeKind::FansHandedBack)
+                    });
+                }
             }
         } else {
             c.cpu_misses = 0;
@@ -912,11 +947,11 @@ impl FanControlService {
             || Some(effective) != c.curve_mode
             || !c.curve_profile.as_ref().is_some_and(|p| Arc::ptr_eq(p, profile));
 
-        let controllable = c.controllable.clone();
-        let targets: BTreeMap<FanId, (FanBehavior, Option<i32>)> = controllable
-            .iter()
-            .map(|fan| (fan.id, self.target(c, fan, effective, boosting, profile, curve_step)))
-            .collect();
+        let mut targets = std::mem::take(&mut c.target_scratch);
+        targets.clear();
+        for fan in &self.controllable {
+            targets.push((fan.id, self.target(c, fan, effective, boosting, profile, curve_step)));
+        }
         if curve_step {
             c.curve_temps.clear();
             c.last_curve_step = now;
@@ -925,7 +960,7 @@ impl FanControlService {
         }
         let assert = reapply
             || (time::elapsed_at_least(c.last_assert, now, REASSERT_INTERVAL)
-                && targets.values().any(|t| t.0 == FanBehavior::Custom));
+                && targets.iter().any(|(_, t)| t.0 == FanBehavior::Custom));
         let behavior_due = match &c.applied_behavior {
             None => true,
             Some(applied) => assert || targets.iter().any(|(id, t)| applied.get(id) != Some(&t.0)),
@@ -935,12 +970,16 @@ impl FanControlService {
         // setting one acts at once: the speeds go first.
         let fixed_speeds = self.capabilities.fixed_fan_speeds;
         if fixed_speeds {
-            apply_fan_speeds(c, &targets, behavior_due)?;
+            apply_fan_speeds(c, &self.controllable, &targets, behavior_due)?;
         }
 
-        if behavior_due && !controllable.is_empty() {
-            let settings: Vec<(FanChannel, FanBehavior)> =
-                controllable.iter().map(|f| (f.clone(), targets[&f.id].0)).collect();
+        if behavior_due && !self.controllable.is_empty() {
+            let settings: Vec<(FanChannel, FanBehavior)> = self
+                .controllable
+                .iter()
+                .zip(targets.iter())
+                .map(|(f, (_, t))| (f.clone(), t.0))
+                .collect();
             if c.device.set_fan_behavior(&settings)? {
                 c.applied_behavior = Some(targets.iter().map(|(id, t)| (*id, t.0)).collect());
                 if !fixed_speeds {
@@ -951,12 +990,13 @@ impl FanControlService {
         }
 
         if !fixed_speeds {
-            apply_fan_speeds(c, &targets, assert)?;
+            apply_fan_speeds(c, &self.controllable, &targets, assert)?;
         }
 
         if assert {
             c.last_assert = now;
         }
+        c.target_scratch = targets;
         Ok((effective, fan_lock, boosting))
     }
 
@@ -978,19 +1018,15 @@ impl FanControlService {
 
         let caps = &self.capabilities;
         let manual = profile.manual_for(fan.id);
-        let curve = if mode == FanControlMode::Auto {
-            Some(anti_throttle::for_chip(fan.chip, c.limits))
+        let mut percent = if mode == FanControlMode::Auto {
+            self.follow_curve(c, fan, curve_step, Which::Curve, |limits| {
+                anti_throttle::for_chip(fan.chip, limits)
+            })
         } else if manual.use_curve {
-            Some(profile.curve_for(fan.id).curve)
+            self.follow_curve(c, fan, curve_step, Which::Curve, |_| profile.curve_for(fan.id).curve)
         } else {
-            None
-        };
-        let mut percent = match &curve {
-            None => {
-                c.follower(Which::Curve, fan.id).reset();
-                manual.percent
-            }
-            Some(curve) => self.follow_curve(c, fan, curve, curve_step, Which::Curve),
+            c.follower(Which::Curve, fan.id).reset();
+            manual.percent
         };
 
         // The firmware only boosts in tens: send the nearest one it does, not one it would round down.
@@ -1002,8 +1038,9 @@ impl FanControlService {
             let limit_boost = if mode == FanControlMode::Auto {
                 percent
             } else {
-                let limit_curve = anti_throttle::for_chip(fan.chip, c.limits);
-                fan_speed::nearest(self.follow_curve(c, fan, &limit_curve, curve_step, Which::Limit))
+                fan_speed::nearest(self.follow_curve(c, fan, curve_step, Which::Limit, |limits| {
+                    anti_throttle::for_chip(fan.chip, limits)
+                }))
             };
             if limit_boost > 0 {
                 return (FanBehavior::Max, None);
@@ -1023,7 +1060,14 @@ impl FanControlService {
         }
     }
 
-    fn follow_curve(&self, c: &mut Control, fan: &FanChannel, curve: &FanCurve, curve_step: bool, which: Which) -> i32 {
+    fn follow_curve(
+        &self,
+        c: &mut Control,
+        fan: &FanChannel,
+        curve_step: bool,
+        which: Which,
+        curve: impl FnOnce(ThermalLimits) -> FanCurve,
+    ) -> i32 {
         if !curve_step && let Some(held) = c.follower(which, fan.id).current() {
             return held;
         }
@@ -1031,10 +1075,12 @@ impl FanControlService {
             Some((sum, count)) if *count > 0 => Some(sum / *count as f64),
             _ => self.curve_temperature(c, fan.chip),
         };
+        let limits = c.limits;
         let gpu_asleep = c.gpu_asleep;
         let follower = c.follower(which, fan.id);
         if let Some(t) = temperature {
-            return follower.update(t, curve);
+            let curve = curve(limits);
+            return follower.update(t, &curve);
         }
         if fan.chip == FanChip::Gpu && gpu_asleep {
             // A sleeping GPU is cold: nothing to add.
@@ -1102,11 +1148,14 @@ impl FanControlService {
             .applied_behavior
             .as_ref()
             .is_none_or(|b| b.values().all(|b| *b == FanBehavior::Auto));
-        if !profile.safety.restore_auto_on_exit || !c.touched_fans || all_auto {
+        if !profile.safety.restore_auto_on_exit || !c.touched_fans || (all_auto && c.applied_percent.is_empty()) {
             return;
         }
-        let settings: Vec<(FanChannel, FanBehavior)> =
-            c.controllable.iter().map(|f| (f.clone(), FanBehavior::Auto)).collect();
+        let settings: Vec<(FanChannel, FanBehavior)> = self
+            .controllable
+            .iter()
+            .map(|f| (f.clone(), FanBehavior::Auto))
+            .collect();
         // Exiting anyway; the firmware keeps its last state.
         let _ = c.device.set_fan_behavior(&settings);
     }
@@ -1158,18 +1207,23 @@ impl FanControlService {
 }
 
 /// Sends each fan on Custom its speed, when it changed or `force`.
-fn apply_fan_speeds(c: &mut Control, targets: &BTreeMap<FanId, (FanBehavior, Option<i32>)>, force: bool) -> Result<()> {
-    for fan in c.controllable.clone() {
-        let (behavior, percent) = targets[&fan.id];
-        let Some(percent) = percent.filter(|_| behavior == FanBehavior::Custom) else {
+fn apply_fan_speeds(
+    c: &mut Control,
+    controllable: &[FanChannel],
+    targets: &[(FanId, (FanBehavior, Option<i32>))],
+    force: bool,
+) -> Result<()> {
+    for (fan, (_, (behavior, percent))) in controllable.iter().zip(targets.iter()) {
+        let Some(percent) = percent.filter(|_| *behavior == FanBehavior::Custom) else {
             c.applied_percent.remove(&fan.id);
             continue;
         };
         if !force && c.applied_percent.get(&fan.id) == Some(&percent) {
             continue;
         }
-        if c.device.set_fan_speed(&fan, percent)? {
+        if c.device.set_fan_speed(fan, percent)? {
             c.applied_percent.insert(fan.id, percent);
+            c.touched_fans = true;
         }
     }
     Ok(())

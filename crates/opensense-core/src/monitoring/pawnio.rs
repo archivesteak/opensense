@@ -2,10 +2,11 @@
 //! (https://pawnio.eu). It is installed system-wide by its own setup, and only elevated processes may use it. The
 //! modules are embedded from PawnIO.Modules (LGPL-2.1, see `pawnio/COPYING.LGPL-2.1`).
 
+use std::ffi::CStr;
 use std::sync::{Mutex, OnceLock};
 
 use opensense_contract::monitoring::SensorProblem;
-use windows::Win32::Foundation::HMODULE;
+use windows::Win32::Foundation::{FreeLibrary, HMODULE};
 use windows::Win32::System::LibraryLoader::{LOAD_WITH_ALTERED_SEARCH_PATH, LoadLibraryExW};
 use windows::core::HSTRING;
 use windows_registry::LOCAL_MACHINE;
@@ -42,12 +43,19 @@ impl Library {
         // SAFETY: a full path to the library PawnIO's setup installed; it stays loaded for the process's life.
         let module: HMODULE =
             unsafe { LoadLibraryExW(&HSTRING::from(path.as_os_str()), None, LOAD_WITH_ALTERED_SEARCH_PATH) }.ok()?;
-        Some(Library {
-            open: export!(module, "pawnio_open", Open)?,
-            load: export!(module, "pawnio_load", Load)?,
-            execute: export!(module, "pawnio_execute", Execute)?,
-            close: export!(module, "pawnio_close", Close)?,
-        })
+        let loaded = (|| {
+            Some(Library {
+                open: export!(module, "pawnio_open", Open)?,
+                load: export!(module, "pawnio_load", Load)?,
+                execute: export!(module, "pawnio_execute", Execute)?,
+                close: export!(module, "pawnio_close", Close)?,
+            })
+        })();
+        if loaded.is_none() {
+            // SAFETY: loaded above and not kept.
+            let _ = unsafe { FreeLibrary(module) };
+        }
+        loaded
     }
 }
 
@@ -102,16 +110,25 @@ impl PawnIOModule {
     }
 
     /// Runs `function` with one argument and one result; None if the driver refused.
-    pub fn call(&self, function: &str, argument: u64) -> Option<u64> {
-        let handle = self.handle.lock().unwrap_or_else(|p| p.into_inner());
+    pub fn call(&self, function: &CStr, argument: u64) -> Option<u64> {
+        let handle = crate::lock(&self.handle);
         if *handle == 0 {
             return None;
         }
-        let name: Vec<u8> = function.bytes().chain(std::iter::once(0)).collect();
         let mut output = 0u64;
         let mut written = 0usize;
-        // SAFETY: one argument in, room for one result out, as the counts say.
-        let hr = unsafe { (self.library.execute)(*handle, name.as_ptr(), &argument, 1, &mut output, 1, &mut written) };
+        // SAFETY: `function` is NUL-terminated; one argument in, room for one result out, as the counts say.
+        let hr = unsafe {
+            (self.library.execute)(
+                *handle,
+                function.as_ptr().cast::<u8>(),
+                &argument,
+                1,
+                &mut output,
+                1,
+                &mut written,
+            )
+        };
         (hr >= 0 && written == 1).then_some(output)
     }
 }

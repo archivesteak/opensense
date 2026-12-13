@@ -24,7 +24,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|p| p.into_inner())
 }
 
-/// Starts the engine, serves it on the pipe, and hands the fans back when the service stops (C#'s `EngineHost`).
+/// Starts the engine, serves it on the pipe, and hands the fans back when the service stops.
 struct EngineHost {
     engine: Arc<OpenSenseEngine>,
     pipe: Mutex<Option<Arc<PipeServer>>>,
@@ -124,8 +124,7 @@ fn wait_for_ctrl_c() {
 fn main() {
     let secured = opensense_core::settings::secure_machine_directory();
     FileLog::new(paths::machine_directory().join("logs"), "service-", LevelFilter::Warn).install();
-    // A service's stderr goes nowhere: a panic (which ends only its thread, or is caught where C# caught every
-    // exception) goes into the log, as the CLR put the C# service's unhandled exceptions in the event log.
+    // A service's stderr goes nowhere, so panics are written to the log before unwinding.
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         log::error!("{info}");

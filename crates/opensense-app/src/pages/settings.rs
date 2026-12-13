@@ -1,5 +1,5 @@
-//! The Settings page (C#'s SettingsPage.xaml): starting with Windows and opening the window, appearance, the laptop and
-//! what OpenSense may change on it, updates, troubleshooting and about.
+//! The Settings page: starting with Windows and opening the window, appearance, the laptop and what OpenSense may
+//! change on it, updates, troubleshooting and about.
 
 use std::cell::RefCell;
 
@@ -417,7 +417,7 @@ fn about(model: &Model, theme: Theme, width: f64, column: &mut Vec<View>) {
     column.push(SettingsExpander::new(header).items(items).view(theme, width));
 }
 
-/// The logo as the C# app's BitmapIcon drew it: scaled to the 20 px icon's size in pixels once per display scale.
+/// The logo scaled to the 20 px icon's size in pixels once per display scale.
 fn logo_icon(hwnd: Option<isize>) -> EncodedImage {
     thread_local! {
         static SCALED: RefCell<Option<(u32, EncodedImage)>> = const { RefCell::new(None) };

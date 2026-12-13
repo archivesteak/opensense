@@ -1,5 +1,4 @@
-//! A fake laptop that answers the Acer WMI protocol with a simple thermal model, and the engine's view of it (C#'s
-//! SimulatedLaptop.cs).
+//! A fake laptop that answers the Acer WMI protocol with a simple thermal model, and the engine's view of it.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -46,7 +45,7 @@ pub enum SimulatedModel {
     Predator2024,
 }
 
-/// A small deterministic generator (the C# simulation used `Random(seed)`; nothing depends on its exact numbers).
+/// A small deterministic generator (nothing depends on its exact numbers).
 struct Random(u64);
 
 impl Random {
@@ -126,7 +125,6 @@ pub struct Simulation {
     /// The AN515-57's answer until something picks a curve.
     pub fan_table: u8,
 
-    // Keyboard state.
     pub backlight: Vec<u8>,
     zone_colors: [RgbColor; 4],
     zones_on: u64,
@@ -149,7 +147,6 @@ pub struct Simulation {
     logo_color: u64,
     logo_behavior: u64,
 
-    // Battery and USB power.
     pub health_mode: bool,
     calibrating: bool,
     /// The AN515-57's factory answer: never set.
@@ -832,7 +829,7 @@ impl WmiTransport for SimulatedTransport {
         if !s.is_predator() || class != bios::LIST_CLASS || property != bios::LIST_PROPERTY {
             return Ok(Vec::new());
         }
-        // In the order the C# dictionary listed them.
+        // Preserve the simulated BIOS table order rather than BTreeMap's alphabetical order.
         let order = ["Wi-Fi", "Lid Open Resume", "Battery Threshold", "Type C"];
         let mut list: Vec<String> = order
             .iter()
@@ -844,10 +841,6 @@ impl WmiTransport for SimulatedTransport {
         list.push("Camera Shutter, ".to_owned());
         list.push(format!("{}, Unsupported", bios::SUPERVISOR_PASSWORD));
         Ok(list)
-    }
-
-    fn has_array_input(&self, _class: &str, method: &str) -> Result<bool> {
-        Ok(method == "SetGamingKBBacklight")
     }
 }
 
@@ -1057,7 +1050,6 @@ impl Machine for SharedMachine {
     }
 }
 
-/// Reads the simulated laptop's load.
 pub struct SimulatedLoadMonitor(pub Arc<SimulatedTransport>);
 
 impl LoadMonitor for SimulatedLoadMonitor {

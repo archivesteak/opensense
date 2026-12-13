@@ -1,11 +1,11 @@
-//! Work that finishes later, on threads: the engine's stand-in for C#'s `Task`, `TaskCompletionSource` and
-//! `CancellationToken`. A [`Task`] is a result some thread will set once; any number of threads can wait for it or
-//! run something when it is set.
+//! Work that finishes later, on threads: a [`Task`] is a result some thread will set once; any number of threads can
+//! wait for it or run something when it is set.
 
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use crate::error::{Error, Result, catch_panic};
+use crate::lock;
 
 type Continuation = Box<dyn FnOnce() + Send>;
 
@@ -37,13 +37,7 @@ pub struct Completer<T: Send + 'static> {
     cell: Option<Arc<Cell<T>>>,
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    // A panic elsewhere leaves the data as it was; going on is better than failing every later call.
-    mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
-}
-
 impl<T: Send + 'static> Task<T> {
-    /// A task and what completes it.
     pub fn new() -> (Task<T>, Completer<T>) {
         let cell = Arc::new(Cell {
             state: Mutex::new(State {
@@ -56,7 +50,7 @@ impl<T: Send + 'static> Task<T> {
     }
 
     /// A task that is already done.
-    pub fn from_result(result: Result<T>) -> Task<T> {
+    pub(crate) fn from_result(result: Result<T>) -> Task<T> {
         let (task, completer) = Task::new();
         completer.complete(result);
         task
@@ -66,16 +60,12 @@ impl<T: Send + 'static> Task<T> {
         Task::from_result(Ok(value))
     }
 
-    pub fn failed(error: Error) -> Task<T> {
-        Task::from_result(Err(error))
-    }
-
-    /// Runs `work` on a thread of its own (C#'s `Task.Run`).
+    /// Runs `work` on a thread of its own.
     pub fn spawn(name: &str, work: impl FnOnce() -> Result<T> + Send + 'static) -> Task<T> {
         let (task, completer) = Task::new();
         let spawned = std::thread::Builder::new()
             .name(name.to_owned())
-            // A failure fails the task with its message, as an exception faulted C#'s task.
+            // A panic fails the task with its message.
             .spawn(move || completer.complete(catch_panic(work)));
         if let Err(error) = spawned {
             // The completer went down with the closure: the task already failed with Stopped; say why instead.
@@ -141,18 +131,10 @@ impl<T: Send + 'static> Task<T> {
             _ => Ok(()),
         }
     }
-
-    /// Like [`Task::join`], giving up after `timeout` with [`Error::Timeout`].
-    pub fn join_timeout(&self, timeout: Duration) -> Result<()> {
-        if !self.wait_done(timeout) {
-            return Err(Error::Timeout("The work did not finish in time.".to_owned()));
-        }
-        self.join()
-    }
 }
 
 impl<T: Clone + Send + 'static> Task<T> {
-    /// Waits for the result (C#'s `GetAwaiter().GetResult()`).
+    /// Waits for the result.
     pub fn wait(&self) -> Result<T> {
         self.wait_until_done().result.clone().expect("done")
     }
@@ -168,7 +150,7 @@ impl<T: Clone + Send + 'static> Task<T> {
 }
 
 impl Task<()> {
-    /// Done when every one of `tasks` is: failed with the first failure among them, if any (C#'s `Task.WhenAll`).
+    /// Done when every one of `tasks` is: failed with the first failure among them, if any.
     pub fn when_all(tasks: Vec<Task<()>>) -> Task<()> {
         let (all, completer) = Task::new();
         let remaining = Arc::new(Mutex::new((tasks.len(), Some(completer), None::<Error>)));
@@ -231,7 +213,7 @@ impl<T: Send + 'static> Drop for Completer<T> {
     }
 }
 
-/// Tells work that its owner is stopping (C#'s `CancellationToken`). Cloning shares it.
+/// Tells work that its owner is stopping. Cloning shares it.
 #[derive(Clone, Default)]
 pub struct CancelToken {
     inner: Arc<(Mutex<bool>, Condvar)>,
@@ -272,8 +254,7 @@ impl CancelToken {
 }
 
 /// Background work and resume delays of a service, so a replaced service can't keep using its devices: once stopped,
-/// nothing new starts, running work sees its token cancelled, and [`Lifetime::stop`] is done when all of it is
-/// (C#'s `ServiceLifetime`).
+/// nothing new starts, running work sees its token cancelled, and [`Lifetime::stop`] is done when all of it is.
 pub struct Lifetime {
     token: CancelToken,
     work: Mutex<(bool, Vec<Task<()>>)>,
@@ -367,9 +348,8 @@ struct TimerState {
     disposed: bool,
 }
 
-/// A one-shot timer that can be armed again (C#'s `Timer` with `Change(due, Infinite)`): the callback runs on the
-/// timer's own thread, once per arming. Disposing it doesn't wait for a callback in progress, so the callback may take
-/// locks its owner holds while disposing.
+/// A one-shot timer that can be armed again: the callback runs on the timer's own thread, once per arming. Disposing it
+/// doesn't wait for a callback in progress, so the callback may take locks its owner holds while disposing.
 pub struct Timer {
     shared: Arc<(Mutex<TimerState>, Condvar)>,
 }
@@ -384,6 +364,7 @@ impl Timer {
             Condvar::new(),
         ));
         let state = shared.clone();
+        let timer_name = name.to_owned();
         let spawned = std::thread::Builder::new().name(name.to_owned()).spawn(move || {
             loop {
                 {
@@ -406,7 +387,12 @@ impl Timer {
                         }
                     }
                 }
-                callback();
+                if let Err(error) = catch_panic(|| {
+                    callback();
+                    Ok(())
+                }) {
+                    log::error!("Timer callback '{timer_name}' panicked: {error}");
+                }
             }
         });
         if spawned.is_err() {

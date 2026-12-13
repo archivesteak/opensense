@@ -1,6 +1,6 @@
-//! The Windows Community Toolkit's `Segmented` control as the C# app showed it (its default style): segments in a
-//! tinted, outlined strip; the selected one raised like a button, with a short accent pill under its text. Each segment
-//! is a WinUI button (subtle until selected), so focus, keyboard and screen readers work as with any button.
+//! The Windows Community Toolkit's `Segmented` control (default style): segments in a tinted, outlined strip; the
+//! selected one raised like a button, with a short accent pill under its text. Each segment is a WinUI button (subtle
+//! until selected), so focus, keyboard and screen readers work as with any button.
 
 use windows_reactor::{
     Border, Button, ButtonStyle, Callback, CornerRadius, FontIcon, Grid, GridLength, HorizontalAlignment, Orientation,
@@ -98,8 +98,7 @@ fn segment_button(segment: &Segment, selected: bool, enabled: bool, theme: Theme
         .text(&segment.text)
         .vertical_alignment(VerticalAlignment::Center)
         .grid_column(column);
-    // 20 px wide at 115 % and its foot on the bottom edge, measured on the C# app (the bottom padding below lifts the
-    // text, not the pill).
+    // 20 px wide at 115 % and its foot on the bottom edge (the bottom padding below lifts the text, not the pill).
     let pill = Border::new()
         .width(17.4)
         .height(3.0)
@@ -124,7 +123,7 @@ fn segment_button(segment: &Segment, selected: bool, enabled: bool, theme: Theme
             )),
         None => Grid::new().children((text, pill)),
     };
-    // 32 high with its edge; the text centred 1 px above the middle, as on the C# app.
+    // 32 high with its edge; the text centred 1 px above the middle.
     let button = Button::new()
         .content(body)
         .padding(Thickness::new(12.0, 0.0, 12.0, 1.0))

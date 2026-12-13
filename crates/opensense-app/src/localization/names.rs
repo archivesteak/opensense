@@ -1,4 +1,4 @@
-//! Words, in the app's language, for the values the engine reports (C#'s `Names`).
+//! Words, in the app's language, for the values the engine reports.
 
 use opensense_contract::bios::BiosChangeResult;
 use opensense_contract::control::{ControlNotice, FanControlMode, FanLock, NoticeKind, PowerLimit};
@@ -241,7 +241,6 @@ pub fn fan_lock(reason: FanLock) -> &'static str {
     }
 }
 
-/// A notice's title and message.
 pub fn notice(notice: &ControlNotice) -> (String, String) {
     let fan_control = || get("Notice_FanControl_Title").to_owned();
     let keyboard = || get("Notice_Keyboard_Title").to_owned();

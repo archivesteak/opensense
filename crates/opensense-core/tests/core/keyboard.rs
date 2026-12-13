@@ -1,4 +1,4 @@
-//! C#'s KeyboardTests (protocol, SMBIOS, service) and FnLockTests.
+//! Keyboard protocol, SMBIOS, service, and Fn lock tests.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -47,8 +47,6 @@ fn payload(
         KeyboardPayloadLayout::NitroSense,
     )
 }
-
-// ---- KeyboardProtocolTests
 
 #[test]
 fn static_payload_matches_acer_service_layout() {
@@ -227,8 +225,6 @@ fn zone_read_back_encodings() {
     assert_eq!(vec![true, false], kp::zone_enable_value(0x100_0000_0000, 2));
 }
 
-// ---- SmbiosTests
-
 /// Acer structures captured from an AN515-57 (BIOS V1.17), plus the end-of-table marker.
 fn an515_tables() -> Vec<u8> {
     unhex(concat!(
@@ -308,8 +304,6 @@ fn record_0x17_of_1_means_light_bars_on_the_embedded_controller() {
     assert!(with(1).has_ec_light_bars());
     assert!(!with(2).has_ec_light_bars()); // USB light bars
 }
-
-// ---- KeyboardServiceTests
 
 fn create(time: Option<Arc<dyn TimeProvider>>) -> (Arc<KeyboardService>, Arc<SimulatedTransport>) {
     let laptop = SimulatedTransport::new(SimulatedModel::Nitro2021, 1, None);
@@ -395,8 +389,6 @@ fn null_settings_leave_firmware_untouched() {
     assert_eq!(KeyboardEffect::Static as u8, laptop.backlight()[0]);
 }
 
-// ---- FnLockTests
-
 /// Misc setting 0x0F (Fn lock) as a test sets it; anything else as the fake firmware answers it.
 struct FnLockFirmware {
     other: Arc<FakeFirmware>,
@@ -470,10 +462,6 @@ impl WmiTransport for FnLockFirmware {
 
     fn read_strings(&self, class: &str, property: &str) -> Result<Vec<String>> {
         self.other.read_strings(class, property)
-    }
-
-    fn has_array_input(&self, class: &str, method: &str) -> Result<bool> {
-        self.other.has_array_input(class, method)
     }
 }
 

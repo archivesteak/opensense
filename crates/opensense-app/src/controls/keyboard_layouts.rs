@@ -23,7 +23,7 @@ impl Rect {
         self.y + self.height
     }
 
-    /// The smallest rectangle holding both (Windows.Foundation.Rect.Union).
+    /// The smallest rectangle holding both.
     pub fn union(&self, other: &Rect) -> Rect {
         let (x, y) = (self.x.min(other.x), self.y.min(other.y));
         Rect {
@@ -57,7 +57,7 @@ pub struct KeyLayout {
     pub keys: Vec<LayoutKey>,
 }
 
-/// The layout's keys, read once.
+/// The standard layout's keys, read once.
 pub fn get(kind: KeyboardLayout) -> &'static KeyLayout {
     static LAYOUTS: OnceLock<[KeyLayout; 3]> = OnceLock::new();
     let layouts = LAYOUTS.get_or_init(|| {
@@ -65,6 +65,24 @@ pub fn get(kind: KeyboardLayout) -> &'static KeyLayout {
             parse(include_str!("../../assets/Layouts/ansi.json")),
             parse(include_str!("../../assets/Layouts/iso.json")),
             parse(include_str!("../../assets/Layouts/jis.json")),
+        ]
+    });
+    match kind {
+        KeyboardLayout::Ansi => &layouts[0],
+        KeyboardLayout::Iso => &layouts[1],
+        KeyboardLayout::Jis => &layouts[2],
+    }
+}
+
+/// The Predator full-size per-key layout (Helios 16/18): 16-key top row, media and power keys above the keypad,
+/// PredatorSense at the keypad's top-left, full-height inverted-T arrows and 1u Numpad 0.
+pub fn predator(kind: KeyboardLayout) -> &'static KeyLayout {
+    static LAYOUTS: OnceLock<[KeyLayout; 3]> = OnceLock::new();
+    let layouts = LAYOUTS.get_or_init(|| {
+        [
+            parse(include_str!("../../assets/Layouts/predator-ansi.json")),
+            parse(include_str!("../../assets/Layouts/predator-iso.json")),
+            parse(include_str!("../../assets/Layouts/predator-jis.json")),
         ]
     });
     match kind {
@@ -128,5 +146,39 @@ mod tests {
         }
         assert!(on_any_layout("KeyW"));
         assert!(!on_any_layout("Power"));
+    }
+
+    #[test]
+    fn predator_layouts_have_unique_non_overlapping_keys() {
+        let expected = [
+            (KeyboardLayout::Ansi, 103),
+            (KeyboardLayout::Iso, 104),
+            (KeyboardLayout::Jis, 107),
+        ];
+        for (kind, count) in expected {
+            let layout = predator(kind);
+            assert_eq!(count, layout.keys.len(), "{kind:?}");
+            let mut seen = HashSet::new();
+            for key in &layout.keys {
+                assert!(seen.insert(key.code.as_str()), "duplicate {} in {kind:?}", key.code);
+                assert!(!key.rects.is_empty(), "empty rects for {} in {kind:?}", key.code);
+            }
+            for (i, a) in layout.keys.iter().enumerate() {
+                for b in &layout.keys[i + 1..] {
+                    for ra in &a.rects {
+                        for rb in &b.rects {
+                            let overlap_x = ra.x.max(rb.x) < ra.right().min(rb.right()) - 1e-6;
+                            let overlap_y = ra.y.max(rb.y) < ra.bottom().min(rb.bottom()) - 1e-6;
+                            assert!(
+                                !(overlap_x && overlap_y),
+                                "{kind:?}: {} ({ra:?}) overlaps {} ({rb:?})",
+                                a.code,
+                                b.code
+                            );
+                        }
+                    }
+                }
+            }
+        }
     }
 }

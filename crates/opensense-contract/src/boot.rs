@@ -303,7 +303,6 @@ wire_enum! {
 pub struct BootLogoState {
     /// A picture replaces Acer's logo.
     pub custom: bool,
-    /// The custom picture's format.
     pub format: Option<BootLogoFormat>,
     /// The custom picture, unless it is larger than [`rules::MAX_BYTES`].
     #[serde(with = "base64_bytes_opt")]

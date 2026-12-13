@@ -1,4 +1,4 @@
-//! In-app notices, shown as info bars above the page (C#'s `NotificationService`).
+//! In-app notices, shown as info bars above the page.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Severity {

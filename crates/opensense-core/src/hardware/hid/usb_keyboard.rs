@@ -44,13 +44,23 @@ impl UsbKeyboardDevice {
     /// Opens the first keyboard Acer's software knows; None when there is none. `sleep` waits between reports (tests
     /// pass a no-op).
     pub fn open(bus: Arc<dyn HidBus>, sleep: Option<Sleep>) -> Option<UsbKeyboardDevice> {
-        for info in bus.enumerate().into_iter().filter(protocol::is_command_interface) {
+        let devices = bus.enumerate();
+        Self::open_from(bus, &devices, sleep)
+    }
+
+    /// Opens the first keyboard Acer's software knows from a pre-enumerated HID snapshot.
+    pub fn open_from(
+        bus: Arc<dyn HidBus>,
+        devices: &[HidDeviceInfo],
+        sleep: Option<Sleep>,
+    ) -> Option<UsbKeyboardDevice> {
+        for info in devices.iter().filter(|d| protocol::is_command_interface(d)) {
             let model =
                 protocol::find(info.vendor_id, info.product_id).expect("a command interface is a known keyboard");
             let same = move |d: &HidDeviceInfo| d.vendor_id == model.vendor_id && d.product_id == model.product_id;
             let Some(commands) = HidChannel::open_info(
                 bus.clone(),
-                &info,
+                info,
                 Arc::new(move |d: &HidDeviceInfo| same(d) && protocol::is_command_interface(d)),
             ) else {
                 continue;
@@ -61,8 +71,9 @@ impl UsbKeyboardDevice {
                 if protocol::is_lighting_interface(commands.info()) {
                     shared = true;
                 } else {
-                    lighting = HidChannel::open(
+                    lighting = HidChannel::open_from(
                         bus.clone(),
+                        devices,
                         Arc::new(move |d: &HidDeviceInfo| same(d) && protocol::is_lighting_interface(d)),
                     );
                 }
@@ -87,7 +98,7 @@ impl UsbKeyboardDevice {
     }
 
     fn channels(&self) -> MutexGuard<'_, Channels> {
-        self.channels.lock().unwrap_or_else(|p| p.into_inner())
+        crate::lock(&self.channels)
     }
 
     pub fn model(&self) -> &UsbKeyboardModel {
@@ -99,7 +110,6 @@ impl UsbKeyboardDevice {
         self.leds.as_ref()
     }
 
-    /// It has a lighting interface.
     pub fn has_lighting(&self) -> bool {
         let channels = self.channels();
         channels.shared || channels.lighting.is_some()
@@ -107,6 +117,19 @@ impl UsbKeyboardDevice {
 
     pub fn info(&self) -> &HidDeviceInfo {
         &self.info
+    }
+
+    /// The HID paths of all live channels on this keyboard (command interface and, when separate, lighting interface).
+    pub fn paths(&self) -> Vec<String> {
+        let channels = self.channels();
+        let mut paths = vec![channels.commands.info().path.clone()];
+        if let Some(lighting) = &channels.lighting {
+            let path = lighting.info().path.clone();
+            if !paths.iter().any(|p| p.eq_ignore_ascii_case(&path)) {
+                paths.push(path);
+            }
+        }
+        paths
     }
 
     /// Whether the backlight goes off after 30 s; None without an answer.
@@ -127,12 +150,6 @@ impl UsbKeyboardDevice {
 
     pub fn write_windows_key_enabled(&self, enabled: bool) -> bool {
         self.channels().commands.set_feature(&protocol::windows_keys(!enabled))
-    }
-
-    /// The lights' brightness (0..100); None without an answer.
-    pub fn read_brightness(&self) -> Option<i32> {
-        self.ask(&protocol::read_state())
-            .map(|a| protocol::decode_brightness(&a))
     }
 
     /// Sends lighting commands 15 ms apart, or the verified 50 ms for the legacy Darfon keyboard.

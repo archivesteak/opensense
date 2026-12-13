@@ -20,8 +20,8 @@ const fn option(tag: &'static str, native_name: &'static str) -> LanguageOption 
     LanguageOption { tag, native_name }
 }
 
-/// One entry per Strings folder, named as Windows lists them, in the order the Settings page lists them (the C# app's
-/// invariant-culture sort of the names).
+/// One entry per Strings folder, named as Windows lists them, in the order the Settings page lists them (sorted by
+/// native name).
 #[allow(non_upper_case_globals)]
 pub const Available: &[LanguageOption] = &[
     option("id-ID", "Bahasa Indonesia"),
@@ -91,9 +91,8 @@ pub fn apply_to_windows(tag: &str) {
     }
 }
 
-/// Matches the user's Windows languages, in their order, against the translations as the resource system matched
-/// them for the C# app: the exact tag, else the same language in the same script (Chinese and Serbian translations
-/// differ by script), preferring the same region.
+/// Matches the user's Windows languages, in their order, against the translations: the exact tag, else the same
+/// language in the same script (Chinese and Serbian translations differ by script), preferring the same region.
 fn best_match() -> Option<&'static str> {
     let languages = GlobalizationPreferences::Languages().ok()?;
     languages.into_iter().find_map(|tag| match_tag(&tag.to_string_lossy()))

@@ -59,6 +59,7 @@ pub struct HidHotkeyWatcher {
     bus: Arc<dyn HidBus>,
     handler: HidHotkeyHandler,
     stopping: Arc<AtomicBool>,
+    sync_lock: Mutex<()>,
     watched: Mutex<BTreeMap<String, Watched>>,
 }
 
@@ -69,6 +70,7 @@ impl HidHotkeyWatcher {
             bus: bus.clone(),
             handler,
             stopping: Arc::new(AtomicBool::new(false)),
+            sync_lock: Mutex::new(()),
             watched: Mutex::new(BTreeMap::new()),
         });
         let devices = bus.enumerate();
@@ -79,6 +81,7 @@ impl HidHotkeyWatcher {
     /// Reconciles the open readers against `devices`: closes removed or dead handles, and opens any newly arrived
     /// matching `0x0088/0x0001` interface.
     pub fn sync(&self, devices: &[HidDeviceInfo]) {
+        let _sync = crate::lock(&self.sync_lock);
         if self.stopping.load(Ordering::SeqCst) {
             return;
         }

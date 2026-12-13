@@ -1,9 +1,6 @@
 //! The BIOS's own settings (Acer's settings interface, 2025 Predators on): what they are, who may change them, and the
 //! text the firmware speaks. Pure.
 
-use std::sync::LazyLock;
-
-use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 use crate::wire::wire_enum;
@@ -157,8 +154,8 @@ const SAFE: &[&str] = &[
 /// Ordinal, ignoring case (.NET's `OrdinalIgnoreCase` on these ASCII names).
 fn same_name(a: &str, b: &str) -> bool {
     a.chars()
-        .map(|c| c.to_uppercase().collect::<String>())
-        .eq(b.chars().map(|c| c.to_uppercase().collect::<String>()))
+        .flat_map(char::to_uppercase)
+        .eq(b.chars().flat_map(char::to_uppercase))
 }
 
 pub fn risk_of(name: &str) -> BiosRisk {
@@ -173,13 +170,6 @@ pub fn is_password(name: &str) -> bool {
     same_name(name, SUPERVISOR_PASSWORD) || same_name(name, USER_PASSWORD)
 }
 
-static SETTING_LINE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^(?<name>.+?),\s*(?<current>[^\[\]]*?)\s*(?:\[(?<options>[^\]]*)\])?\s*$").expect("valid pattern")
-});
-
-static STATUS_TEXT: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^\s*0x(?<code>[0-9A-Fa-f]{1,2})(?:[^0-9A-Fa-f]|$)").expect("valid pattern"));
-
 /// The settings in the `ListBIOSSettings` strings, in their order. A setting this laptop lacks has an empty string (or
 /// none the BIOS could list); those, and anything not in the form "Name, Current[Value;Value;]", are left out.
 pub fn parse_list<'a>(lines: impl IntoIterator<Item = &'a str>) -> Vec<BiosSetting> {
@@ -187,13 +177,33 @@ pub fn parse_list<'a>(lines: impl IntoIterator<Item = &'a str>) -> Vec<BiosSetti
 }
 
 /// One setting from "Name, Current[Value;Value;]". A password has no values: the BIOS lists it as "Name, Unsupported".
-pub fn parse_setting(line: &str) -> Option<BiosSetting> {
-    let captures = SETTING_LINE.captures(line)?;
-    let name = captures.name("name")?.as_str().trim();
-    let current = captures.name("current").map_or("", |m| m.as_str()).trim();
+fn parse_setting(line: &str) -> Option<BiosSetting> {
+    let (raw_name, rest) = line.split_once(',')?;
+    if raw_name.is_empty() || raw_name.contains('\n') {
+        return None;
+    }
+    let name = raw_name.trim();
     if name.is_empty() {
         return None;
     }
+    let rest = rest.trim();
+    let (current, raw_options) = if let Some(open) = rest.find('[') {
+        let before = &rest[..open];
+        if before.contains(']') {
+            return None;
+        }
+        let after_open = &rest[open + 1..];
+        let close = after_open.find(']')?;
+        if !after_open[close + 1..].trim().is_empty() {
+            return None;
+        }
+        (before.trim(), Some(&after_open[..close]))
+    } else {
+        if rest.contains(']') {
+            return None;
+        }
+        (rest, None)
+    };
     if is_password(name) {
         return Some(BiosSetting {
             name: name.to_owned(),
@@ -203,11 +213,9 @@ pub fn parse_setting(line: &str) -> Option<BiosSetting> {
             risk: risk_of(name),
         });
     }
-    let options: Vec<String> = captures
-        .name("options")
-        .map(|m| {
-            m.as_str()
-                .split(';')
+    let options: Vec<String> = raw_options
+        .map(|opts| {
+            opts.split(';')
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
                 .map(str::to_owned)
@@ -223,13 +231,19 @@ pub fn parse_setting(line: &str) -> Option<BiosSetting> {
     })
 }
 
+fn parse_status_code(text: &str) -> Option<u8> {
+    let rest = text.trim_start().strip_prefix("0x")?;
+    let hex_len = rest.bytes().take_while(|b| b.is_ascii_hexdigit()).count();
+    if !(1..=2).contains(&hex_len) {
+        return None;
+    }
+    u8::from_str_radix(&rest[..hex_len], 16).ok()
+}
+
 /// What a method's `Return` text says: it starts with the status, as in "0x02 - Incorrect Password" (0 done, 8 done once
 /// the laptop restarts, 1 not supported, 2 wrong password, 3 wrong parameters, 7 too many tries).
 pub fn result(text: Option<&str>) -> BiosChangeResult {
-    let Some(code) = text
-        .and_then(|t| STATUS_TEXT.captures(t))
-        .and_then(|c| u8::from_str_radix(&c["code"], 16).ok())
-    else {
+    let Some(code) = text.and_then(parse_status_code) else {
         return BiosChangeResult::Failed;
     };
     match code {
