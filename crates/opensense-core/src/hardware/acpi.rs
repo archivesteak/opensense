@@ -1,8 +1,9 @@
 //! The firmware's ACPI tables, and what its code does with an operating-mode write.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 
 use opensense_contract::hardware::OperatingMode;
+#[cfg(windows)]
 use windows_registry::{Key, LOCAL_MACHINE};
 
 /// An ACPI table as the firmware gave it to Windows. `name` is Windows' name for it: its signature, or SSD1, SSD2… for
@@ -23,6 +24,7 @@ impl AcpiTable {
 
     /// Every table, from the copies Windows keeps under `HKLM\HARDWARE\ACPI` (`GetSystemFirmwareTable` returns only the
     /// first SSDT); empty where they can't be read.
+    #[cfg(windows)]
     pub fn read_all() -> Vec<AcpiTable> {
         let mut tables = Vec::new();
         let Ok(root) = LOCAL_MACHINE.open(r"HARDWARE\ACPI") else {
@@ -41,6 +43,7 @@ impl AcpiTable {
 }
 
 // A table is the value "00000000" a few keys down (signature\OEM id\table id\revision).
+#[cfg(windows)]
 fn collect(name: &str, key: &Key, tables: &mut Vec<AcpiTable>) {
     if let Ok(data) = key.get_bytes("00000000") {
         tables.push(AcpiTable::new(name, data));
@@ -77,9 +80,17 @@ const RETURN_OP: u8 = 0xA4;
 const SET_MISC_SETTING: i32 = 0x16;
 const OPERATING_MODE_SETTING: i32 = 0x0B;
 
+/// A local (`0x60..=0x67`), an argument (`0x68..=0x6E`) or a Switch temporary (`_T_n`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Operand {
+    Local(u8),
+    Arg(u8),
+    Temp([u8; 4]),
+}
+
 /// An `If (operand == constant)` block: its statements start at `body` and it ends at `end`.
 struct Comparison {
-    operand: String,
+    operand: Operand,
     value: i32,
     body: usize,
     end: usize,
@@ -124,29 +135,36 @@ fn read(table: &str, aml: &[u8]) -> Option<AcpiModeCode> {
             // The mode is whatever the code compares with Quiet, Balanced and Performance (a local, or a Switch's
             // temporary), grouped in the order operands first appear.
             let all = comparisons(aml, setting.body, setting.end);
-            let mut operands: Vec<&str> = Vec::new();
+            let mut seen: Vec<Operand> = Vec::new();
+            let mut chosen = None;
             for c in &all {
-                if !operands.contains(&c.operand.as_str()) {
-                    operands.push(&c.operand);
+                if seen.contains(&c.operand) {
+                    continue;
+                }
+                seen.push(c.operand);
+                let (mut quiet, mut balanced, mut perf) = (false, false, false);
+                for candidate in &all {
+                    if candidate.operand != c.operand {
+                        continue;
+                    }
+                    if candidate.value == OperatingMode::Quiet as i32 {
+                        quiet = true;
+                    } else if candidate.value == OperatingMode::Balanced as i32 {
+                        balanced = true;
+                    } else if candidate.value == OperatingMode::Performance as i32 {
+                        perf = true;
+                    }
+                }
+                if quiet && balanced && perf {
+                    chosen = Some(c.operand);
+                    break;
                 }
             }
-            let mode = operands
-                .into_iter()
-                .map(|op| all.iter().filter(|c| c.operand == op).collect::<Vec<_>>())
-                .find(|g| {
-                    [
-                        OperatingMode::Quiet,
-                        OperatingMode::Balanced,
-                        OperatingMode::Performance,
-                    ]
-                    .iter()
-                    .all(|m| g.iter().any(|c| c.value == *m as i32))
-                });
-            let Some(mode) = mode else {
+            let Some(mode_operand) = chosen else {
                 continue;
             };
             let mut places = BTreeMap::new();
-            for c in mode {
+            for c in all.iter().filter(|c| c.operand == mode_operand) {
                 if c.value <= u8::MAX as i32 && acts(aml, c.body, c.end, &returned) {
                     *places.entry(c.value as u8).or_insert(0) += 1;
                 }
@@ -162,13 +180,28 @@ fn read(table: &str, aml: &[u8]) -> Option<AcpiModeCode> {
     None
 }
 
-fn index_of(haystack: &[u8], needle: &[u8]) -> Option<usize> {
-    haystack.windows(needle.len()).position(|w| w == needle)
+/// Scans `haystack` for a 4-byte ACPI name. Searching for the first byte first lets LLVM vectorize the scan.
+fn find_four(haystack: &[u8], needle: &[u8; 4]) -> Option<usize> {
+    if haystack.len() < 4 {
+        return None;
+    }
+    let last_start = haystack.len() - 4;
+    let first = needle[0];
+    let mut offset = 0;
+    while offset <= last_start {
+        let rel = haystack[offset..=last_start].iter().position(|&b| b == first)?;
+        let at = offset + rel;
+        if haystack[at..at + 4] == *needle {
+            return Some(at);
+        }
+        offset = at + 1;
+    }
+    None
 }
 
 /// The method's statements, after its name and flags, and where it ends.
-fn find_method(aml: &[u8], name: &[u8]) -> Option<(usize, usize)> {
-    let mut found = index_of(aml, name);
+fn find_method(aml: &[u8], name: &[u8; 4]) -> Option<(usize, usize)> {
+    let mut found = find_four(aml, name);
     while let Some(at) = found {
         // MethodOp, a PkgLength of one to four bytes, then the name.
         for size in 1..=4usize {
@@ -185,7 +218,7 @@ fn find_method(aml: &[u8], name: &[u8]) -> Option<(usize, usize)> {
                 }
             }
         }
-        found = index_of(&aml[at + 1..], name).map(|next| at + 1 + next);
+        found = find_four(&aml[at + 1..], name).map(|next| at + 1 + next);
     }
     None
 }
@@ -233,12 +266,12 @@ fn comparison_at(aml: &[u8], at: usize, end: usize) -> Option<Comparison> {
 }
 
 /// A local, an argument or a Switch's temporary (`_T_n`).
-fn operand(aml: &[u8], at: usize) -> Option<(String, usize)> {
+fn operand(aml: &[u8], at: usize) -> Option<(Operand, usize)> {
     match *aml.get(at)? {
-        b @ 0x60..=0x67 => Some((format!("Local{}", b - 0x60), 1)),
-        b @ 0x68..=0x6E => Some((format!("Arg{}", b - 0x68), 1)),
+        b @ 0x60..=0x67 => Some((Operand::Local(b - 0x60), 1)),
+        b @ 0x68..=0x6E => Some((Operand::Arg(b - 0x68), 1)),
         b'_' if at + 4 <= aml.len() && aml[at + 1] == b'T' && aml[at + 2] == b'_' => {
-            Some((String::from_utf8_lossy(&aml[at..at + 4]).into_owned(), 4))
+            Some((Operand::Temp([aml[at], aml[at + 1], aml[at + 2], aml[at + 3]]), 4))
         }
         _ => None,
     }
@@ -272,8 +305,8 @@ fn pkg_length(aml: &[u8], at: usize) -> Option<(usize, usize)> {
 }
 
 /// The names the method returns (its answer buffers): writing only those is answering, not acting.
-fn returned_names(aml: &[u8], start: usize, end: usize) -> HashSet<String> {
-    let mut names = HashSet::new();
+fn returned_names(aml: &[u8], start: usize, end: usize) -> Vec<[u8; 4]> {
+    let mut names = Vec::new();
     let mut at = start;
     while at + 4 < end {
         if aml[at] == RETURN_OP {
@@ -283,7 +316,10 @@ fn returned_names(aml: &[u8], start: usize, end: usize) -> HashSet<String> {
                 at + 1
             };
             if name + 4 <= end && is_name_segment(aml, name) {
-                names.insert(String::from_utf8_lossy(&aml[name..name + 4]).into_owned());
+                let seg = [aml[name], aml[name + 1], aml[name + 2], aml[name + 3]];
+                if !names.contains(&seg) {
+                    names.push(seg);
+                }
             }
         }
         at += 1;
@@ -292,12 +328,12 @@ fn returned_names(aml: &[u8], start: usize, end: usize) -> HashSet<String> {
 }
 
 /// The statements name something other than the answer buffers and Switch temporaries: a variable, a method.
-fn acts(aml: &[u8], start: usize, end: usize, returned: &HashSet<String>) -> bool {
+fn acts(aml: &[u8], start: usize, end: usize, returned: &[[u8; 4]]) -> bool {
     let mut at = start;
     while at + 4 <= end {
         if is_name_segment(aml, at) {
-            let name = String::from_utf8_lossy(&aml[at..at + 4]);
-            if !name.starts_with("_T_") && !returned.contains(name.as_ref()) {
+            let seg = [aml[at], aml[at + 1], aml[at + 2], aml[at + 3]];
+            if &seg[..3] != b"_T_" && !returned.contains(&seg) {
                 return true;
             }
         }

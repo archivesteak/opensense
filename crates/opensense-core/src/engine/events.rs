@@ -6,7 +6,9 @@ use std::time::{Duration, Instant};
 
 use opensense_contract::hardware::FanBehavior;
 use opensense_contract::ipc::EngineState;
+#[cfg(windows)]
 use windows::Wdk::System::SystemServices::RtlGetVersion;
+#[cfg(windows)]
 use windows::Win32::System::SystemInformation::OSVERSIONINFOW;
 
 use super::{ModeKeySource, OpenSenseEngine, cs_bool, local_time, lock};
@@ -27,6 +29,7 @@ const MODE_KEY_DEDUP_WINDOW: Duration = Duration::from_millis(250);
 const RECENT_SENSOR_NOTE_COUNT: usize = 16;
 
 /// As .NET's `RuntimeInformation.OSDescription` on Windows: "Microsoft Windows 10.0.22631".
+#[cfg(windows)]
 fn os_description() -> String {
     let mut info = OSVERSIONINFOW {
         dwOSVersionInfoSize: size_of::<OSVERSIONINFOW>() as u32,
@@ -40,6 +43,26 @@ fn os_description() -> String {
         )
     } else {
         "Microsoft Windows".to_owned()
+    }
+}
+
+#[cfg(not(windows))]
+fn os_description() -> String {
+    let pretty = std::fs::read_to_string("/etc/os-release").ok().and_then(|text| {
+        text.lines()
+            .find_map(|line| line.strip_prefix("PRETTY_NAME="))
+            .map(|value| value.trim().trim_matches('"').to_owned())
+            .filter(|value| !value.is_empty())
+    });
+    let kernel = std::fs::read_to_string("/proc/sys/kernel/osrelease")
+        .ok()
+        .map(|s| s.trim().to_owned())
+        .filter(|s| !s.is_empty());
+    match (pretty, kernel) {
+        (Some(pretty), Some(kernel)) => format!("{pretty} ({kernel})"),
+        (Some(pretty), None) => pretty,
+        (None, Some(kernel)) => format!("Linux {kernel}"),
+        (None, None) => std::env::consts::OS.to_owned(),
     }
 }
 

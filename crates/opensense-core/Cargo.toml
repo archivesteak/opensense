@@ -13,9 +13,11 @@ publish = false
 opensense-contract.workspace = true
 jiff.workspace = true
 log = { workspace = true, features = ["std"] }
+
+[target.'cfg(windows)'.dependencies]
 windows-registry.workspace = true
 
-[dependencies.windows]
+[target.'cfg(windows)'.dependencies.windows]
 workspace = true
 features = [
     "Wdk_Graphics_Direct3D",
@@ -45,6 +47,9 @@ features = [
     "Win32_UI_Accessibility",
     "Win32_UI_WindowsAndMessaging",
 ]
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [dev-dependencies]
 serde_json.workspace = true

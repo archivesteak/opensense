@@ -20,5 +20,6 @@ pub mod operating_mode_channel;
 pub mod smbios;
 pub mod system_info;
 pub mod system_power;
+#[cfg(windows)]
 pub mod windows_settings;
 pub mod wmi;

@@ -45,10 +45,7 @@ impl Read for MemoryReader {
         loop {
             if !state.bytes.is_empty() {
                 let n = buf.len().min(state.bytes.len());
-                for (slot, byte) in buf.iter_mut().zip(state.bytes.drain(..n)) {
-                    *slot = byte;
-                }
-                return Ok(n);
+                return Read::read(&mut state.bytes, &mut buf[..n]);
             }
             if state.writer_closed {
                 return Ok(0);

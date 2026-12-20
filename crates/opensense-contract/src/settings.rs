@@ -7,7 +7,6 @@ use std::path::{Path, PathBuf};
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
 use crate::bios::BiosAccess;
 use crate::control::{ControlProfile, KeyboardSettings, PowerSettings};
@@ -221,14 +220,22 @@ pub struct SavedPowerScheme {
 /// JSON as the settings files hold it: indented by two spaces with Windows line endings, enums by name, null members
 /// left out (a missing member reads as its default, which is what null means for every optional setting).
 pub mod disk_json {
+    use std::fmt;
+    use std::io::{self, Write};
+
+    use serde::ser::{
+        self, SerializeMap, SerializeSeq, SerializeStruct, SerializeStructVariant, SerializeTuple,
+        SerializeTupleStruct, SerializeTupleVariant,
+    };
+
     use super::*;
 
     pub fn to_string<T: Serialize>(value: &T) -> serde_json::Result<String> {
-        let mut tree = serde_json::to_value(value)?;
-        strip_nulls(&mut tree);
-        let text = serde_json::to_string_pretty(&tree)?;
-        // String values hold no raw line breaks (JSON escapes them), so every \n is the layout's.
-        Ok(text.replace('\n', "\r\n"))
+        let mut out = CrlfWriter(Vec::with_capacity(1024));
+        let mut ser = serde_json::Serializer::pretty(&mut out);
+        value.serialize(SkipNulls(&mut ser))?;
+        // serde_json writes valid UTF-8.
+        Ok(String::from_utf8(out.0).expect("serde_json emits valid UTF-8"))
     }
 
     pub fn from_str<T: DeserializeOwned>(text: &str) -> serde_json::Result<T> {
@@ -236,14 +243,417 @@ pub mod disk_json {
         serde_json::from_str(text.trim_start_matches('\u{feff}'))
     }
 
-    fn strip_nulls(value: &mut Value) {
-        match value {
-            Value::Object(map) => {
-                map.retain(|_, v| !v.is_null());
-                map.values_mut().for_each(strip_nulls);
+    /// Rewrites `serde_json::ser::PrettyFormatter`'s bare `\n` separators to `\r\n` on the fly; string values never
+    /// contain raw `\n` bytes (JSON escapes them as `\n`).
+    struct CrlfWriter(Vec<u8>);
+
+    impl Write for CrlfWriter {
+        fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+            if buf == b"\n" {
+                self.0.extend_from_slice(b"\r\n");
+            } else if !buf.contains(&b'\n') {
+                self.0.extend_from_slice(buf);
+            } else {
+                for &b in buf {
+                    if b == b'\n' {
+                        self.0.extend_from_slice(b"\r\n");
+                    } else {
+                        self.0.push(b);
+                    }
+                }
             }
-            Value::Array(items) => items.iter_mut().for_each(strip_nulls),
-            _ => {}
+            Ok(buf.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    /// Probes whether a `Serialize` value serializes to JSON `null` (`None` / `()`) without allocating or recursing
+    /// into compound values.
+    fn is_null<T: Serialize + ?Sized>(value: &T) -> bool {
+        matches!(value.serialize(IsNull), Ok(true))
+    }
+
+    #[derive(Debug)]
+    struct NotNull;
+
+    impl fmt::Display for NotNull {
+        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            f.write_str("not null")
+        }
+    }
+
+    impl std::error::Error for NotNull {}
+
+    impl ser::Error for NotNull {
+        fn custom<T: fmt::Display>(_msg: T) -> Self {
+            NotNull
+        }
+    }
+
+    struct IsNull;
+
+    impl ser::Serializer for IsNull {
+        type Ok = bool;
+        type Error = NotNull;
+        type SerializeSeq = ser::Impossible<bool, NotNull>;
+        type SerializeTuple = ser::Impossible<bool, NotNull>;
+        type SerializeTupleStruct = ser::Impossible<bool, NotNull>;
+        type SerializeTupleVariant = ser::Impossible<bool, NotNull>;
+        type SerializeMap = ser::Impossible<bool, NotNull>;
+        type SerializeStruct = ser::Impossible<bool, NotNull>;
+        type SerializeStructVariant = ser::Impossible<bool, NotNull>;
+
+        fn serialize_bool(self, _: bool) -> Result<bool, NotNull> {
+            Ok(false)
+        }
+        fn serialize_i8(self, _: i8) -> Result<bool, NotNull> {
+            Ok(false)
+        }
+        fn serialize_i16(self, _: i16) -> Result<bool, NotNull> {
+            Ok(false)
+        }
+        fn serialize_i32(self, _: i32) -> Result<bool, NotNull> {
+            Ok(false)
+        }
+        fn serialize_i64(self, _: i64) -> Result<bool, NotNull> {
+            Ok(false)
+        }
+        fn serialize_u8(self, _: u8) -> Result<bool, NotNull> {
+            Ok(false)
+        }
+        fn serialize_u16(self, _: u16) -> Result<bool, NotNull> {
+            Ok(false)
+        }
+        fn serialize_u32(self, _: u32) -> Result<bool, NotNull> {
+            Ok(false)
+        }
+        fn serialize_u64(self, _: u64) -> Result<bool, NotNull> {
+            Ok(false)
+        }
+        fn serialize_f32(self, _: f32) -> Result<bool, NotNull> {
+            Ok(false)
+        }
+        fn serialize_f64(self, _: f64) -> Result<bool, NotNull> {
+            Ok(false)
+        }
+        fn serialize_char(self, _: char) -> Result<bool, NotNull> {
+            Ok(false)
+        }
+        fn serialize_str(self, _: &str) -> Result<bool, NotNull> {
+            Ok(false)
+        }
+        fn serialize_bytes(self, _: &[u8]) -> Result<bool, NotNull> {
+            Ok(false)
+        }
+        fn serialize_none(self) -> Result<bool, NotNull> {
+            Ok(true)
+        }
+        fn serialize_some<T: Serialize + ?Sized>(self, _: &T) -> Result<bool, NotNull> {
+            Ok(false)
+        }
+        fn serialize_unit(self) -> Result<bool, NotNull> {
+            Ok(true)
+        }
+        fn serialize_unit_struct(self, _: &'static str) -> Result<bool, NotNull> {
+            Ok(true)
+        }
+        fn serialize_unit_variant(self, _: &'static str, _: u32, _: &'static str) -> Result<bool, NotNull> {
+            Ok(false)
+        }
+        fn serialize_newtype_struct<T: Serialize + ?Sized>(self, _: &'static str, value: &T) -> Result<bool, NotNull> {
+            value.serialize(self)
+        }
+        fn serialize_newtype_variant<T: Serialize + ?Sized>(
+            self,
+            _: &'static str,
+            _: u32,
+            _: &'static str,
+            _: &T,
+        ) -> Result<bool, NotNull> {
+            Err(NotNull)
+        }
+        fn serialize_seq(self, _: Option<usize>) -> Result<Self::SerializeSeq, NotNull> {
+            Err(NotNull)
+        }
+        fn serialize_tuple(self, _: usize) -> Result<Self::SerializeTuple, NotNull> {
+            Err(NotNull)
+        }
+        fn serialize_tuple_struct(self, _: &'static str, _: usize) -> Result<Self::SerializeTupleStruct, NotNull> {
+            Err(NotNull)
+        }
+        fn serialize_tuple_variant(
+            self,
+            _: &'static str,
+            _: u32,
+            _: &'static str,
+            _: usize,
+        ) -> Result<Self::SerializeTupleVariant, NotNull> {
+            Err(NotNull)
+        }
+        fn serialize_map(self, _: Option<usize>) -> Result<Self::SerializeMap, NotNull> {
+            Err(NotNull)
+        }
+        fn serialize_struct(self, _: &'static str, _: usize) -> Result<Self::SerializeStruct, NotNull> {
+            Err(NotNull)
+        }
+        fn serialize_struct_variant(
+            self,
+            _: &'static str,
+            _: u32,
+            _: &'static str,
+            _: usize,
+        ) -> Result<Self::SerializeStructVariant, NotNull> {
+            Err(NotNull)
+        }
+    }
+
+    struct SkipNulls<S>(S);
+    struct SkipNullsValue<'a, T: Serialize + ?Sized>(&'a T);
+
+    impl<T: Serialize + ?Sized> Serialize for SkipNullsValue<'_, T> {
+        fn serialize<S: ser::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+            self.0.serialize(SkipNulls(serializer))
+        }
+    }
+
+    struct SkipNullsCompound<C>(C);
+
+    impl<S: ser::Serializer> ser::Serializer for SkipNulls<S> {
+        type Ok = S::Ok;
+        type Error = S::Error;
+        type SerializeSeq = SkipNullsCompound<S::SerializeSeq>;
+        type SerializeTuple = SkipNullsCompound<S::SerializeTuple>;
+        type SerializeTupleStruct = SkipNullsCompound<S::SerializeTupleStruct>;
+        type SerializeTupleVariant = SkipNullsCompound<S::SerializeTupleVariant>;
+        type SerializeMap = SkipNullsCompound<S::SerializeMap>;
+        type SerializeStruct = SkipNullsCompound<S::SerializeStruct>;
+        type SerializeStructVariant = SkipNullsCompound<S::SerializeStructVariant>;
+
+        fn serialize_bool(self, v: bool) -> Result<S::Ok, S::Error> {
+            self.0.serialize_bool(v)
+        }
+        fn serialize_i8(self, v: i8) -> Result<S::Ok, S::Error> {
+            self.0.serialize_i8(v)
+        }
+        fn serialize_i16(self, v: i16) -> Result<S::Ok, S::Error> {
+            self.0.serialize_i16(v)
+        }
+        fn serialize_i32(self, v: i32) -> Result<S::Ok, S::Error> {
+            self.0.serialize_i32(v)
+        }
+        fn serialize_i64(self, v: i64) -> Result<S::Ok, S::Error> {
+            self.0.serialize_i64(v)
+        }
+        fn serialize_u8(self, v: u8) -> Result<S::Ok, S::Error> {
+            self.0.serialize_u8(v)
+        }
+        fn serialize_u16(self, v: u16) -> Result<S::Ok, S::Error> {
+            self.0.serialize_u16(v)
+        }
+        fn serialize_u32(self, v: u32) -> Result<S::Ok, S::Error> {
+            self.0.serialize_u32(v)
+        }
+        fn serialize_u64(self, v: u64) -> Result<S::Ok, S::Error> {
+            self.0.serialize_u64(v)
+        }
+        fn serialize_f32(self, v: f32) -> Result<S::Ok, S::Error> {
+            self.0.serialize_f32(v)
+        }
+        fn serialize_f64(self, v: f64) -> Result<S::Ok, S::Error> {
+            self.0.serialize_f64(v)
+        }
+        fn serialize_char(self, v: char) -> Result<S::Ok, S::Error> {
+            self.0.serialize_char(v)
+        }
+        fn serialize_str(self, v: &str) -> Result<S::Ok, S::Error> {
+            self.0.serialize_str(v)
+        }
+        fn serialize_bytes(self, v: &[u8]) -> Result<S::Ok, S::Error> {
+            self.0.serialize_bytes(v)
+        }
+        fn serialize_none(self) -> Result<S::Ok, S::Error> {
+            self.0.serialize_none()
+        }
+        fn serialize_some<T: Serialize + ?Sized>(self, v: &T) -> Result<S::Ok, S::Error> {
+            self.0.serialize_some(&SkipNullsValue(v))
+        }
+        fn serialize_unit(self) -> Result<S::Ok, S::Error> {
+            self.0.serialize_unit()
+        }
+        fn serialize_unit_struct(self, name: &'static str) -> Result<S::Ok, S::Error> {
+            self.0.serialize_unit_struct(name)
+        }
+        fn serialize_unit_variant(
+            self,
+            name: &'static str,
+            variant_index: u32,
+            variant: &'static str,
+        ) -> Result<S::Ok, S::Error> {
+            self.0.serialize_unit_variant(name, variant_index, variant)
+        }
+        fn serialize_newtype_struct<T: Serialize + ?Sized>(
+            self,
+            name: &'static str,
+            value: &T,
+        ) -> Result<S::Ok, S::Error> {
+            self.0.serialize_newtype_struct(name, &SkipNullsValue(value))
+        }
+        fn serialize_newtype_variant<T: Serialize + ?Sized>(
+            self,
+            name: &'static str,
+            variant_index: u32,
+            variant: &'static str,
+            value: &T,
+        ) -> Result<S::Ok, S::Error> {
+            self.0
+                .serialize_newtype_variant(name, variant_index, variant, &SkipNullsValue(value))
+        }
+        fn serialize_seq(self, len: Option<usize>) -> Result<Self::SerializeSeq, S::Error> {
+            self.0.serialize_seq(len).map(SkipNullsCompound)
+        }
+        fn serialize_tuple(self, len: usize) -> Result<Self::SerializeTuple, S::Error> {
+            self.0.serialize_tuple(len).map(SkipNullsCompound)
+        }
+        fn serialize_tuple_struct(
+            self,
+            name: &'static str,
+            len: usize,
+        ) -> Result<Self::SerializeTupleStruct, S::Error> {
+            self.0.serialize_tuple_struct(name, len).map(SkipNullsCompound)
+        }
+        fn serialize_tuple_variant(
+            self,
+            name: &'static str,
+            variant_index: u32,
+            variant: &'static str,
+            len: usize,
+        ) -> Result<Self::SerializeTupleVariant, S::Error> {
+            self.0
+                .serialize_tuple_variant(name, variant_index, variant, len)
+                .map(SkipNullsCompound)
+        }
+        fn serialize_map(self, len: Option<usize>) -> Result<Self::SerializeMap, S::Error> {
+            self.0.serialize_map(len).map(SkipNullsCompound)
+        }
+        fn serialize_struct(self, name: &'static str, len: usize) -> Result<Self::SerializeStruct, S::Error> {
+            self.0.serialize_struct(name, len).map(SkipNullsCompound)
+        }
+        fn serialize_struct_variant(
+            self,
+            name: &'static str,
+            variant_index: u32,
+            variant: &'static str,
+            len: usize,
+        ) -> Result<Self::SerializeStructVariant, S::Error> {
+            self.0
+                .serialize_struct_variant(name, variant_index, variant, len)
+                .map(SkipNullsCompound)
+        }
+    }
+
+    impl<C: SerializeSeq> SerializeSeq for SkipNullsCompound<C> {
+        type Ok = C::Ok;
+        type Error = C::Error;
+
+        fn serialize_element<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), Self::Error> {
+            self.0.serialize_element(&SkipNullsValue(value))
+        }
+        fn end(self) -> Result<Self::Ok, Self::Error> {
+            self.0.end()
+        }
+    }
+
+    impl<C: SerializeTuple> SerializeTuple for SkipNullsCompound<C> {
+        type Ok = C::Ok;
+        type Error = C::Error;
+
+        fn serialize_element<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), Self::Error> {
+            self.0.serialize_element(&SkipNullsValue(value))
+        }
+        fn end(self) -> Result<Self::Ok, Self::Error> {
+            self.0.end()
+        }
+    }
+
+    impl<C: SerializeTupleStruct> SerializeTupleStruct for SkipNullsCompound<C> {
+        type Ok = C::Ok;
+        type Error = C::Error;
+
+        fn serialize_field<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), Self::Error> {
+            self.0.serialize_field(&SkipNullsValue(value))
+        }
+        fn end(self) -> Result<Self::Ok, Self::Error> {
+            self.0.end()
+        }
+    }
+
+    impl<C: SerializeTupleVariant> SerializeTupleVariant for SkipNullsCompound<C> {
+        type Ok = C::Ok;
+        type Error = C::Error;
+
+        fn serialize_field<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), Self::Error> {
+            self.0.serialize_field(&SkipNullsValue(value))
+        }
+        fn end(self) -> Result<Self::Ok, Self::Error> {
+            self.0.end()
+        }
+    }
+
+    impl<C: SerializeMap> SerializeMap for SkipNullsCompound<C> {
+        type Ok = C::Ok;
+        type Error = C::Error;
+
+        fn serialize_key<T: Serialize + ?Sized>(&mut self, key: &T) -> Result<(), Self::Error> {
+            self.0.serialize_key(key)
+        }
+        fn serialize_value<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), Self::Error> {
+            self.0.serialize_value(&SkipNullsValue(value))
+        }
+        fn serialize_entry<K: Serialize + ?Sized, V: Serialize + ?Sized>(
+            &mut self,
+            key: &K,
+            value: &V,
+        ) -> Result<(), Self::Error> {
+            if !is_null(value) {
+                self.0.serialize_entry(key, &SkipNullsValue(value))?;
+            }
+            Ok(())
+        }
+        fn end(self) -> Result<Self::Ok, Self::Error> {
+            self.0.end()
+        }
+    }
+
+    impl<C: SerializeStruct> SerializeStruct for SkipNullsCompound<C> {
+        type Ok = C::Ok;
+        type Error = C::Error;
+
+        fn serialize_field<T: Serialize + ?Sized>(&mut self, key: &'static str, value: &T) -> Result<(), Self::Error> {
+            if !is_null(value) {
+                self.0.serialize_field(key, &SkipNullsValue(value))?;
+            }
+            Ok(())
+        }
+        fn end(self) -> Result<Self::Ok, Self::Error> {
+            self.0.end()
+        }
+    }
+
+    impl<C: SerializeStructVariant> SerializeStructVariant for SkipNullsCompound<C> {
+        type Ok = C::Ok;
+        type Error = C::Error;
+
+        fn serialize_field<T: Serialize + ?Sized>(&mut self, key: &'static str, value: &T) -> Result<(), Self::Error> {
+            if !is_null(value) {
+                self.0.serialize_field(key, &SkipNullsValue(value))?;
+            }
+            Ok(())
+        }
+        fn end(self) -> Result<Self::Ok, Self::Error> {
+            self.0.end()
         }
     }
 }
@@ -316,29 +726,56 @@ impl<T: Serialize + DeserializeOwned + Default> SettingsStore<T> {
 
 /// Where the settings live.
 pub mod paths {
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
 
+    #[cfg(windows)]
     fn folder(variable: &str) -> PathBuf {
         std::env::var_os(variable).map(PathBuf::from).unwrap_or_default()
     }
 
+    #[cfg(not(windows))]
+    fn non_empty_env(variable: &str) -> Option<PathBuf> {
+        std::env::var_os(variable)
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+    }
+
     /// Each user's app settings: `%APPDATA%\OpenSense\settings.json`.
+    #[cfg(windows)]
     pub fn user() -> PathBuf {
         folder("APPDATA").join("OpenSense").join("settings.json")
     }
 
+    /// Each user's app settings: `$XDG_CONFIG_HOME/opensense/settings.json` or `$HOME/.config/opensense/settings.json`.
+    #[cfg(not(windows))]
+    pub fn user() -> PathBuf {
+        non_empty_env("XDG_CONFIG_HOME")
+            .or_else(|| non_empty_env("HOME").map(|home| home.join(".config")))
+            .unwrap_or_default()
+            .join("opensense")
+            .join("settings.json")
+    }
+
     /// `%ProgramData%\OpenSense`: the machine settings, runtime state and the engine's logs.
+    #[cfg(windows)]
     pub fn machine_directory() -> PathBuf {
         folder("ProgramData").join("OpenSense")
     }
 
-    /// The machine settings: `%ProgramData%\OpenSense\settings.json`.
+    /// `$OPENSENSE_DATA_DIR` or `/var/lib/opensense`: the machine settings, runtime state and the engine's logs.
+    #[cfg(not(windows))]
+    pub fn machine_directory() -> PathBuf {
+        non_empty_env("OPENSENSE_DATA_DIR").unwrap_or_else(|| PathBuf::from("/var/lib/opensense"))
+    }
+
+    /// The machine settings: `%ProgramData%\OpenSense\settings.json` on Windows, or
+    /// `<machine_directory>/settings.json` elsewhere.
     pub fn machine() -> PathBuf {
         machine_directory().join("settings.json")
     }
 
     /// The runtime state next to the machine settings.
-    pub fn state_next_to(settings: &std::path::Path) -> PathBuf {
+    pub fn state_next_to(settings: &Path) -> PathBuf {
         settings.with_file_name("state.json")
     }
 }

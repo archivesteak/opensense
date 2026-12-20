@@ -1,6 +1,6 @@
 [package]
 name = "opensense-service"
-description = "The OpenSense Windows service (LocalSystem), which hosts the engine and serves the pipe"
+description = "The OpenSense service (Windows service / Linux daemon), which hosts the engine and serves local IPC"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,9 +13,11 @@ publish = false
 opensense-contract.workspace = true
 opensense-core.workspace = true
 log.workspace = true
+
+[target.'cfg(windows)'.dependencies]
 windows-services.workspace = true
 
-[dependencies.windows]
+[target.'cfg(windows)'.dependencies.windows]
 workspace = true
 features = [
     "Win32_Foundation",
@@ -23,6 +25,10 @@ features = [
     "Win32_System_Services",
     "Win32_UI_WindowsAndMessaging",
 ]
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+zbus = "5"
 
 [lints]
 workspace = true

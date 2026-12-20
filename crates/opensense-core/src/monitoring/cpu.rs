@@ -1,15 +1,26 @@
 //! The CPU's own digital thermal sensor, read through PawnIO: the same registers ThrottleStop, HWiNFO and Core Temp
 //! use. Updates instantly and to the degree, unlike the embedded controller's copy.
 
+#[cfg(windows)]
 use std::collections::HashSet;
+#[cfg(windows)]
 use std::sync::Mutex;
+#[cfg(windows)]
 use std::time::Instant;
 
-use opensense_contract::monitoring::{ChipSensor, SensorProblem, SensorStatus, ThermalLimits, plausible_temperature};
+#[cfg(windows)]
+use opensense_contract::monitoring::{ChipSensor, SensorStatus, plausible_temperature};
+use opensense_contract::monitoring::ThermalLimits;
+#[cfg(windows)]
+use opensense_contract::monitoring::SensorProblem;
 
+#[cfg(windows)]
 use super::TemperatureSensor;
+#[cfg(windows)]
 use super::pawnio::{Fail, PawnIOModule};
+#[cfg(windows)]
 use crate::error::Result;
+#[cfg(windows)]
 use crate::named_mutex::NamedMutex;
 
 #[cfg(target_arch = "x86_64")]
@@ -31,6 +42,7 @@ fn vendor() -> Option<String> {
 }
 
 /// Opens the sensor, or returns None and reports why (no PawnIO, unsupported CPU, ...).
+#[cfg(windows)]
 pub fn try_open(fail: Fail) -> Option<Box<dyn TemperatureSensor>> {
     let Some(vendor) = vendor() else {
         fail(SensorProblem::NotX86Cpu, None);
@@ -56,19 +68,23 @@ pub fn default_limit() -> i32 {
 }
 
 /// MSR_TEMPERATURE_TARGET; bits 23:16 = TjMax, 29:24 = TCC offset.
+#[cfg(windows)]
 const TEMPERATURE_TARGET: u64 = 0x1A2;
 /// IA32_PACKAGE_THERM_STATUS; bits 22:16 = degrees below TjMax.
+#[cfg(windows)]
 const PACKAGE_THERM_STATUS: u64 = 0x1B1;
 
 /// Intel: package temperature = TjMax − the IA32_PACKAGE_THERM_STATUS digital readout. The CPU slows down at TjMax less
 /// its TCC offset, which Intel's Dynamic Tuning sets per profile on some Acer boards (8 °C in their Quiet and Default
 /// profiles, none in Extreme and Turbo), so the offset is read along with every temperature.
+#[cfg(windows)]
 struct IntelPackageSensor {
     module: PawnIOModule,
     tj_max: i32,
     limit: Mutex<Option<i32>>,
 }
 
+#[cfg(windows)]
 impl IntelPackageSensor {
     #[cfg(target_arch = "x86_64")]
     fn try_open(fail: Fail) -> Option<IntelPackageSensor> {
@@ -113,6 +129,7 @@ impl IntelPackageSensor {
     }
 }
 
+#[cfg(windows)]
 impl TemperatureSensor for IntelPackageSensor {
     fn status(&self) -> SensorStatus {
         SensorStatus::new(ChipSensor::IntelPackage, Some(self.tj_max))
@@ -127,14 +144,19 @@ impl TemperatureSensor for IntelPackageSensor {
     }
 }
 
+#[cfg(windows)]
 const THM_TCON_CUR_TMP: u64 = 0x0005_9800;
 
 // Readings that cannot be temperatures are counted and told to the log (take_glitch_note): the first ones in full,
 // then one in GLITCH_TELL_EVERY, and always a raw value not seen before.
+#[cfg(windows)]
 const GLITCHES_TOLD: i64 = 20;
+#[cfg(windows)]
 const GLITCH_TELL_EVERY: i64 = 50;
+#[cfg(windows)]
 const GLITCH_VALUES_KEPT: usize = 16;
 
+#[cfg(windows)]
 #[derive(Default)]
 struct Glitches {
     values: HashSet<u32>,
@@ -146,12 +168,14 @@ struct Glitches {
 
 /// AMD Zen (families 17h–1Ah): Tctl from the SMU's THM_TCON_CUR_TMP register, decoded like Linux k10temp. Ryzen laptop
 /// chips report Tctl = Tdie (the +10/+20/+27 °C offsets only exist on some desktop parts).
+#[cfg(windows)]
 struct AmdTctlSensor {
     module: PawnIOModule,
     pci_lock: NamedMutex,
     glitches: Mutex<Glitches>,
 }
 
+#[cfg(windows)]
 impl AmdTctlSensor {
     fn try_open(fail: Fail) -> Option<AmdTctlSensor> {
         // The module itself refuses to load outside families 17h–1Ah.
@@ -221,6 +245,7 @@ impl AmdTctlSensor {
     }
 }
 
+#[cfg(windows)]
 impl TemperatureSensor for AmdTctlSensor {
     fn status(&self) -> SensorStatus {
         SensorStatus::new(ChipSensor::AmdTctl, None)
@@ -246,6 +271,7 @@ pub fn decode(raw: u32) -> f64 {
 }
 
 /// One decimal at most, halves away from zero.
+#[cfg(windows)]
 fn one_decimal(value: f64) -> String {
     let rounded = (value * 10.0).round() / 10.0;
     if rounded.fract() == 0.0 {
@@ -255,6 +281,7 @@ fn one_decimal(value: f64) -> String {
     }
 }
 
+#[cfg(windows)]
 fn describe(raw: u32) -> String {
     format!("0x{raw:08X} ({} °C)", one_decimal(decode(raw)))
 }

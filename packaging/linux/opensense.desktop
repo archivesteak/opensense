@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=OpenSense
+Comment=Control fans, performance modes, lighting, and power settings on Acer gaming laptops
+Exec=opensense-gtk
+Icon=opensense
+Terminal=false
+Categories=Settings;HardwareSettings;
+StartupWMClass=io.github.archivesteak.OpenSense
+Keywords=Acer;Nitro;Predator;Fan;Thermal;RGB;Battery;

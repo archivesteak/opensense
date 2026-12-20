@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=OpenSense
+Comment=Start OpenSense minimized in the system tray
+Exec=opensense-gtk --minimized
+Icon=opensense
+Terminal=false
+Categories=Settings;HardwareSettings;
+StartupWMClass=io.github.archivesteak.OpenSense
+X-GNOME-Autostart-enabled=true

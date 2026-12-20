@@ -1,9 +1,12 @@
 //! Reading Acer's OEM SMBIOS structures (parsed by [`AcerSmbios::parse`]). Readable without elevation.
 
+#[cfg(windows)]
 use opensense_contract::hardware::AcerSmbios;
+#[cfg(windows)]
 use windows::Win32::System::SystemInformation::{FIRMWARE_TABLE_PROVIDER, GetSystemFirmwareTable};
 
 /// The structures in this PC's SMBIOS table; empty when Windows gives none.
+#[cfg(windows)]
 pub fn read() -> AcerSmbios {
     const RSMB: u32 = 0x5253_4D42; // 'RSMB'
     let provider = FIRMWARE_TABLE_PROVIDER(RSMB);

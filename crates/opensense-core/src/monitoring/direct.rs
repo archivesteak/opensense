@@ -1,15 +1,21 @@
 //! CPU and GPU temperatures read from the chips themselves, as ThrottleStop and HWiNFO do, instead of the embedded
 //! controller's slower, rounded copy. Either sensor may be missing; callers then fall back to the firmware reading.
 
+#[cfg(windows)]
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
 use opensense_contract::monitoring::{SensorProblem, SensorStatus, ThermalLimits, plausible_temperature};
 
+#[cfg(windows)]
 use super::gpu_power::WindowsGpuPowerState;
+#[cfg(windows)]
 use super::nvml::{NvmlGpuClocks, NvmlGpuSensor, NvmlLibrary};
+#[cfg(windows)]
 use super::windows_gpu::WindowsGpuSensor;
-use super::{GpuClockControl, GpuPowerState, TemperatureSensor, adapters, cpu};
+#[cfg(windows)]
+use super::{adapters, cpu};
+use super::{GpuClockControl, GpuPowerState, TemperatureSensor};
 
 struct Statuses {
     cpu: SensorStatus,
@@ -120,6 +126,7 @@ impl DirectSensors {
     /// Opens both sensors. Needs an elevated process for the CPU sensor. The discrete GPU's is NVIDIA's own library for
     /// an NVIDIA GPU, else what its driver reports to Windows (any vendor, e.g. AMD). NVIDIA's library also gives the
     /// GPU's clock offsets.
+    #[cfg(windows)]
     pub fn open() -> DirectSensors {
         let mut cpu_failure = None;
         let cpu: Option<Arc<dyn TemperatureSensor>> =
@@ -186,6 +193,12 @@ impl DirectSensors {
             clocks,
             cpu::default_limit(),
         )
+    }
+
+    /// Opens Linux direct sensors (hwmon CPU/GPU temps, runtime PM power state, and NVML when available).
+    #[cfg(target_os = "linux")]
+    pub fn open() -> DirectSensors {
+        crate::linux::monitoring::open_direct_sensors()
     }
 }
 

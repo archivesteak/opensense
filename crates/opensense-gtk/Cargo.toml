@@ -1,0 +1,23 @@
+[package]
+name = "opensense-gtk"
+description = "Native GTK4 / libadwaita desktop app for OpenSense on Linux"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[target.'cfg(target_os = "linux")'.dependencies]
+opensense-contract.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+log.workspace = true
+jiff.workspace = true
+gtk4 = { version = "0.9", features = ["v4_14"] }
+libadwaita = { version = "0.7", features = ["v1_5"] }
+async-channel = "2"
+
+[lints]
+workspace = true

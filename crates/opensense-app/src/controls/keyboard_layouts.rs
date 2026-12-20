@@ -106,27 +106,29 @@ pub fn on_any_layout(code: &str) -> bool {
 }
 
 fn parse(json: &str) -> KeyLayout {
-    let root: serde_json::Value = serde_json::from_str(json).expect("a built-in keyboard layout");
-    let keys = root["keys"]
-        .as_array()
-        .expect("the layout's keys")
-        .iter()
+    #[derive(serde::Deserialize)]
+    struct RawLayout {
+        keys: Vec<RawKey>,
+    }
+    #[derive(serde::Deserialize)]
+    struct RawKey {
+        #[serde(default)]
+        code: String,
+        #[serde(default)]
+        legend: String,
+        rects: Vec<[f64; 4]>,
+    }
+    let raw: RawLayout = serde_json::from_str(json).expect("a built-in keyboard layout");
+    let keys = raw
+        .keys
+        .into_iter()
         .map(|key| LayoutKey {
-            code: key["code"].as_str().unwrap_or_default().to_owned(),
-            legend: key["legend"].as_str().unwrap_or_default().to_owned(),
-            rects: key["rects"]
-                .as_array()
-                .expect("a key's rectangles")
-                .iter()
-                .map(|r| {
-                    let n = |i: usize| r[i].as_f64().unwrap_or_default();
-                    Rect {
-                        x: n(0),
-                        y: n(1),
-                        width: n(2),
-                        height: n(3),
-                    }
-                })
+            code: key.code,
+            legend: key.legend,
+            rects: key
+                .rects
+                .into_iter()
+                .map(|[x, y, width, height]| Rect { x, y, width, height })
                 .collect(),
         })
         .collect();

@@ -1,7 +1,9 @@
 # The C runtime goes into the executables: Windows has no VCRUNTIME140.dll of its own, and the installer and portable
 # zip ship none (the Windows App Runtime's DLLs carry theirs).
+# x86-64-v2 (SSE4.1/SSE4.2/POPCNT, every x64 CPU since ~2009 / required by Windows 11 24H2) lets LLVM emit hardware
+# rounding (roundsd) and SIMD instructions instead of calling UCRT math stubs.
 [target.x86_64-pc-windows-msvc]
-rustflags = ["-C", "target-feature=+crt-static"]
+rustflags = ["-C", "target-feature=+crt-static", "-C", "target-cpu=x86-64-v2"]
 
 [target.aarch64-pc-windows-msvc]
 rustflags = ["-C", "target-feature=+crt-static"]

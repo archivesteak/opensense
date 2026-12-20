@@ -79,7 +79,7 @@ fn run() -> i32 {
         MaintenanceCommand::Setup => {
             start_log();
             apply_language();
-            return i32::from(!setup::complete());
+            return i32::from(!setup::complete(!options.no_autostart, options.silent));
         }
         MaintenanceCommand::Uninstall => {
             single_instance::request_exit(EXIT_TIMEOUT);
@@ -95,21 +95,19 @@ fn run() -> i32 {
         platform::wait_for_process(pid, RESTART_TIMEOUT);
     }
 
-    // An installed copy talks to the OpenSense service and needs no rights of its own. The installer opens it elevated
-    // when it is done, and that run finishes the installation, then opens the app as the signed-in user. Opened before
-    // that ever ran (after a silent install, say), the app first asks for the rights to finish it; declined, it opens
-    // anyway and says the service is missing.
+    // An installed copy talks to the OpenSense service and needs no rights of its own. The installer runs `--setup`
+    // before finishing; if the service isn't registered for this folder (e.g. removed manually), finish setup first.
     let installed = updates::installer::detect_kind() == updates::installer::InstallKind::Installer;
-    if installed && platform::is_elevated() {
-        start_log();
-        apply_language();
-        if !setup::complete() {
-            return 1;
-        }
-        platform::open_as_user(&std::env::current_exe().unwrap_or_default());
-        return 0;
-    }
     if installed && !setup::is_complete() {
+        if platform::is_elevated() {
+            start_log();
+            apply_language();
+            if !setup::complete(true, false) {
+                return 1;
+            }
+            platform::open_as_user(&std::env::current_exe().unwrap_or_default());
+            return 0;
+        }
         platform::run_elevated("--setup", true);
     }
 

@@ -1,6 +1,8 @@
 //! The pipe between the service (LocalSystem) and the apps: who may use it, and how the app knows it is the
 //! service's.
 
+#![cfg(windows)]
+
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use opensense_contract::ipc::pipe::{ConnectError, access_rules, connect_to};

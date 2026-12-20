@@ -1,12 +1,17 @@
-//! What Windows says about the laptop: model, BIOS, serial number, power source, and whether this process is elevated.
+//! What the OS says about the laptop: model, BIOS, serial number, power source, and whether this process is elevated.
 
+#[cfg(windows)]
 use windows::Win32::Foundation::HANDLE;
+#[cfg(windows)]
 use windows::Win32::Security::{
     CheckTokenMembership, CreateWellKnownSid, PSID, SECURITY_MAX_SID_SIZE, WinBuiltinAdministratorsSid,
 };
+#[cfg(windows)]
 use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+#[cfg(windows)]
 use windows::core::BOOL;
 
+#[cfg(windows)]
 use crate::wmi_query;
 
 /// Where the laptop's power comes from, as Windows reports it. `battery_percent` and `charging` are None without a
@@ -32,9 +37,11 @@ pub trait PowerSource: Send + Sync {
     fn read(&self) -> PowerStatus;
 }
 
+#[cfg(windows)]
 #[derive(Default)]
 pub struct SystemPowerSource;
 
+#[cfg(windows)]
 impl PowerSource for SystemPowerSource {
     fn read(&self) -> PowerStatus {
         const UNKNOWN: u8 = 255;
@@ -55,6 +62,7 @@ impl PowerSource for SystemPowerSource {
 }
 
 /// This process runs with administrator rights (an elevated token, or LocalSystem).
+#[cfg(windows)]
 pub fn is_elevated() -> bool {
     let mut sid = [0u32; (SECURITY_MAX_SID_SIZE as usize).div_ceil(4)];
     let mut size = size_of_val(&sid) as u32;
@@ -68,11 +76,20 @@ pub fn is_elevated() -> bool {
     }
 }
 
+/// This process runs as root (effective uid 0).
+#[cfg(unix)]
+pub fn is_elevated() -> bool {
+    // SAFETY: `geteuid` has no preconditions and cannot fail.
+    unsafe { libc::geteuid() == 0 }
+}
+
+#[cfg(windows)]
 fn first(wql: &str) -> Option<wmi_query::WmiObject> {
     wmi_query::query("ROOT\\CIMV2", wql).ok()?.into_iter().next()
 }
 
 /// Manufacturer and model, e.g. "Acer Nitro AN515-57". Does not need elevation.
+#[cfg(windows)]
 pub fn read_model() -> Option<String> {
     let item = first("SELECT Manufacturer, Model FROM Win32_ComputerSystem")?;
     Some(
@@ -86,11 +103,13 @@ pub fn read_model() -> Option<String> {
     )
 }
 
+#[cfg(windows)]
 pub fn read_bios_version() -> Option<String> {
     first("SELECT SMBIOSBIOSVersion FROM Win32_BIOS")?.display("SMBIOSBIOSVersion")
 }
 
 /// The serial number on the label under the laptop (SMBIOS system serial). Does not need elevation.
+#[cfg(windows)]
 pub fn read_serial_number() -> Option<String> {
     let serial = first("SELECT SerialNumber FROM Win32_BIOS")?.display("SerialNumber")?;
     let serial = serial.trim();

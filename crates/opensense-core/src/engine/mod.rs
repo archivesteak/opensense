@@ -42,23 +42,43 @@ use crate::control::power::PowerService;
 use crate::error::{Error, Result, catch_panic};
 use crate::hardware::acer_device::AcerDevice;
 use crate::hardware::acpi::AcpiTable;
-use crate::hardware::boot::{BootLogoFolder, BootLogoStore};
-use crate::hardware::firmware_events::{FirmwareEvent, FirmwareEvents, WmiFirmwareEvents};
+#[cfg(windows)]
+use crate::hardware::boot::BootLogoFolder;
+use crate::hardware::boot::BootLogoStore;
+use crate::hardware::firmware_events::{FirmwareEvent, FirmwareEvents};
+#[cfg(windows)]
+use crate::hardware::firmware_events::WmiFirmwareEvents;
 use crate::hardware::firmware_profile::AcerFirmwareProfile;
-use crate::hardware::hid::bus::{HidBus, UnavailableHidBus, WindowsHidBus};
+use crate::hardware::hid::bus::{HidBus, UnavailableHidBus};
+#[cfg(windows)]
+use crate::hardware::hid::bus::WindowsHidBus;
 use crate::hardware::hid::ec_hid::EcHidDevice;
 use crate::hardware::hid::hotkey_input::HidHotkeyWatcher;
-use crate::hardware::system_info::{PowerSource, SystemPowerSource};
-use crate::hardware::system_power::{SystemPower, WindowsSystemPower};
-use crate::hardware::wmi::{WindowsWmi, WmiTransport};
-use crate::hardware::{battery_health, capabilities, firmware_state, smbios, system_info};
+use crate::hardware::system_info::PowerSource;
+#[cfg(windows)]
+use crate::hardware::system_info::SystemPowerSource;
+use crate::hardware::system_power::SystemPower;
+#[cfg(windows)]
+use crate::hardware::system_power::WindowsSystemPower;
+#[cfg(windows)]
+use crate::hardware::wmi::WindowsWmi;
+use crate::hardware::wmi::WmiTransport;
+use crate::hardware::{capabilities, firmware_state};
+#[cfg(windows)]
+use crate::hardware::{battery_health, smbios, system_info};
 use crate::lighting::hid::HidLights;
 use crate::lighting::worker::LightingWorker;
 use crate::lock;
 use crate::monitoring::direct::DirectSensors;
+#[cfg(windows)]
 use crate::monitoring::load::PdhLoadMonitor;
 use crate::monitoring::{LoadMonitor, UnavailableLoadMonitor, cpu};
 use crate::task::{Task, Timer};
+
+#[cfg(target_os = "linux")]
+pub use crate::linux::LinuxMachine;
+#[cfg(target_os = "linux")]
+pub use crate::linux::simulated::SimulatedLinuxMachine;
 
 const SAVE_DELAY: Duration = Duration::from_millis(400);
 
@@ -119,15 +139,18 @@ pub trait Machine: Send + Sync {
 }
 
 /// This PC.
+#[cfg(windows)]
 #[derive(Default)]
 pub struct WindowsMachine;
 
+#[cfg(windows)]
 impl WindowsMachine {
     pub fn new() -> Self {
         WindowsMachine
     }
 }
 
+#[cfg(windows)]
 impl Machine for WindowsMachine {
     fn model(&self) -> Option<String> {
         system_info::read_model()
@@ -610,7 +633,13 @@ impl OpenSenseEngine {
             (
                 parts.capabilities.clone(),
                 parts.load.clone().unwrap_or_else(|| Arc::new(UnavailableLoadMonitor)),
+                #[cfg(windows)]
                 parts.power.clone().unwrap_or_else(|| Arc::new(SystemPowerSource)),
+                #[cfg(target_os = "linux")]
+                parts
+                    .power
+                    .clone()
+                    .unwrap_or_else(|| Arc::new(crate::linux::system::LinuxPowerSource::new())),
                 parts.sensors.clone(),
             )
         };

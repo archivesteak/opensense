@@ -34,6 +34,10 @@ pub struct LaunchOptions {
     pub wait_for_process: Option<u32>,
     /// With [`MaintenanceCommand::Uninstall`]: the user chose to remove the settings too.
     pub remove_data: bool,
+    /// With [`MaintenanceCommand::Setup`]: do not enable starting at sign-in (preserving an upgrade's choice).
+    pub no_autostart: bool,
+    /// With [`MaintenanceCommand::Setup`]: log problems without showing blocking message boxes (`/S`).
+    pub silent: bool,
 }
 
 impl LaunchOptions {
@@ -55,6 +59,8 @@ impl LaunchOptions {
                 "--setup" => options.command = MaintenanceCommand::Setup,
                 "--uninstall" => options.command = MaintenanceCommand::Uninstall,
                 "--remove-data" => options.remove_data = true,
+                "--no-autostart" => options.no_autostart = true,
+                "--silent" => options.silent = true,
                 "--apply-update" if has_value => {
                     i += 1;
                     options.command = MaintenanceCommand::ApplyUpdate;
@@ -111,6 +117,10 @@ mod tests {
         let uninstall = LaunchOptions::parse(&["--uninstall", "--remove-data"]);
         assert_eq!(uninstall.command, MaintenanceCommand::Uninstall);
         assert!(uninstall.remove_data);
+        let setup = LaunchOptions::parse(&["--setup", "--no-autostart", "--silent"]);
+        assert_eq!(setup.command, MaintenanceCommand::Setup);
+        assert!(setup.no_autostart);
+        assert!(setup.silent);
     }
 
     #[test]

@@ -1,13 +1,12 @@
-//! Finishing an installation, and undoing it. The installer (cargo-packager's, configured in this crate's Cargo.toml)
-//! closes OpenSense, stops the service and copies the files; when it is done it opens OpenSense elevated (its last page,
-//! or `/R` when silent), and that run ([`complete`]) installs PawnIO if it is missing, registers and starts the service,
-//! and on a first install turns on starting at sign-in. The uninstaller runs `OpenSense.exe --uninstall` ([`uninstall`])
-//! before it deletes the files.
+//! Finishing an installation, and undoing it. The installer (`installer.nsi`, built by cargo-packager) uninstalls any
+//! previous C# or Rust version cleanly, copies the files and shortcuts, and runs `OpenSense.exe --setup` ([`complete`])
+//! while still elevated to install PawnIO if missing, register and start the service, and on a first install enable
+//! starting at sign-in. The uninstaller runs `OpenSense.exe --uninstall` ([`uninstall`]) before deleting the files.
 
 use std::time::{Duration, Instant};
 
 use opensense_contract::ipc::SERVICE_NAME;
-use windows::Win32::Foundation::{ERROR_SERVICE_DOES_NOT_EXIST, ERROR_SERVICE_EXISTS};
+use windows::Win32::Foundation::{ERROR_SERVICE_DOES_NOT_EXIST, ERROR_SERVICE_EXISTS, ERROR_SERVICE_MARKED_FOR_DELETE};
 use windows::Win32::System::Services::{
     ChangeServiceConfig2W, ChangeServiceConfigW, ControlService, CreateServiceW, DeleteService, OpenSCManagerW,
     OpenServiceW, QUERY_SERVICE_CONFIGW, QueryServiceConfigW, QueryServiceStatus, SC_ACTION, SC_ACTION_RESTART,
@@ -60,33 +59,40 @@ fn registered_command() -> Option<String> {
     }
 }
 
-/// Finishes the installation, elevated: PawnIO, then the service, and on a first install starting at sign-in. Problems
-/// are shown to the user; false when the service could not be registered.
-pub fn complete() -> bool {
+/// Finishes the installation, elevated: PawnIO, then the service, and (when `allow_autostart` and no service was
+/// registered yet) starting at sign-in. Unless `silent`, problems are shown to the user; false when the service could
+/// not be registered.
+pub fn complete(allow_autostart: bool, silent: bool) -> bool {
     let first_install = !opensense_contract::ipc::is_service_installed();
     // Before the service, so its first start finds the driver.
     if !pawnio_installed()
         && let Err(code) = install_pawnio()
     {
         log::error!("PawnIO's setup failed: {code}");
-        show(&l10n::format("Setup_PawnIOFailed", &[&code]));
+        if !silent {
+            show(&l10n::format("Setup_PawnIOFailed", &[&code]));
+        }
     }
     if let Err(error) = register_service() {
         log::error!("Could not register the service: {error}");
-        show(&l10n::format(
-            "Setup_ServiceRegisterFailed",
-            &[&platform::error_code(&error)],
-        ));
+        if !silent {
+            show(&l10n::format(
+                "Setup_ServiceRegisterFailed",
+                &[&platform::error_code(&error)],
+            ));
+        }
         return false;
     }
     // A Run entry for the notification area icon (fan control runs from boot regardless); after the service, which
     // makes this an installed copy for autostart. An update keeps the user's choice.
-    if first_install {
+    if allow_autostart && first_install {
         crate::services::autostart::enable();
     }
     if let Err(code) = platform::start_service(SERVICE_NAME, SERVICE_TIMEOUT) {
         log::error!("The service did not start: {code}");
-        show(&l10n::format("Setup_ServiceStartFailed", &[&code]));
+        if !silent {
+            show(&l10n::format("Setup_ServiceStartFailed", &[&code]));
+        }
     }
     true
 }
@@ -134,41 +140,51 @@ fn register_service() -> windows_core::Result<()> {
             None,
             SC_MANAGER_CONNECT | SC_MANAGER_CREATE_SERVICE,
         )?);
-        let created = CreateServiceW(
-            *manager,
-            &name,
-            display,
-            access,
-            SERVICE_WIN32_OWN_PROCESS,
-            SERVICE_AUTO_START,
-            SERVICE_ERROR_NORMAL,
-            &command,
-            None,
-            None,
-            dependencies,
-            None,
-            None,
-        );
-        let service = match created {
-            Ok(service) => Owned::new(service),
-            Err(error) if error.code() == ERROR_SERVICE_EXISTS.to_hresult() => {
-                let service = Owned::new(OpenServiceW(*manager, &name, access)?);
-                ChangeServiceConfigW(
-                    *service,
-                    SERVICE_WIN32_OWN_PROCESS,
-                    SERVICE_AUTO_START,
-                    SERVICE_ERROR_NORMAL,
-                    &command,
-                    None,
-                    None,
-                    dependencies,
-                    None,
-                    None,
-                    display,
-                )?;
-                service
+        // Right after an older uninstaller runs `sc delete`, SCM may still be releasing the service record for a moment.
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let service = loop {
+            let created = CreateServiceW(
+                *manager,
+                &name,
+                display,
+                access,
+                SERVICE_WIN32_OWN_PROCESS,
+                SERVICE_AUTO_START,
+                SERVICE_ERROR_NORMAL,
+                &command,
+                None,
+                None,
+                dependencies,
+                None,
+                None,
+            );
+            match created {
+                Ok(service) => break Owned::new(service),
+                Err(error) if error.code() == ERROR_SERVICE_MARKED_FOR_DELETE.to_hresult() => {
+                    if Instant::now() >= deadline {
+                        return Err(error);
+                    }
+                    std::thread::sleep(Duration::from_millis(250));
+                }
+                Err(error) if error.code() == ERROR_SERVICE_EXISTS.to_hresult() => {
+                    let service = Owned::new(OpenServiceW(*manager, &name, access)?);
+                    ChangeServiceConfigW(
+                        *service,
+                        SERVICE_WIN32_OWN_PROCESS,
+                        SERVICE_AUTO_START,
+                        SERVICE_ERROR_NORMAL,
+                        &command,
+                        None,
+                        None,
+                        dependencies,
+                        None,
+                        None,
+                        display,
+                    )?;
+                    break service;
+                }
+                Err(error) => return Err(error),
             }
-            Err(error) => return Err(error),
         };
 
         let description = HSTRING::from(l10n::get("Setup_ServiceDescription"));
@@ -288,5 +304,29 @@ mod tests {
     fn app_id_is_the_installers() {
         let manifest = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml")).unwrap();
         assert!(manifest.contains(&format!("identifier = \"{APP_USER_MODEL_ID}\"")));
+    }
+
+    /// Upgrading from the C# releases relies on our custom NSIS template falling back to Uninstall\OpenSense's
+    /// InstallLocation, uninstalling the legacy copy silently, finishing `--setup` inside the installer, and honoring
+    /// C#'s `/Relaunch` switch.
+    #[test]
+    fn installer_template_supports_legacy_csharp_upgrade() {
+        let manifest = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml")).unwrap();
+        assert!(manifest.contains("template = \"installer.nsi\""));
+        let template = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/installer.nsi")).unwrap();
+        for required in [
+            r#""InstallLocation""#,
+            r#""/Relaunch""#,
+            r#""/Update""#,
+            r#"--setup"#,
+            r#"--no-autostart"#,
+            r#"--silent"#,
+            r#"--uninstall"#,
+        ] {
+            assert!(
+                template.contains(required),
+                "installer.nsi is missing required upgrade support: {required}"
+            );
+        }
     }
 }

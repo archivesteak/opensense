@@ -71,6 +71,7 @@ impl From<std::io::Error> for Error {
     }
 }
 
+#[cfg(windows)]
 impl From<windows::core::Error> for Error {
     fn from(error: windows::core::Error) -> Self {
         Error::Other(error.message())

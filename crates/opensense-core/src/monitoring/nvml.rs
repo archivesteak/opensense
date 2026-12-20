@@ -2,20 +2,30 @@
 //! clock offsets. Loading it touches nothing; it is initialised on first use, which powers up a sleeping Optimus GPU,
 //! so callers use it only while the GPU is on.
 
-use std::ffi::{CStr, c_void};
+use std::ffi::{CStr, CString, c_char, c_void};
+#[cfg(windows)]
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use opensense_contract::hardware::{ClockOffsets, GpuClock, GpuClockLimits, GpuClockReading};
 use opensense_contract::monitoring::{ChipSensor, SensorStatus};
+#[cfg(windows)]
 use windows::Win32::Foundation::{FreeLibrary, HMODULE};
+#[cfg(windows)]
 use windows::Win32::System::LibraryLoader::{LOAD_WITH_ALTERED_SEARCH_PATH, LoadLibraryExW};
+#[cfg(windows)]
 use windows::Win32::System::SystemInformation::GetSystemDirectoryW;
+#[cfg(windows)]
 use windows::core::HSTRING;
 
 use super::adapters::GpuAdapter;
 use super::{GpuClockControl, TemperatureSensor, export};
 use crate::error::Result;
+
+#[cfg(windows)]
+type ModuleHandle = HMODULE;
+#[cfg(unix)]
+type ModuleHandle = *mut c_void;
 
 const SUCCESS: i32 = 0;
 /// NVML_ERROR_NOT_SUPPORTED
@@ -36,12 +46,21 @@ struct PciInfo {
     bus_id: [u8; 32],
 }
 
+#[repr(C)]
+#[derive(Default)]
+struct Utilization {
+    gpu: u32,
+    memory: u32,
+}
+
 type Init = unsafe extern "C" fn() -> i32;
 type Shutdown = unsafe extern "C" fn() -> i32;
 type DeviceCount = unsafe extern "C" fn(*mut u32) -> i32;
 type DeviceByIndex = unsafe extern "C" fn(u32, *mut Device) -> i32;
+type DeviceByBusId = unsafe extern "C" fn(*const c_char, *mut Device) -> i32;
 type PciInfoFn = unsafe extern "C" fn(Device, *mut PciInfo) -> i32;
 type DriverVersion = unsafe extern "C" fn(*mut u8, u32) -> i32;
+type UtilizationFn = unsafe extern "C" fn(Device, *mut Utilization) -> i32;
 
 struct State {
     initialized: bool,
@@ -52,15 +71,19 @@ pub struct NvmlLibrary {
     /// The loaded module, kept as a number: handles aren't Send, the library is used from any thread under `state`.
     module: isize,
     gpu: Option<GpuAdapter>,
+    pci_bus_id: Option<String>,
     init: Init,
     shutdown: Shutdown,
     device_count: DeviceCount,
     device_by_index: DeviceByIndex,
+    device_by_bus_id: Option<DeviceByBusId>,
     pci_info: Option<PciInfoFn>,
     driver_version: Option<DriverVersion>,
+    utilization: Option<UtilizationFn>,
     state: Mutex<State>,
 }
 
+#[cfg(windows)]
 fn system_directory() -> Option<PathBuf> {
     let mut buffer = [0u16; 260];
     // SAFETY: the buffer's length is passed with it.
@@ -68,20 +91,52 @@ fn system_directory() -> Option<PathBuf> {
     (length > 0 && length < buffer.len()).then(|| PathBuf::from(String::from_utf16_lossy(&buffer[..length])))
 }
 
-fn load(path: PathBuf) -> Option<HMODULE> {
+#[cfg(windows)]
+fn load(path: PathBuf) -> Option<ModuleHandle> {
     // SAFETY: a full path; the module is freed when the library drops.
     unsafe { LoadLibraryExW(&HSTRING::from(path.as_os_str()), None, LOAD_WITH_ALTERED_SEARCH_PATH) }.ok()
+}
+
+#[cfg(windows)]
+fn open_module() -> Option<ModuleHandle> {
+    // Full paths: loading by bare name could pick up an unrelated module that happens to share it.
+    let program_files = std::env::var_os("ProgramFiles").map(PathBuf::from);
+    system_directory()
+        .and_then(|d| load(d.join("nvml.dll")))
+        .or_else(|| load(program_files?.join(r"NVIDIA Corporation\NVSMI\nvml.dll")))
+}
+
+#[cfg(unix)]
+fn open_module() -> Option<ModuleHandle> {
+    // SAFETY: NUL-terminated SONAME; resolved through the dynamic linker and closed with `dlclose` on drop.
+    let handle = unsafe { libc::dlopen(c"libnvidia-ml.so.1".as_ptr(), libc::RTLD_LAZY | libc::RTLD_LOCAL) };
+    (!handle.is_null()).then_some(handle)
+}
+
+#[cfg(windows)]
+fn close_module(module: ModuleHandle) {
+    // SAFETY: loaded by open_module; nothing of it is used after this.
+    let _ = unsafe { FreeLibrary(module) };
+}
+
+#[cfg(unix)]
+fn close_module(module: ModuleHandle) {
+    // SAFETY: loaded by open_module; nothing of it is used after this.
+    unsafe {
+        libc::dlclose(module);
+    }
 }
 
 impl NvmlLibrary {
     /// Loads NVML for `gpu` (the discrete GPU, if found) without touching the GPU; None without an NVIDIA driver, or one
     /// too old.
     pub fn try_open(gpu: Option<&GpuAdapter>) -> Option<Arc<NvmlLibrary>> {
-        // Full paths: loading by bare name could pick up an unrelated module that happens to share it.
-        let program_files = std::env::var_os("ProgramFiles").map(PathBuf::from);
-        let module = system_directory()
-            .and_then(|d| load(d.join("nvml.dll")))
-            .or_else(|| load(program_files?.join(r"NVIDIA Corporation\NVSMI\nvml.dll")))?;
+        Self::try_open_for_pci(gpu, None)
+    }
+
+    /// Loads NVML without touching the GPU, preferring `pci_bus_id` (e.g. `"0000:01:00.0"`) when matching the device.
+    pub fn try_open_for_pci(gpu: Option<&GpuAdapter>, pci_bus_id: Option<String>) -> Option<Arc<NvmlLibrary>> {
+        let module = open_module()?;
         let functions = (|| {
             Some((
                 export!(module, "nvmlInit_v2", Init)?,
@@ -91,19 +146,25 @@ impl NvmlLibrary {
             ))
         })();
         let Some((init, shutdown, device_count, device_by_index)) = functions else {
-            // SAFETY: loaded above and not used.
-            let _ = unsafe { FreeLibrary(module) };
+            close_module(module);
             return None;
         };
+        #[cfg(windows)]
+        let raw_module = module.0 as isize;
+        #[cfg(unix)]
+        let raw_module = module as isize;
         Some(Arc::new(NvmlLibrary {
-            module: module.0 as isize,
+            module: raw_module,
             gpu: gpu.cloned(),
+            pci_bus_id,
             init,
             shutdown,
             device_count,
             device_by_index,
+            device_by_bus_id: export!(module, "nvmlDeviceGetHandleByPciBusId_v2", DeviceByBusId),
             pci_info: export!(module, "nvmlDeviceGetPciInfo_v3", PciInfoFn),
             driver_version: export!(module, "nvmlSystemGetDriverVersion", DriverVersion),
+            utilization: export!(module, "nvmlDeviceGetUtilizationRates", UtilizationFn),
             state: Mutex::new(State {
                 initialized: false,
                 device: 0,
@@ -111,8 +172,14 @@ impl NvmlLibrary {
         }))
     }
 
-    fn handle(&self) -> HMODULE {
+    #[cfg(windows)]
+    fn handle(&self) -> ModuleHandle {
         HMODULE(self.module as *mut c_void)
+    }
+
+    #[cfg(unix)]
+    fn handle(&self) -> ModuleHandle {
+        self.module as *mut c_void
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, State> {
@@ -140,6 +207,19 @@ impl NvmlLibrary {
         self.lock().device = 0;
     }
 
+    /// Current GPU core utilisation in percent (0–100). Call only while the GPU is already awake.
+    pub fn utilization(&self) -> Option<f64> {
+        let function = self.utilization?;
+        let device = self.device()?;
+        let mut util = Utilization::default();
+        // SAFETY: NVML's own API, with an out-pointer to a local.
+        if unsafe { function(device, &mut util) } != SUCCESS {
+            self.forget_device();
+            return None;
+        }
+        Some((util.gpu as f64).clamp(0.0, 100.0))
+    }
+
     /// The driver's version, e.g. "610.62"; None before NVML has been initialised.
     fn driver_version(&self) -> Option<String> {
         let function = self.driver_version?;
@@ -156,15 +236,24 @@ impl NvmlLibrary {
             .map(|s| s.to_string_lossy().into_owned())
     }
 
-    /// The discrete GPU DXGI found, by its PCI ids; without one (or a match), the first NVIDIA GPU.
+    /// The discrete GPU found by PCI bus ID or PCI ids; without one (or a match), the first NVIDIA GPU.
     fn find_device(&self) -> Device {
+        let mut device: Device = std::ptr::null_mut();
+        if let (Some(bus_id), Some(by_bus_id)) = (&self.pci_bus_id, self.device_by_bus_id)
+            && let Ok(c_bus_id) = CString::new(bus_id.as_str())
+        {
+            // SAFETY: NUL-terminated bus id string and out-pointer to a local.
+            if unsafe { by_bus_id(c_bus_id.as_ptr(), &mut device) } == SUCCESS && !device.is_null() {
+                return device;
+            }
+            device = std::ptr::null_mut();
+        }
         let mut count = 0u32;
         // SAFETY: NVML's own API, with out-pointers to locals.
         unsafe {
             if (self.device_count)(&mut count) != SUCCESS || count == 0 {
                 return std::ptr::null_mut();
             }
-            let mut device: Device = std::ptr::null_mut();
             if let (Some(gpu), Some(pci_info)) = (&self.gpu, self.pci_info) {
                 let id = gpu.device_id << 16 | gpu.vendor_id;
                 for i in 0..count {
@@ -199,8 +288,7 @@ impl Drop for NvmlLibrary {
             unsafe { (self.shutdown)() };
             state.initialized = false;
         }
-        // SAFETY: loaded by try_open; nothing of it is used after this.
-        let _ = unsafe { FreeLibrary(self.handle()) };
+        close_module(self.handle());
     }
 }
 

@@ -11,13 +11,15 @@ publish = false
 
 [dependencies]
 serde.workspace = true
-# Declaration order in the settings files, as C# writes them (disk_json goes through serde_json::Value).
-serde_json = { workspace = true, features = ["preserve_order"] }
+# Raw JSON slices for zero-DOM JSON-RPC framing (envelope parsed once, payload decoded directly).
+serde_json = { workspace = true, features = ["raw_value"] }
 jiff.workspace = true
 base64.workspace = true
+
+[target.'cfg(windows)'.dependencies]
 windows-registry.workspace = true
 
-[dependencies.windows]
+[target.'cfg(windows)'.dependencies.windows]
 workspace = true
 features = [
   "Win32_Foundation",
@@ -28,6 +30,13 @@ features = [
   "Win32_System_Pipes",
   "Win32_System_Threading",
 ]
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+# Wire compatibility tests assert member order on serde_json::Value objects.
+serde_json = { workspace = true, features = ["preserve_order"] }
 
 [lints]
 workspace = true

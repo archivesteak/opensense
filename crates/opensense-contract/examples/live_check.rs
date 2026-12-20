@@ -6,7 +6,12 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use opensense_contract::ipc::{ServiceEvent, pipe};
+#[cfg(unix)]
+use opensense_contract::ipc::{OpenSenseService, unix};
+#[cfg(windows)]
+use opensense_contract::ipc::pipe;
+use opensense_contract::ipc::ServiceEvent;
+use opensense_contract::ipc::rpc::RpcClient;
 use serde_json::Value;
 
 fn same(left: &Value, right: &Value, path: &str, problems: &mut Vec<String>) {
@@ -30,8 +35,8 @@ fn same(left: &Value, right: &Value, path: &str, problems: &mut Vec<String>) {
     }
 }
 
-fn check<T: serde::Serialize + serde::de::DeserializeOwned>(connection: &pipe::OpenSenseConnection, method: &str) {
-    let raw: Value = connection.rpc().call(method, vec![]).expect(method);
+fn check<T: serde::Serialize + serde::de::DeserializeOwned>(rpc: &RpcClient, method: &str) {
+    let raw: Value = rpc.call(method, [(); 0]).expect(method);
     let typed: T = serde_json::from_value(raw.clone()).unwrap_or_else(|e| panic!("{method}: {e}"));
     let mut problems = Vec::new();
     same(&serde_json::to_value(&typed).unwrap(), &raw, "$", &mut problems);
@@ -47,10 +52,21 @@ fn check<T: serde::Serialize + serde::de::DeserializeOwned>(connection: &pipe::O
 }
 
 fn main() {
+    #[cfg(windows)]
     let connection = pipe::connect(Duration::from_secs(5))
         .expect("the service's pipe")
         .expect("the service answers");
+    #[cfg(windows)]
     let service = connection.service();
+    #[cfg(windows)]
+    let rpc = connection.rpc().as_ref();
+
+    #[cfg(unix)]
+    let client = Arc::new(unix::connect(Duration::from_secs(5)).expect("the service's socket"));
+    #[cfg(unix)]
+    let service: Arc<dyn OpenSenseService> = client.clone();
+    #[cfg(unix)]
+    let rpc = client.as_ref();
     let events = Arc::new(Mutex::new(Vec::<String>::new()));
     let seen = events.clone();
     let _subscription = service.subscribe(Arc::new(move |event: &ServiceEvent| {
@@ -66,15 +82,15 @@ fn main() {
         snapshot.capabilities.fans.len(),
         snapshot.capabilities.lights.len()
     );
-    check::<opensense_contract::ipc::EngineSnapshot>(&connection, "GetSnapshotAsync");
-    check::<Option<opensense_contract::control::KeyboardState>>(&connection, "ReadKeyboardAsync");
+    check::<opensense_contract::ipc::EngineSnapshot>(rpc, "GetSnapshotAsync");
+    check::<Option<opensense_contract::control::KeyboardState>>(rpc, "ReadKeyboardAsync");
     check::<Option<std::collections::BTreeMap<String, opensense_contract::lighting::LightingSettings>>>(
-        &connection,
+        rpc,
         "ReadLightingAsync",
     );
-    check::<Option<opensense_contract::hardware::BatteryHealth>>(&connection, "ReadBatteryHealthAsync");
-    check::<opensense_contract::boot::BootLogoState>(&connection, "GetBootLogoAsync");
-    check::<Vec<opensense_contract::bios::BiosSetting>>(&connection, "ReadBiosSettingsAsync");
+    check::<Option<opensense_contract::hardware::BatteryHealth>>(rpc, "ReadBatteryHealthAsync");
+    check::<opensense_contract::boot::BootLogoState>(rpc, "GetBootLogoAsync");
+    check::<Vec<opensense_contract::bios::BiosSetting>>(rpc, "ReadBiosSettingsAsync");
     let diagnostics = service.get_diagnostics().expect("GetDiagnosticsAsync");
     println!("GetDiagnosticsAsync: {} lines", diagnostics.lines().count());
 
@@ -85,7 +101,15 @@ fn main() {
         events.lock().unwrap(),
         latest.and_then(|t| t.cpu_temperature)
     );
-    connection.close();
-    connection.wait_closed();
+    #[cfg(windows)]
+    {
+        connection.close();
+        connection.wait_closed();
+    }
+    #[cfg(unix)]
+    {
+        client.close();
+        client.wait_closed();
+    }
     println!("closed");
 }

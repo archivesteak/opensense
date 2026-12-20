@@ -86,10 +86,11 @@ regex.workspace = true
 workspace = true
 
 # The installer, made by cargo-packager (`cargo packager --release`, after the release build; .github/workflows/build.yml
-# shows the steps): artifacts\OpenSense_<version>_x64-setup.exe. Its NSIS installer closes OpenSense, stops the service,
-# copies the files and makes the shortcuts and the uninstaller; then it opens OpenSense elevated (its last page, or `/R`
-# when silent), which finishes the installation itself, and its uninstaller runs `OpenSense.exe --uninstall` first
-# (src/setup.rs). Command line: /S (silent), /D=<folder>, /NS (no shortcuts), /R (open OpenSense when done).
+# shows the steps) using our custom NSIS template (`installer.nsi`): artifacts\OpenSense_<version>_x64-setup.exe.
+# It uninstalls any previous C# or Rust version cleanly (preserving settings, logs, shortcuts and autostart), copies the
+# files, runs `OpenSense.exe --setup` to install PawnIO if missing and register/start the service, and launches OpenSense
+# unelevated (Finish page, or `/R` / `/Relaunch` when silent). Its uninstaller runs `OpenSense.exe --uninstall` first
+# (src/setup.rs). Command line: /S (silent), /D=<folder>, /NS or /NoShortcuts (no shortcuts), /R or /Relaunch.
 [package.metadata.packager]
 product-name = "OpenSense"
 description = "OpenSense setup"
@@ -106,6 +107,7 @@ binaries = [{ path = "OpenSense", main = true }]
 resources = [{ src = "../../artifacts/package", target = "" }]
 
 [package.metadata.packager.nsis]
+template = "installer.nsi"
 installer-mode = "perMachine"
 installer-icon = "assets/OpenSense.ico"
 # The app's languages (Strings), English first: setup runs in it when Windows' display language is none of these.
@@ -117,22 +119,3 @@ languages = [
 ]
 # The user's own settings and logs, offered for removal when uninstalling (`--remove-data` takes the machine's).
 appdata-paths = ['$APPDATA\OpenSense', '$LOCALAPPDATA\OpenSense']
-# Runs before the files are copied, and (un.) before they are deleted. The service stops so that its file can be
-# replaced, handing the fans back to the firmware; OpenSense starts it again when setup opens it.
-preinstall-section = '''
-Section PreInstall
-  ${If} ${FileExists} "$INSTDIR\OpenSense.exe"
-    ExecWait '"$INSTDIR\OpenSense.exe" --exit'
-  ${EndIf}
-  nsExec::Exec '"$SYSDIR\net.exe" stop OpenSense'
-  Pop $0
-SectionEnd
-
-Section un.PreUninstall
-  ${If} $DeleteAppDataCheckboxState = 1
-    ExecWait '"$INSTDIR\OpenSense.exe" --uninstall --remove-data'
-  ${Else}
-    ExecWait '"$INSTDIR\OpenSense.exe" --uninstall'
-  ${EndIf}
-SectionEnd
-'''

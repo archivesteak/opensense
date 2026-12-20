@@ -98,68 +98,69 @@ pub const MAX_LENGTH: usize = 128;
 /// or ports (the storage modes and ports, the USB, Thunderbolt and Type-C controllers, the keyboard's interface, the
 /// graphics mode), change what the BIOS trusts or locks, or can never be undone (Absolute's module). A name the BIOS adds
 /// later is not known to be safe.
+/// Sorted in ASCII uppercase order for binary search in [`risk_of`].
 const SAFE: &[&str] = &[
-    "Intel VTX",
-    "Intel VTD",
-    "Trusted Execution Technology",
+    "Above 4G decoding",
+    "Active Efficient Cores",
+    "AIMT-Support",
     "AMD-IOMMU",
     "AMD-SVM",
-    "Above 4G decoding",
-    "Re-Size BAR Support",
-    "Active Efficient Cores",
-    "GNA Device",
-    "Dash Support",
-    "KVM Feature",
-    "AIMT-Support",
-    "Wi-Fi",
-    "WiGig",
-    "Bluetooth",
-    "WWAN",
-    "Card Reader",
-    "Wired LAN",
     "Audio",
-    "Camera",
-    "Fingerprint",
-    "TBT Detection Gain",
-    "Optical Drive",
-    "Speader & Headphone",
-    "Microphone",
-    "CNVi WLAN/BT",
-    "Privacy Screen",
-    "Network Boot",
-    "Wake on LAN",
-    "Lid Open Resume",
-    "Wake on WLAN",
-    "Power-off USB Charge",
     "Battery Threshold",
-    "USB Boot",
-    "TBT Wake",
-    "Wake on USB while lid closed",
-    "TBT Wake from S4 Support",
-    "USB Wake from S4 Support",
-    "Wake on LAN from Dock",
+    "Bluetooth",
+    "Camera",
+    "Card Reader",
+    "CNVi WLAN/BT",
+    "D2D Recovery",
+    "Dash Support",
+    "F12 Boot Menu",
+    "Fast Boot",
+    "Fingerprint",
+    "Function Key behavior",
+    "GNA Device",
+    "Intel VTD",
+    "Intel VTX",
+    "Internal KB Numpad",
+    "Keyboard backlight timeout",
+    "KVM Feature",
+    "Lid Open Resume",
+    "Microphone",
+    "Network Boot",
+    "Optical Drive",
+    "Password on Boot",
+    "POST Animation & Sound",
+    "Power-off USB Charge",
+    "Privacy Screen",
+    "Re-Size BAR Support",
     SUPERVISOR_PASSWORD,
     USER_PASSWORD,
-    "Password on Boot",
-    "F12 Boot Menu",
-    "Function Key behavior",
-    "D2D Recovery",
-    "Keyboard backlight timeout",
-    "Internal KB Numpad",
-    "Fast Boot",
-    "POST Animation & Sound",
     "Sound",
+    "Speader & Headphone",
+    "TBT Detection Gain",
+    "TBT Wake",
+    "TBT Wake from S4 Support",
+    "Trusted Execution Technology",
+    "USB Boot",
+    "USB Wake from S4 Support",
+    "Wake on LAN",
+    "Wake on LAN from Dock",
+    "Wake on USB while lid closed",
+    "Wake on WLAN",
+    "Wi-Fi",
+    "WiGig",
+    "Wired LAN",
+    "WWAN",
 ];
 
-/// Ordinal, ignoring case (.NET's `OrdinalIgnoreCase` on these ASCII names).
-fn same_name(a: &str, b: &str) -> bool {
-    a.chars()
-        .flat_map(char::to_uppercase)
-        .eq(b.chars().flat_map(char::to_uppercase))
+/// ASCII case-insensitive ordering (matches .NET's `OrdinalIgnoreCase` on these ASCII BIOS setting names).
+fn cmp_ascii_ignore_case(a: &str, b: &str) -> std::cmp::Ordering {
+    a.bytes()
+        .map(|byte| byte.to_ascii_uppercase())
+        .cmp(b.bytes().map(|byte| byte.to_ascii_uppercase()))
 }
 
 pub fn risk_of(name: &str) -> BiosRisk {
-    if SAFE.iter().any(|safe| same_name(safe, name)) {
+    if SAFE.binary_search_by(|safe| cmp_ascii_ignore_case(safe, name)).is_ok() {
         BiosRisk::Normal
     } else {
         BiosRisk::Dangerous
@@ -167,7 +168,7 @@ pub fn risk_of(name: &str) -> BiosRisk {
 }
 
 pub fn is_password(name: &str) -> bool {
-    same_name(name, SUPERVISOR_PASSWORD) || same_name(name, USER_PASSWORD)
+    name.eq_ignore_ascii_case(SUPERVISOR_PASSWORD) || name.eq_ignore_ascii_case(USER_PASSWORD)
 }
 
 /// The settings in the `ListBIOSSettings` strings, in their order. A setting this laptop lacks has an empty string (or
@@ -267,4 +268,27 @@ pub fn is_plain_text(text: &str, allow_empty: bool) -> bool {
     (allow_empty || !text.is_empty())
         && text.chars().count() <= MAX_LENGTH
         && text.chars().all(|c| (' '..='~').contains(&c))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn safe_list_is_sorted_for_binary_search() {
+        for pair in SAFE.windows(2) {
+            assert_eq!(
+                cmp_ascii_ignore_case(pair[0], pair[1]),
+                std::cmp::Ordering::Less,
+                "SAFE must stay sorted: {:?} vs {:?}",
+                pair[0],
+                pair[1]
+            );
+        }
+        for &name in SAFE {
+            assert_eq!(risk_of(name), BiosRisk::Normal);
+            assert_eq!(risk_of(&name.to_ascii_lowercase()), BiosRisk::Normal);
+        }
+        assert_eq!(risk_of("Secure Boot"), BiosRisk::Dangerous);
+    }
 }

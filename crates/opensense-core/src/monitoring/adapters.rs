@@ -1,5 +1,6 @@
-//! The hardware GPUs, through DXGI (no Direct3D device is created).
+//! The hardware GPUs, through DXGI on Windows (no Direct3D device is created).
 
+#[cfg(windows)]
 use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE, IDXGIFactory1};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -31,9 +32,11 @@ impl GpuAdapter {
     }
 }
 
+#[cfg(windows)]
 const MICROSOFT_BASIC_RENDER_VENDOR_ID: u32 = 0x1414;
 
 /// The hardware GPUs; empty when DXGI fails.
+#[cfg(windows)]
 pub fn enumerate() -> Vec<GpuAdapter> {
     let mut result = Vec::new();
     // SAFETY: plain DXGI calls; descriptions are copied out.

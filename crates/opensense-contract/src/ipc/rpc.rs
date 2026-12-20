@@ -11,15 +11,15 @@
 //!   `{"jsonrpc":"2.0","method":"TelemetryUpdated","params":[{...}]}`;
 //! - values are PascalCase objects, enums by name, nulls written, `byte[]` as base64, dates in ISO 8601.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
 use std::sync::{Arc, Condvar, Mutex};
 
-use serde::Serialize;
-use serde::de::DeserializeOwned;
-use serde_json::{Value, json};
+use serde::de::{self, DeserializeOwned, MapAccess, SeqAccess, Visitor};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde_json::value::RawValue;
 
 use super::{EventHandler, EventHub, OpenSenseService, ServiceError, ServiceEvent, ServiceResult, Subscription};
 use crate::bios::{BiosAccess, BiosChangeResult, BiosSetting};
@@ -119,26 +119,70 @@ pub fn read_message(reader: &mut impl BufRead) -> io::Result<Option<Vec<u8>>> {
     Ok(Some(body))
 }
 
-/// Writes one message (header and body together, so concurrent writers under one lock never interleave).
+/// Writes one message (header and body together in a single write, so concurrent writers under one lock never
+/// interleave and pipes take one kernel write instead of two).
 pub fn write_message(writer: &mut impl Write, body: &[u8]) -> io::Result<()> {
     let mut header = [0u8; 48];
     let mut cursor = io::Cursor::new(&mut header[..]);
     write!(cursor, "Content-Length: {}\r\n\r\n", body.len())?;
-    let len = cursor.position() as usize;
-    writer.write_all(&header[..len])?;
-    writer.write_all(body)?;
+    let header_len = cursor.position() as usize;
+    let total = header_len + body.len();
+    if total <= 4096 {
+        let mut stack = [0u8; 4096];
+        stack[..header_len].copy_from_slice(&header[..header_len]);
+        stack[header_len..total].copy_from_slice(body);
+        writer.write_all(&stack[..total])?;
+    } else {
+        let mut frame = Vec::with_capacity(total);
+        frame.extend_from_slice(&header[..header_len]);
+        frame.extend_from_slice(body);
+        writer.write_all(&frame)?;
+    }
     writer.flush()
 }
 
-type Pending = HashMap<u64, SyncSender<Result<Value, ServiceError>>>;
+/// Deserializes a JSON field that is present, preserving JSON `null` as `Some(RawValue("null"))` (while a missing
+/// field stays `None` via `#[serde(default)]`).
+fn deserialize_present_raw<'de, D>(deserializer: D) -> Result<Option<Box<RawValue>>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    Box::<RawValue>::deserialize(deserializer).map(Some)
+}
+
+#[derive(Deserialize)]
+struct RpcErrorObject {
+    #[serde(default)]
+    code: Option<i64>,
+    #[serde(default)]
+    message: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct IncomingMessage<'a> {
+    #[serde(default, borrow)]
+    id: Option<&'a RawValue>,
+    #[serde(default)]
+    method: Option<String>,
+    #[serde(default, borrow)]
+    params: Option<&'a RawValue>,
+    #[serde(default)]
+    result: Option<Box<RawValue>>,
+    #[serde(default)]
+    error: Option<RpcErrorObject>,
+}
+
+type Pending = HashMap<u64, SyncSender<Result<Option<Box<RawValue>>, ServiceError>>>;
 
 struct ClientShared {
     writer: Mutex<Option<Box<dyn Write + Send>>>,
     pending: Mutex<Pending>,
     closed: Mutex<bool>,
     closed_changed: Condvar,
-    events: Arc<EventHub>,
+    events: EventHubRef,
 }
+
+type EventHubRef = Arc<EventHub>;
 
 impl ClientShared {
     fn end(&self) {
@@ -177,7 +221,7 @@ impl RpcClient {
             .spawn(move || {
                 let mut reader = BufReader::with_capacity(64 * 1024, reader);
                 while let Ok(Some(body)) = read_message(&mut reader) {
-                    if let Ok(message) = serde_json::from_slice::<Value>(&body) {
+                    if let Ok(message) = serde_json::from_slice::<IncomingMessage<'_>>(&body) {
                         Self::receive(&reading, message);
                     }
                 }
@@ -190,40 +234,30 @@ impl RpcClient {
         })
     }
 
-    fn receive(shared: &ClientShared, message: Value) {
-        if let Some(method) = message.get("method").and_then(Value::as_str) {
-            if message.get("id").is_some() {
+    fn receive(shared: &ClientShared, message: IncomingMessage<'_>) {
+        if let Some(method) = message.method.as_deref() {
+            if message.id.is_some() {
                 return; // the service never calls the client
             }
-            let argument = match message.get("params") {
-                Some(Value::Array(items)) => items.first().cloned(),
-                Some(Value::Object(named)) => named.values().next().cloned(),
-                _ => None,
-            };
-            if let Some(event) = argument.and_then(|arg| parse_event(method, arg)) {
+            if let Some(raw_params) = message.params
+                && let Some(event) = parse_event(method, raw_params)
+            {
                 shared.events.raise(&event);
             }
             return;
         }
-        let Some(id) = message.get("id").and_then(Value::as_u64) else {
+        let Some(id) = message.id.and_then(|raw| raw.get().parse::<u64>().ok()) else {
             return;
         };
         let Some(waiter) = shared.pending.lock().unwrap_or_else(|e| e.into_inner()).remove(&id) else {
             return;
         };
-        let outcome = match message.get("error") {
-            Some(error) if !error.is_null() => Err(ServiceError::Remote {
-                code: error
-                    .get("code")
-                    .and_then(Value::as_i64)
-                    .unwrap_or(codes::INVOCATION_ERROR),
-                message: error
-                    .get("message")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_owned(),
+        let outcome = match message.error {
+            Some(error) => Err(ServiceError::Remote {
+                code: error.code.unwrap_or(codes::INVOCATION_ERROR),
+                message: error.message.unwrap_or_default(),
             }),
-            _ => Ok(message.get("result").cloned().unwrap_or(Value::Null)),
+            None => Ok(message.result),
         };
         let _ = waiter.send(outcome);
     }
@@ -249,8 +283,16 @@ impl RpcClient {
         self.shared.writer.lock().unwrap_or_else(|e| e.into_inner()).take();
     }
 
-    /// Calls `method` with `params` (by position) and waits for the answer.
-    pub fn call<T: DeserializeOwned>(&self, method: &str, params: Vec<Value>) -> ServiceResult<T> {
+    /// Calls `method` with `params` (serialized directly to JSON, e.g. a tuple, slice, or `Vec`) and waits for the answer.
+    pub fn call<T: DeserializeOwned>(&self, method: &str, params: impl Serialize) -> ServiceResult<T> {
+        #[derive(Serialize)]
+        struct Request<'a, P: Serialize> {
+            jsonrpc: &'static str,
+            id: u64,
+            method: &'a str,
+            params: P,
+        }
+
         let id = self.next_id.fetch_add(1, Ordering::Relaxed) + 1;
         let (send, receive): (SyncSender<_>, Receiver<_>) = mpsc::sync_channel(1);
         self.shared
@@ -258,9 +300,15 @@ impl RpcClient {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .insert(id, send);
-        let body = json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params });
+        let body = serde_json::to_vec(&Request {
+            jsonrpc: "2.0",
+            id,
+            method,
+            params,
+        })
+        .expect("contract types serialize");
         let sent = match self.shared.writer.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
-            Some(writer) => write_message(writer, body.to_string().as_bytes()).is_ok(),
+            Some(writer) => write_message(writer, &body).is_ok(),
             None => false,
         };
         if !sent {
@@ -273,8 +321,8 @@ impl RpcClient {
         }
         if self.is_closed() {
             if let Ok(outcome) = receive.try_recv() {
-                let result = outcome?;
-                return serde_json::from_value(result).map_err(|e| ServiceError::Protocol(format!("{method}: {e}")));
+                let raw = outcome?;
+                return decode_result(method, raw.as_deref());
             }
             self.shared
                 .pending
@@ -283,120 +331,160 @@ impl RpcClient {
                 .remove(&id);
             return Err(ServiceError::Disconnected);
         }
-        let result = receive.recv().unwrap_or(Err(ServiceError::Disconnected))?;
-        serde_json::from_value(result).map_err(|e| ServiceError::Protocol(format!("{method}: {e}")))
+        let raw = receive.recv().unwrap_or(Err(ServiceError::Disconnected))?;
+        decode_result(method, raw.as_deref())
     }
 }
 
-fn arg<T: Serialize + ?Sized>(value: &T) -> Value {
-    serde_json::to_value(value).expect("contract types serialize")
+fn decode_result<T: DeserializeOwned>(method: &str, raw: Option<&RawValue>) -> ServiceResult<T> {
+    let json = raw.map_or("null", RawValue::get);
+    serde_json::from_str(json).map_err(|e| ServiceError::Protocol(format!("{method}: {e}")))
 }
 
-fn bytes_arg(bytes: &[u8]) -> Value {
-    base64_bytes::serialize(bytes, serde_json::value::Serializer).expect("bytes serialize")
+struct Base64Param<'a>(&'a [u8]);
+
+impl Serialize for Base64Param<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        base64_bytes::serialize(self.0, serializer)
+    }
 }
 
-fn parse_event(method: &str, argument: Value) -> Option<ServiceEvent> {
+/// Extracts the first argument of a JSON-RPC notification's `params` (array `[arg]` or object `{"x": arg}`).
+fn first_param(raw: &RawValue) -> Option<&RawValue> {
+    struct FirstParam;
+
+    impl<'de> Visitor<'de> for FirstParam {
+        type Value = Option<&'de RawValue>;
+
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("JSON-RPC notification params")
+        }
+
+        fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
+            let first = seq.next_element::<&'de RawValue>()?;
+            while seq.next_element::<de::IgnoredAny>()?.is_some() {}
+            Ok(first)
+        }
+
+        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+            let first = if map.next_key::<de::IgnoredAny>()?.is_some() {
+                Some(map.next_value::<&'de RawValue>()?)
+            } else {
+                None
+            };
+            while map.next_entry::<de::IgnoredAny, de::IgnoredAny>()?.is_some() {}
+            Ok(first)
+        }
+    }
+
+    let mut de = serde_json::Deserializer::from_str(raw.get());
+    de.deserialize_any(FirstParam).ok().flatten()
+}
+
+fn parse_event(method: &str, raw_params: &RawValue) -> Option<ServiceEvent> {
+    let arg = first_param(raw_params)?.get();
     Some(match method {
-        "TelemetryUpdated" => ServiceEvent::TelemetryUpdated(serde_json::from_value(argument).ok()?),
-        "NoticeRaised" => ServiceEvent::NoticeRaised(serde_json::from_value(argument).ok()?),
-        "Rebuilt" => ServiceEvent::Rebuilt(Box::new(serde_json::from_value(argument).ok()?)),
-        "SettingsChanged" => ServiceEvent::SettingsChanged(Box::new(serde_json::from_value(argument).ok()?)),
+        "TelemetryUpdated" => ServiceEvent::TelemetryUpdated(serde_json::from_str(arg).ok()?),
+        "NoticeRaised" => ServiceEvent::NoticeRaised(serde_json::from_str(arg).ok()?),
+        "Rebuilt" => ServiceEvent::Rebuilt(Box::new(serde_json::from_str(arg).ok()?)),
+        "SettingsChanged" => ServiceEvent::SettingsChanged(Box::new(serde_json::from_str(arg).ok()?)),
         _ => return None,
     })
 }
 
+const NO_PARAMS: &[(); 0] = &[];
+
 impl OpenSenseService for RpcClient {
     fn get_snapshot(&self) -> ServiceResult<super::EngineSnapshot> {
-        self.call("GetSnapshotAsync", vec![])
+        self.call("GetSnapshotAsync", NO_PARAMS)
     }
 
     fn set_profile(&self, profile: &ControlProfile) -> ServiceResult<()> {
-        self.call("SetProfileAsync", vec![arg(profile)])
+        self.call("SetProfileAsync", (profile,))
     }
 
     fn set_keyboard(&self, keyboard: &KeyboardSettings) -> ServiceResult<()> {
-        self.call("SetKeyboardAsync", vec![arg(keyboard)])
+        self.call("SetKeyboardAsync", (keyboard,))
     }
 
     fn set_lighting(&self, lighting: &LightingConfig) -> ServiceResult<()> {
-        self.call("SetLightingAsync", vec![arg(lighting)])
+        self.call("SetLightingAsync", (lighting,))
     }
 
     fn set_overrides(&self, overrides: &CapabilityOverrides) -> ServiceResult<()> {
-        self.call("SetOverridesAsync", vec![arg(overrides)])
+        self.call("SetOverridesAsync", (overrides,))
     }
 
     fn set_gpu_mode(&self, mode: GpuMode) -> ServiceResult<bool> {
-        self.call("SetGpuModeAsync", vec![arg(&mode)])
+        self.call("SetGpuModeAsync", (mode,))
     }
 
     fn start_dust_defender(&self) -> ServiceResult<DustDefenderStart> {
-        self.call("StartDustDefenderAsync", vec![])
+        self.call("StartDustDefenderAsync", NO_PARAMS)
     }
 
     fn set_power(&self, power: &PowerSettings) -> ServiceResult<()> {
-        self.call("SetPowerAsync", vec![arg(power)])
+        self.call("SetPowerAsync", (power,))
     }
 
     fn start_battery_calibration(&self) -> ServiceResult<CalibrationResult> {
-        self.call("StartBatteryCalibrationAsync", vec![])
+        self.call("StartBatteryCalibrationAsync", NO_PARAMS)
     }
 
     fn stop_battery_calibration(&self) -> ServiceResult<()> {
-        self.call("StopBatteryCalibrationAsync", vec![])
+        self.call("StopBatteryCalibrationAsync", NO_PARAMS)
     }
 
     fn read_battery_health(&self) -> ServiceResult<Option<BatteryHealth>> {
-        self.call("ReadBatteryHealthAsync", vec![])
+        self.call("ReadBatteryHealthAsync", NO_PARAMS)
     }
 
     fn set_boot_animation(&self, enabled: bool) -> ServiceResult<bool> {
-        self.call("SetBootAnimationAsync", vec![arg(&enabled)])
+        self.call("SetBootAnimationAsync", (enabled,))
     }
 
     fn get_boot_logo(&self) -> ServiceResult<BootLogoState> {
-        self.call("GetBootLogoAsync", vec![])
+        self.call("GetBootLogoAsync", NO_PARAMS)
     }
 
     fn set_boot_logo(&self, image: &[u8]) -> ServiceResult<BootLogoResult> {
-        self.call("SetBootLogoAsync", vec![bytes_arg(image)])
+        self.call("SetBootLogoAsync", (Base64Param(image),))
     }
 
     fn restore_boot_logo(&self) -> ServiceResult<bool> {
-        self.call("RestoreBootLogoAsync", vec![])
+        self.call("RestoreBootLogoAsync", NO_PARAMS)
     }
 
     fn read_keyboard(&self) -> ServiceResult<Option<KeyboardState>> {
-        self.call("ReadKeyboardAsync", vec![])
+        self.call("ReadKeyboardAsync", NO_PARAMS)
     }
 
     fn read_lighting(&self) -> ServiceResult<Option<BTreeMap<String, LightingSettings>>> {
-        self.call("ReadLightingAsync", vec![])
+        self.call("ReadLightingAsync", NO_PARAMS)
     }
 
     fn set_bios_access(&self, access: &BiosAccess) -> ServiceResult<()> {
-        self.call("SetBiosAccessAsync", vec![arg(access)])
+        self.call("SetBiosAccessAsync", (access,))
     }
 
     fn read_bios_settings(&self) -> ServiceResult<Vec<BiosSetting>> {
-        self.call("ReadBiosSettingsAsync", vec![])
+        self.call("ReadBiosSettingsAsync", NO_PARAMS)
     }
 
     fn set_bios_setting(&self, name: &str, value: &str, password: &str) -> ServiceResult<BiosChangeResult> {
-        self.call("SetBiosSettingAsync", vec![arg(name), arg(value), arg(password)])
+        self.call("SetBiosSettingAsync", (name, value, password))
     }
 
     fn load_bios_defaults(&self, password: &str) -> ServiceResult<BiosChangeResult> {
-        self.call("LoadBiosDefaultsAsync", vec![arg(password)])
+        self.call("LoadBiosDefaultsAsync", (password,))
     }
 
     fn load_bios_user_defaults(&self, password: &str) -> ServiceResult<BiosChangeResult> {
-        self.call("LoadBiosUserDefaultsAsync", vec![arg(password)])
+        self.call("LoadBiosUserDefaultsAsync", (password,))
     }
 
     fn get_diagnostics(&self) -> ServiceResult<String> {
-        self.call("GetDiagnosticsAsync", vec![])
+        self.call("GetDiagnosticsAsync", NO_PARAMS)
     }
 
     fn subscribe(&self, handler: EventHandler) -> Subscription {
@@ -410,38 +498,112 @@ const OUTGOING_LIMIT: usize = 1024;
 /// Maximum number of RPC calls running concurrently for one client connection.
 const MAX_CONCURRENT_CALLS: usize = 16;
 
-struct Permits {
-    in_flight: Mutex<usize>,
+/// Bounded reusable worker pool for one connection: spawns workers lazily up to `MAX_CONCURRENT_CALLS` and reuses
+/// idle threads across calls instead of creating an OS thread per RPC request.
+struct CallPool {
+    shared: Arc<PoolShared>,
+    handles: Vec<std::thread::JoinHandle<()>>,
+}
+
+struct PoolShared {
+    state: Mutex<PoolState>,
     changed: Condvar,
-    limit: usize,
+    service: Arc<dyn OpenSenseService>,
+    outgoing: SyncSender<Vec<u8>>,
 }
 
-impl Permits {
-    fn new(limit: usize) -> Arc<Self> {
-        Arc::new(Self {
-            in_flight: Mutex::new(0),
-            changed: Condvar::new(),
-            limit,
-        })
-    }
+struct PoolState {
+    queue: VecDeque<RequestEnvelope>,
+    in_flight: usize,
+    workers: usize,
+    idle: usize,
+    closed: bool,
+}
 
-    fn acquire(self: &Arc<Self>) -> Permit {
-        let mut count = self.in_flight.lock().unwrap_or_else(|e| e.into_inner());
-        while *count >= self.limit {
-            count = self.changed.wait(count).unwrap_or_else(|e| e.into_inner());
+impl CallPool {
+    fn new(service: Arc<dyn OpenSenseService>, outgoing: SyncSender<Vec<u8>>) -> Self {
+        Self {
+            shared: Arc::new(PoolShared {
+                state: Mutex::new(PoolState {
+                    queue: VecDeque::new(),
+                    in_flight: 0,
+                    workers: 0,
+                    idle: 0,
+                    closed: false,
+                }),
+                changed: Condvar::new(),
+                service,
+                outgoing,
+            }),
+            handles: Vec::new(),
         }
-        *count += 1;
-        Permit(self.clone())
     }
-}
 
-struct Permit(Arc<Permits>);
+    fn submit(&mut self, request: RequestEnvelope) -> bool {
+        let mut state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
+        while state.in_flight >= MAX_CONCURRENT_CALLS {
+            state = self.shared.changed.wait(state).unwrap_or_else(|e| e.into_inner());
+        }
+        state.in_flight += 1;
+        state.queue.push_back(request);
+        let need_worker = state.idle == 0 && state.workers < MAX_CONCURRENT_CALLS;
+        if need_worker {
+            state.workers += 1;
+        }
+        self.shared.changed.notify_one();
+        drop(state);
 
-impl Drop for Permit {
-    fn drop(&mut self) {
-        let mut count = self.0.in_flight.lock().unwrap_or_else(|e| e.into_inner());
-        *count -= 1;
-        self.0.changed.notify_one();
+        if need_worker {
+            let shared = self.shared.clone();
+            match std::thread::Builder::new()
+                .name("OpenSense RPC call".into())
+                .spawn(move || Self::worker_loop(shared))
+            {
+                Ok(handle) => self.handles.push(handle),
+                Err(_) => {
+                    let mut state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
+                    state.workers -= 1;
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
+    fn worker_loop(shared: Arc<PoolShared>) {
+        loop {
+            let request = {
+                let mut state = shared.state.lock().unwrap_or_else(|e| e.into_inner());
+                loop {
+                    if let Some(req) = state.queue.pop_front() {
+                        break req;
+                    }
+                    if state.closed {
+                        return;
+                    }
+                    state.idle += 1;
+                    state = shared.changed.wait(state).unwrap_or_else(|e| e.into_inner());
+                    state.idle -= 1;
+                }
+            };
+            if let Some(response) = respond(shared.service.as_ref(), &request) {
+                let _ = shared.outgoing.send(response);
+            }
+            let mut state = shared.state.lock().unwrap_or_else(|e| e.into_inner());
+            state.in_flight -= 1;
+            shared.changed.notify_all();
+        }
+    }
+
+    fn shutdown(self) {
+        {
+            let mut state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
+            state.closed = true;
+            self.shared.changed.notify_all();
+        }
+        for handle in self.handles {
+            let _ = handle.join();
+        }
     }
 }
 
@@ -460,8 +622,47 @@ fn encode_notification<T: Serialize>(method: &'static str, payload: &T) -> Vec<u
     .expect("contract types serialize")
 }
 
-/// Serves `service` to one client until the client goes (its stream ends) or the stream breaks. Calls run on threads
-/// of their own, as StreamJsonRpc runs them concurrently, so a slow call never holds up events; answers and events go
+#[derive(Deserialize)]
+struct RequestEnvelope {
+    #[serde(default, deserialize_with = "deserialize_present_raw")]
+    id: Option<Box<RawValue>>,
+    #[serde(default)]
+    method: Option<String>,
+    #[serde(default)]
+    params: Option<Box<RawValue>>,
+}
+
+#[derive(Serialize)]
+struct SuccessResponse<'a, T: Serialize> {
+    jsonrpc: &'static str,
+    id: &'a RawValue,
+    result: T,
+}
+
+#[derive(Serialize)]
+struct ErrorBody<'a> {
+    code: i64,
+    message: &'a str,
+}
+
+#[derive(Serialize)]
+struct ErrorResponse<'a> {
+    jsonrpc: &'static str,
+    id: Option<&'a RawValue>,
+    error: ErrorBody<'a>,
+}
+
+fn encode_error(id: Option<&RawValue>, code: i64, message: &str) -> Vec<u8> {
+    serde_json::to_vec(&ErrorResponse {
+        jsonrpc: "2.0",
+        id,
+        error: ErrorBody { code, message },
+    })
+    .expect("error response serializes")
+}
+
+/// Serves `service` to one client until the client goes (its stream ends) or the stream breaks. Calls run on reusable
+/// worker threads, as StreamJsonRpc runs them concurrently, so a slow call never holds up events; answers and events go
 /// out through one writer thread, so a client that stops reading never blocks the engine's threads.
 pub fn serve<R, W>(service: Arc<dyn OpenSenseService>, reader: R, writer: W)
 where
@@ -496,98 +697,137 @@ where
         }
     }));
 
-    let permits = Permits::new(MAX_CONCURRENT_CALLS);
-    let mut workers: Vec<std::thread::JoinHandle<()>> = Vec::new();
+    let mut pool = CallPool::new(service, outgoing.clone());
     let mut reader = BufReader::with_capacity(64 * 1024, reader);
     while let Ok(Some(body)) = read_message(&mut reader) {
-        let request: Value = match serde_json::from_slice(&body) {
+        let request: RequestEnvelope = match serde_json::from_slice(&body) {
             Ok(v) => v,
             Err(e) => {
-                let error = json!({ "jsonrpc": "2.0", "id": null,
-                    "error": { "code": codes::PARSE_ERROR, "message": e.to_string() } });
-                if outgoing.try_send(error.to_string().into_bytes()).is_err() {
+                let error = encode_error(None, codes::PARSE_ERROR, &e.to_string());
+                if outgoing.try_send(error).is_err() {
                     break;
                 }
                 continue;
             }
         };
-        workers.retain(|w| !w.is_finished());
-        let permit = permits.acquire();
-        let service = service.clone();
-        let answer = outgoing.clone();
-        let spawned = std::thread::Builder::new()
-            .name("OpenSense RPC call".into())
-            .spawn(move || {
-                let _permit = permit;
-                if let Some(response) = respond(service.as_ref(), &request) {
-                    let _ = answer.send(response.to_string().into_bytes());
-                }
-            });
-        match spawned {
-            Ok(handle) => workers.push(handle),
-            Err(_) => break,
+        if !pool.submit(request) {
+            break;
         }
     }
-    for worker in workers {
-        let _ = worker.join();
-    }
+    pool.shutdown();
     drop(subscription);
     drop(outgoing);
     let _ = writing.join();
 }
 
 /// The answer to one message; `None` for a notification (such as StreamJsonRpc's `$/cancelRequest`, which needs none).
-fn respond(service: &dyn OpenSenseService, request: &Value) -> Option<Value> {
-    let id = request.get("id").cloned();
-    let method = request.get("method").and_then(Value::as_str);
-    let Some(method) = method else {
-        return id.map(|id| {
-            json!({ "jsonrpc": "2.0", "id": id,
-                "error": { "code": codes::INVALID_REQUEST, "message": "A request without a method." } })
-        });
+fn respond(service: &dyn OpenSenseService, request: &RequestEnvelope) -> Option<Vec<u8>> {
+    let id = request.id.as_deref();
+    let Some(method) = request.method.as_deref() else {
+        return id.map(|id| encode_error(Some(id), codes::INVALID_REQUEST, "A request without a method."));
     };
     let id = id?;
-    let params = Params(request.get("params").cloned().unwrap_or(Value::Null));
-    let outcome = dispatch(service, method, &params);
-    Some(match outcome {
-        Ok(result) => json!({ "jsonrpc": "2.0", "id": id, "result": result }),
-        Err((code, message)) => json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } }),
+    let params = RawParams::parse(request.params.as_deref());
+    Some(match dispatch(service, id, method, &params) {
+        Ok(encoded) => encoded,
+        Err((code, message)) => encode_error(Some(id), code, &message),
     })
 }
 
-/// A call's arguments, by position or by name (the C# parameter names).
-struct Params(Value);
+/// A call's arguments, by position or by name (the C# parameter names), borrowed directly from the raw JSON.
+enum RawParams<'a> {
+    Empty,
+    Positional(Vec<&'a RawValue>),
+    Named(Vec<(String, &'a RawValue)>),
+}
 
-impl Params {
+impl<'a> RawParams<'a> {
+    fn parse(raw: Option<&'a RawValue>) -> Self {
+        let Some(raw) = raw else {
+            return Self::Empty;
+        };
+        struct ParamsVisitor;
+
+        impl<'de> Visitor<'de> for ParamsVisitor {
+            type Value = RawParams<'de>;
+
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("JSON-RPC params array or object")
+            }
+
+            fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
+                Ok(RawParams::Empty)
+            }
+
+            fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
+                let mut items = Vec::with_capacity(seq.size_hint().unwrap_or(0));
+                while let Some(v) = seq.next_element::<&'de RawValue>()? {
+                    items.push(v);
+                }
+                Ok(if items.is_empty() {
+                    RawParams::Empty
+                } else {
+                    RawParams::Positional(items)
+                })
+            }
+
+            fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+                let mut entries = Vec::with_capacity(map.size_hint().unwrap_or(0));
+                while let Some((k, v)) = map.next_entry::<String, &'de RawValue>()? {
+                    entries.push((k, v));
+                }
+                Ok(if entries.is_empty() {
+                    RawParams::Empty
+                } else {
+                    RawParams::Named(entries)
+                })
+            }
+        }
+
+        let mut de = serde_json::Deserializer::from_str(raw.get());
+        de.deserialize_any(ParamsVisitor).unwrap_or(Self::Empty)
+    }
+
     fn count(&self) -> usize {
-        match &self.0 {
-            Value::Array(items) => items.len(),
-            Value::Object(named) => named.len(),
-            _ => 0,
+        match self {
+            Self::Empty => 0,
+            Self::Positional(items) => items.len(),
+            Self::Named(named) => named.len(),
         }
     }
 
     fn get<T: DeserializeOwned>(&self, index: usize, name: &str) -> Result<T, (i64, String)> {
-        let value = match &self.0 {
-            Value::Array(items) => items.get(index),
-            Value::Object(named) => named.get(name).or_else(|| {
-                named
-                    .iter()
-                    .find(|(key, _)| key.eq_ignore_ascii_case(name))
-                    .map(|(_, value)| value)
-            }),
-            _ => None,
+        let raw = match self {
+            Self::Empty => None,
+            Self::Positional(items) => items.get(index).copied(),
+            Self::Named(named) => named
+                .iter()
+                .find(|(key, _)| key == name)
+                .or_else(|| named.iter().find(|(key, _)| key.eq_ignore_ascii_case(name)))
+                .map(|(_, value)| *value),
         };
-        let value = value.ok_or_else(|| (codes::INVALID_PARAMS, format!("The argument '{name}' is missing.")))?;
-        serde_json::from_value(value.clone())
-            .map_err(|e| (codes::INVALID_PARAMS, format!("The argument '{name}': {e}")))
+        let raw = raw.ok_or_else(|| (codes::INVALID_PARAMS, format!("The argument '{name}' is missing.")))?;
+        serde_json::from_str(raw.get()).map_err(|e| (codes::INVALID_PARAMS, format!("The argument '{name}': {e}")))
     }
 }
 
-fn dispatch(service: &dyn OpenSenseService, method: &str, params: &Params) -> Result<Value, (i64, String)> {
-    fn done<T: Serialize>(result: ServiceResult<T>) -> Result<Value, (i64, String)> {
+#[derive(Deserialize)]
+struct Base64Bytes(#[serde(with = "base64_bytes")] Vec<u8>);
+
+fn dispatch(
+    service: &dyn OpenSenseService,
+    id: &RawValue,
+    method: &str,
+    params: &RawParams<'_>,
+) -> Result<Vec<u8>, (i64, String)> {
+    fn done<T: Serialize>(id: &RawValue, result: ServiceResult<T>) -> Result<Vec<u8>, (i64, String)> {
         match result {
-            Ok(value) => Ok(arg(&value)),
+            Ok(value) => Ok(serde_json::to_vec(&SuccessResponse {
+                jsonrpc: "2.0",
+                id,
+                result: value,
+            })
+            .expect("contract types serialize")),
             Err(ServiceError::Remote { code, message }) => Err((code, message)),
             Err(e) => Err((codes::INVOCATION_ERROR, e.to_string())),
         }
@@ -650,39 +890,40 @@ fn dispatch(service: &dyn OpenSenseService, method: &str, params: &Params) -> Re
         ));
     }
     match name {
-        "GetSnapshot" => done(service.get_snapshot()),
-        "SetProfile" => done(service.set_profile(&params.get(0, "profile")?)),
-        "SetKeyboard" => done(service.set_keyboard(&params.get(0, "keyboard")?)),
-        "SetLighting" => done(service.set_lighting(&params.get(0, "lighting")?)),
-        "SetOverrides" => done(service.set_overrides(&params.get(0, "capabilityOverrides")?)),
-        "SetGpuMode" => done(service.set_gpu_mode(params.get(0, "mode")?)),
-        "StartDustDefender" => done(service.start_dust_defender()),
-        "SetPower" => done(service.set_power(&params.get(0, "power")?)),
-        "StartBatteryCalibration" => done(service.start_battery_calibration()),
-        "StopBatteryCalibration" => done(service.stop_battery_calibration()),
-        "ReadBatteryHealth" => done(service.read_battery_health()),
-        "SetBootAnimation" => done(service.set_boot_animation(params.get(0, "enabled")?)),
-        "GetBootLogo" => done(service.get_boot_logo()),
+        "GetSnapshot" => done(id, service.get_snapshot()),
+        "SetProfile" => done(id, service.set_profile(&params.get(0, "profile")?)),
+        "SetKeyboard" => done(id, service.set_keyboard(&params.get(0, "keyboard")?)),
+        "SetLighting" => done(id, service.set_lighting(&params.get(0, "lighting")?)),
+        "SetOverrides" => done(id, service.set_overrides(&params.get(0, "capabilityOverrides")?)),
+        "SetGpuMode" => done(id, service.set_gpu_mode(params.get(0, "mode")?)),
+        "StartDustDefender" => done(id, service.start_dust_defender()),
+        "SetPower" => done(id, service.set_power(&params.get(0, "power")?)),
+        "StartBatteryCalibration" => done(id, service.start_battery_calibration()),
+        "StopBatteryCalibration" => done(id, service.stop_battery_calibration()),
+        "ReadBatteryHealth" => done(id, service.read_battery_health()),
+        "SetBootAnimation" => done(id, service.set_boot_animation(params.get(0, "enabled")?)),
+        "GetBootLogo" => done(id, service.get_boot_logo()),
         "SetBootLogo" => {
-            let text: String = params.get(0, "image")?;
-            let image = base64_bytes::deserialize(Value::String(text))
-                .map_err(|e: serde_json::Error| (codes::INVALID_PARAMS, e.to_string()))?;
-            done(service.set_boot_logo(&image))
+            let image: Base64Bytes = params.get(0, "image")?;
+            done(id, service.set_boot_logo(&image.0))
         }
-        "RestoreBootLogo" => done(service.restore_boot_logo()),
-        "ReadKeyboard" => done(service.read_keyboard()),
-        "ReadLighting" => done(service.read_lighting()),
-        "SetBiosAccess" => done(service.set_bios_access(&params.get(0, "access")?)),
-        "ReadBiosSettings" => done(service.read_bios_settings()),
+        "RestoreBootLogo" => done(id, service.restore_boot_logo()),
+        "ReadKeyboard" => done(id, service.read_keyboard()),
+        "ReadLighting" => done(id, service.read_lighting()),
+        "SetBiosAccess" => done(id, service.set_bios_access(&params.get(0, "access")?)),
+        "ReadBiosSettings" => done(id, service.read_bios_settings()),
         "SetBiosSetting" => {
             let name: String = params.get(0, "name")?;
             let value: String = params.get(1, "value")?;
             let password: String = params.get(2, "password")?;
-            done(service.set_bios_setting(&name, &value, &password))
+            done(id, service.set_bios_setting(&name, &value, &password))
         }
-        "LoadBiosDefaults" => done(service.load_bios_defaults(&params.get::<String>(0, "password")?)),
-        "LoadBiosUserDefaults" => done(service.load_bios_user_defaults(&params.get::<String>(0, "password")?)),
-        "GetDiagnostics" => done(service.get_diagnostics()),
+        "LoadBiosDefaults" => done(id, service.load_bios_defaults(&params.get::<String>(0, "password")?)),
+        "LoadBiosUserDefaults" => done(
+            id,
+            service.load_bios_user_defaults(&params.get::<String>(0, "password")?),
+        ),
+        "GetDiagnostics" => done(id, service.get_diagnostics()),
         _ => unreachable!("checked above"),
     }
 }

@@ -416,3 +416,60 @@ impl SnapshotNow for Arc<OpenSenseEngine> {
         opensense_contract::ipc::OpenSenseService::get_snapshot(&**self).unwrap()
     }
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn simulated_linux_machine_crosses_unix_socket_ipc() {
+    use std::time::Duration;
+
+    use opensense_contract::ipc::OpenSenseService;
+    use opensense_contract::ipc::unix::{UnixServer, connect_at};
+    use opensense_core::engine::SimulatedLinuxMachine;
+
+    let dir = TempDir::new();
+    let sock_path = std::env::temp_dir().join(format!("os-core-ipc-{}.sock", std::process::id()));
+    let _ = std::fs::remove_file(&sock_path);
+
+    let engine = OpenSenseEngine::new(Box::new(SimulatedLinuxMachine::new()), dir.join("settings.json"));
+    engine.start();
+
+    let server = UnixServer::at(&sock_path).unwrap();
+    let run_server = server.clone();
+    let service: Arc<dyn OpenSenseService> = engine.clone();
+    let thread = std::thread::spawn(move || run_server.run(service));
+
+    let client = connect_at(&sock_path, Duration::from_secs(2)).unwrap();
+    let (_sub, events) = events(&client);
+    let snapshot = client.get_snapshot().unwrap();
+    assert_eq!(EngineState::Ready, snapshot.state);
+    assert_eq!(
+        Some("Acer Predator Helios Neo 16 (Simulated)"),
+        snapshot.device_name.as_deref()
+    );
+    assert!(snapshot.capabilities.operating_modes.contains(&OperatingMode::Eco));
+    assert!(snapshot.capabilities.operating_modes.contains(&OperatingMode::Turbo));
+    assert!(snapshot.capabilities.dust_defender);
+    assert!(snapshot.capabilities.gpu_mode_automatic);
+
+    client
+        .set_profile(&ControlProfile {
+            mode: FanControlMode::Max,
+            operating_mode: Some(OperatingMode::Turbo),
+            ..Default::default()
+        })
+        .unwrap();
+    let sample = wait_for(&events, |e| {
+        telemetry(e)
+            .filter(|t| t.effective_mode == FanControlMode::Max)
+            .cloned()
+    })
+    .unwrap();
+    assert!(sample.cpu_temperature.is_some());
+
+    client.close();
+    client.wait_closed();
+    server.stop();
+    thread.join().unwrap().unwrap();
+    let _ = std::fs::remove_file(&sock_path);
+    engine.shutdown();
+}

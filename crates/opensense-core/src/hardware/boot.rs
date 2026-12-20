@@ -1,15 +1,22 @@
 //! The pictures the firmware shows at power-on, and the screen they must fit.
 
+#[cfg(windows)]
 use std::collections::HashSet;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
+#[cfg(windows)]
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
-use opensense_contract::boot::{BootLogoFormat, BootLogoImage, BootLogoResult, PixelSize, rules};
+#[cfg(windows)]
+use opensense_contract::boot::PixelSize;
+use opensense_contract::boot::{BootLogoFormat, BootLogoImage, BootLogoResult, rules};
+#[cfg(windows)]
 use windows::Win32::Storage::FileSystem::{FILE_FLAG_WRITE_THROUGH, GetDiskFreeSpaceExW};
+#[cfg(windows)]
 use windows::core::PCWSTR;
 
+#[cfg(windows)]
 use crate::wmi_query;
 
 /// The custom picture now in use: its format, and its bytes unless it is larger than [`rules::MAX_BYTES`].
@@ -51,6 +58,7 @@ impl BootLogoFolder {
     }
 
     /// The EFI system partition Windows boots from (it has no drive letter), or None when there is none.
+    #[cfg(windows)]
     pub fn open_system_partition(log: &mut dyn FnMut(&str)) -> Option<BootLogoFolder> {
         let volume = find_system_partition(log)?;
         let probe = volume.clone();
@@ -68,11 +76,11 @@ impl BootLogoFolder {
             return Ok(BootLogoResult::NoSpace);
         }
         {
-            let mut file = OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .custom_flags(FILE_FLAG_WRITE_THROUGH.0)
-                .open(temp)?;
+            let mut options = OpenOptions::new();
+            options.write(true).create_new(true);
+            #[cfg(windows)]
+            options.custom_flags(FILE_FLAG_WRITE_THROUGH.0);
+            let mut file = options.open(temp)?;
             file.write_all(data)?;
             file.sync_all()?;
         }
@@ -125,6 +133,7 @@ impl BootLogoStore for BootLogoFolder {
 
 /// The partition Windows marks as its system partition, if it is an EFI system partition, as a volume path
 /// (`\\?\Volume{...}\`). Acer's software looks for a volume labelled "ESP", which only its factory image sets.
+#[cfg(windows)]
 fn find_system_partition(log: &mut dyn FnMut(&str)) -> Option<String> {
     const ESP_TYPE: &str = "{c12a7328-f81f-11d2-ba4b-00a0c93ec93b}";
     match wmi_query::query(
@@ -164,6 +173,7 @@ fn find_system_partition(log: &mut dyn FnMut(&str)) -> Option<String> {
     None
 }
 
+#[cfg(windows)]
 fn free_space(volume: &str) -> Option<u64> {
     let wide: Vec<u16> = volume.encode_utf16().chain(std::iter::once(0)).collect();
     let mut available = 0u64;
@@ -175,6 +185,7 @@ fn free_space(volume: &str) -> Option<u64> {
 /// The native resolution (the monitor's preferred mode) of the laptop's own screen, where the firmware shows the boot
 /// logo; None when Windows doesn't list it, e.g. with the lid closed. Works in a service: the monitor driver's WMI
 /// classes need no desktop.
+#[cfg(windows)]
 pub fn read_internal_screen() -> Option<PixelSize> {
     // D3DKMDT_VIDEO_OUTPUT_TECHNOLOGY values of built-in panels: LVDS, embedded DisplayPort, embedded UDI, internal.
     const BUILT_IN: [u64; 4] = [6, 11, 13, 0x8000_0000];

@@ -23,8 +23,11 @@ use crate::settings::MachineSettings;
 use crate::wire::wire_enum;
 
 pub mod memory;
+#[cfg(windows)]
 pub mod pipe;
 pub mod rpc;
+#[cfg(unix)]
+pub mod unix;
 
 /// The pipe's name: `\\.\pipe\OpenSense`.
 pub const PIPE_NAME: &str = "OpenSense";
@@ -37,9 +40,19 @@ pub const PROTOCOL_VERSION: i32 = 5;
 
 /// The OpenSense service is registered on this machine (an installed, not portable, copy).
 pub fn is_service_installed() -> bool {
-    windows_registry::LOCAL_MACHINE
-        .open(format!(r"SYSTEM\CurrentControlSet\Services\{SERVICE_NAME}"))
-        .is_ok()
+    #[cfg(windows)]
+    {
+        windows_registry::LOCAL_MACHINE
+            .open(format!(r"SYSTEM\CurrentControlSet\Services\{SERVICE_NAME}"))
+            .is_ok()
+    }
+    #[cfg(unix)]
+    {
+        use std::path::Path;
+        unix::socket_path().exists()
+            || Path::new("/etc/systemd/system/opensensed.service").exists()
+            || Path::new("/usr/lib/systemd/system/opensensed.service").exists()
+    }
 }
 
 wire_enum! {

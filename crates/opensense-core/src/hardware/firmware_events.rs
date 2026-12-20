@@ -1,20 +1,9 @@
 //! The firmware's events (`APGeEvent`): hotkeys, the Mode key, power and battery changes, Dust Defender runs.
 
 use std::fmt;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc;
-use std::sync::{Arc, Mutex};
-use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::sync::Arc;
 
-use windows::Win32::System::Wmi::{
-    IEnumWbemClassObject, WBEM_FLAG_FORWARD_ONLY, WBEM_FLAG_RETURN_IMMEDIATELY, WBEM_GENERIC_FLAG_TYPE, WBEM_S_TIMEDOUT,
-};
-use windows::core::BSTR;
-
-use super::acer_protocol::EVENT_CLASS;
 use super::wmi::hex;
-use crate::wmi_query;
 
 /// What an `APGeEvent` is about: byte 0 of its detail.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -111,119 +100,141 @@ pub trait FirmwareEvents: Send + Sync {
     fn stop(&self);
 }
 
-/// Watches the firmware's `APGeEvent` class in root\WMI (administrators only). If WMI ends the subscription (e.g. its
-/// service restarts), it subscribes again.
-#[derive(Default)]
-pub struct WmiFirmwareEvents {
-    stopping: Arc<AtomicBool>,
-    thread: Mutex<Option<JoinHandle<()>>>,
-}
+#[cfg(windows)]
+mod windows_impl {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::mpsc;
+    use std::sync::{Arc, Mutex};
+    use std::thread::{self, JoinHandle};
+    use std::time::Duration;
 
-const RESTART_DELAY: Duration = Duration::from_secs(5);
+    use windows::Win32::System::Wmi::{
+        IEnumWbemClassObject, WBEM_FLAG_FORWARD_ONLY, WBEM_FLAG_RETURN_IMMEDIATELY, WBEM_GENERIC_FLAG_TYPE,
+        WBEM_S_TIMEDOUT,
+    };
+    use windows::core::BSTR;
 
-/// How long one wait for an event lasts, so a stop is noticed.
-const POLL_MS: i32 = 500;
+    use super::{FirmwareEvent, FirmwareEventHandler, FirmwareEvents};
+    use crate::hardware::acer_protocol::EVENT_CLASS;
+    use crate::wmi_query;
 
-impl WmiFirmwareEvents {
-    pub fn new() -> Self {
-        WmiFirmwareEvents::default()
+    /// Watches the firmware's `APGeEvent` class in root\WMI (administrators only). If WMI ends the subscription (e.g. its
+    /// service restarts), it subscribes again.
+    #[derive(Default)]
+    pub struct WmiFirmwareEvents {
+        stopping: Arc<AtomicBool>,
+        thread: Mutex<Option<JoinHandle<()>>>,
     }
-}
 
-fn subscribe() -> windows::core::Result<IEnumWbemClassObject> {
-    let services = wmi_query::connect("ROOT\\WMI")?;
-    // SAFETY: plain COM call; the semi-synchronous query is read with timeouts on this thread.
-    unsafe {
-        services.ExecNotificationQuery(
-            &BSTR::from("WQL"),
-            &BSTR::from(format!("SELECT * FROM {EVENT_CLASS}")),
-            WBEM_GENERIC_FLAG_TYPE(WBEM_FLAG_FORWARD_ONLY.0 | WBEM_FLAG_RETURN_IMMEDIATELY.0),
-            None,
-        )
-    }
-}
+    const RESTART_DELAY: Duration = Duration::from_secs(5);
 
-/// Delivers events until the subscription ends (false) or a stop is asked for (true).
-fn pump(events: &IEnumWbemClassObject, stopping: &AtomicBool, handler: &FirmwareEventHandler) -> bool {
-    while !stopping.load(Ordering::SeqCst) {
-        match wmi_query::next_status(events, POLL_MS) {
-            Ok((Some(object), _)) => {
-                if let Ok(read) = wmi_query::read_object(&object)
-                    && let Some(event) = FirmwareEvent::decode(read.bytes("EventDetail"))
-                {
-                    handler(&event);
-                }
-            }
-            Ok((None, status)) if status.0 == WBEM_S_TIMEDOUT.0 => {}
-            // The subscription ended.
-            _ => return false,
+    /// How long one wait for an event lasts, so a stop is noticed.
+    const POLL_MS: i32 = 500;
+
+    impl WmiFirmwareEvents {
+        pub fn new() -> Self {
+            WmiFirmwareEvents::default()
         }
     }
-    true
-}
 
-impl FirmwareEvents for WmiFirmwareEvents {
-    fn start(&self, handler: FirmwareEventHandler) -> bool {
-        let mut thread = self.thread.lock().unwrap_or_else(|p| p.into_inner());
-        if self.stopping.load(Ordering::SeqCst) || thread.is_some() {
-            return false;
+    fn subscribe() -> windows::core::Result<IEnumWbemClassObject> {
+        let services = wmi_query::connect("ROOT\\WMI")?;
+        // SAFETY: plain COM call; the semi-synchronous query is read with timeouts on this thread.
+        unsafe {
+            services.ExecNotificationQuery(
+                &BSTR::from("WQL"),
+                &BSTR::from(format!("SELECT * FROM {EVENT_CLASS}")),
+                WBEM_GENERIC_FLAG_TYPE(WBEM_FLAG_FORWARD_ONLY.0 | WBEM_FLAG_RETURN_IMMEDIATELY.0),
+                None,
+            )
         }
-        let (started, first) = mpsc::channel();
-        let stopping = self.stopping.clone();
-        let spawned = thread::Builder::new()
-            .name("OpenSense firmware events".into())
-            .spawn(move || {
-                crate::com::in_mta(move || {
-                    let mut first_try = Some(started);
-                    loop {
-                        let subscription = subscribe();
-                        if let Some(started) = first_try.take() {
-                            let ok = subscription.is_ok();
-                            let _ = started.send(ok);
-                            if !ok {
-                                return;
-                            }
-                        }
-                        if let Ok(events) = subscription
-                            && pump(&events, &stopping, &handler)
-                        {
-                            return;
-                        }
-                        // Resubscribe after a pause, unless stopping meanwhile.
-                        let mut waited = Duration::ZERO;
-                        while waited < RESTART_DELAY {
-                            if stopping.load(Ordering::SeqCst) {
-                                return;
-                            }
-                            thread::sleep(Duration::from_millis(100));
-                            waited += Duration::from_millis(100);
-                        }
+    }
+
+    /// Delivers events until the subscription ends (false) or a stop is asked for (true).
+    fn pump(events: &IEnumWbemClassObject, stopping: &AtomicBool, handler: &FirmwareEventHandler) -> bool {
+        while !stopping.load(Ordering::SeqCst) {
+            match wmi_query::next_status(events, POLL_MS) {
+                Ok((Some(object), _)) => {
+                    if let Ok(read) = wmi_query::read_object(&object)
+                        && let Some(event) = FirmwareEvent::decode(read.bytes("EventDetail"))
+                    {
+                        handler(&event);
                     }
-                })
-            });
-        let Ok(handle) = spawned else {
-            return false;
-        };
-        if first.recv().unwrap_or(false) {
-            *thread = Some(handle);
-            true
-        } else {
-            let _ = handle.join();
-            false
+                }
+                Ok((None, status)) if status.0 == WBEM_S_TIMEDOUT.0 => {}
+                // The subscription ended.
+                _ => return false,
+            }
+        }
+        true
+    }
+
+    impl FirmwareEvents for WmiFirmwareEvents {
+        fn start(&self, handler: FirmwareEventHandler) -> bool {
+            let mut thread = self.thread.lock().unwrap_or_else(|p| p.into_inner());
+            if self.stopping.load(Ordering::SeqCst) || thread.is_some() {
+                return false;
+            }
+            let (started, first) = mpsc::channel();
+            let stopping = self.stopping.clone();
+            let spawned = thread::Builder::new()
+                .name("OpenSense firmware events".into())
+                .spawn(move || {
+                    crate::com::in_mta(move || {
+                        let mut first_try = Some(started);
+                        loop {
+                            let subscription = subscribe();
+                            if let Some(started) = first_try.take() {
+                                let ok = subscription.is_ok();
+                                let _ = started.send(ok);
+                                if !ok {
+                                    return;
+                                }
+                            }
+                            if let Ok(events) = subscription
+                                && pump(&events, &stopping, &handler)
+                            {
+                                return;
+                            }
+                            // Resubscribe after a pause, unless stopping meanwhile.
+                            let mut waited = Duration::ZERO;
+                            while waited < RESTART_DELAY {
+                                if stopping.load(Ordering::SeqCst) {
+                                    return;
+                                }
+                                thread::sleep(Duration::from_millis(100));
+                                waited += Duration::from_millis(100);
+                            }
+                        }
+                    })
+                });
+            let Ok(handle) = spawned else {
+                return false;
+            };
+            if first.recv().unwrap_or(false) {
+                *thread = Some(handle);
+                true
+            } else {
+                let _ = handle.join();
+                false
+            }
+        }
+
+        fn stop(&self) {
+            self.stopping.store(true, Ordering::SeqCst);
+            let handle = self.thread.lock().unwrap_or_else(|p| p.into_inner()).take();
+            if let Some(handle) = handle {
+                let _ = handle.join();
+            }
         }
     }
 
-    fn stop(&self) {
-        self.stopping.store(true, Ordering::SeqCst);
-        let handle = self.thread.lock().unwrap_or_else(|p| p.into_inner()).take();
-        if let Some(handle) = handle {
-            let _ = handle.join();
+    impl Drop for WmiFirmwareEvents {
+        fn drop(&mut self) {
+            self.stop();
         }
     }
 }
 
-impl Drop for WmiFirmwareEvents {
-    fn drop(&mut self) {
-        self.stop();
-    }
-}
+#[cfg(windows)]
+pub use windows_impl::WmiFirmwareEvents;

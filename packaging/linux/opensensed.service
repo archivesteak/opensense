@@ -1,0 +1,21 @@
+[Unit]
+Description=OpenSense Laptop Hardware Control Daemon
+Documentation=https://github.com/archivesteak/opensense
+After=systemd-udevd.service systemd-modules-load.service dbus.service
+Wants=dbus.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+ExecStart=/usr/local/bin/opensense-service
+StateDirectory=opensense
+RuntimeDirectory=opensense
+RuntimeDirectoryMode=0755
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+ProtectHome=read-only
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

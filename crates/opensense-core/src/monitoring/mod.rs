@@ -7,6 +7,7 @@ pub mod direct;
 pub mod gpu_power;
 pub mod load;
 pub mod nvml;
+#[cfg(windows)]
 mod pawnio;
 pub mod windows_gpu;
 
@@ -87,12 +88,29 @@ impl LoadMonitor for UnavailableLoadMonitor {
 }
 
 /// A function exported by a library loaded at run time, as a typed pointer; None where the library lacks it.
+#[cfg(windows)]
 macro_rules! export {
     ($module:expr, $name:literal, $ty:ty) => {{
         // SAFETY: the name is NUL-terminated; the caller states the export's real signature in `$ty`.
         unsafe {
             windows::Win32::System::LibraryLoader::GetProcAddress($module, windows::core::s!($name))
                 .map(|f| std::mem::transmute::<unsafe extern "system" fn() -> isize, $ty>(f))
+        }
+    }};
+}
+
+/// A function exported by a shared library loaded via `dlopen`, as a typed pointer; None where the library lacks it.
+#[cfg(unix)]
+macro_rules! export {
+    ($module:expr, $name:literal, $ty:ty) => {{
+        // SAFETY: `$name` is appended with a NUL byte; the caller states the export's real signature in `$ty`.
+        unsafe {
+            let ptr = libc::dlsym($module, concat!($name, "\0").as_ptr().cast::<libc::c_char>());
+            if ptr.is_null() {
+                None
+            } else {
+                Some(std::mem::transmute::<*mut libc::c_void, $ty>(ptr))
+            }
         }
     }};
 }
