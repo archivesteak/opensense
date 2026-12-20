@@ -9,10 +9,10 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 #[cfg(windows)]
-use opensense_contract::monitoring::{ChipSensor, SensorStatus, plausible_temperature};
+use opensense_contract::monitoring::SensorProblem;
 use opensense_contract::monitoring::ThermalLimits;
 #[cfg(windows)]
-use opensense_contract::monitoring::SensorProblem;
+use opensense_contract::monitoring::{ChipSensor, SensorStatus, plausible_temperature};
 
 #[cfg(windows)]
 use super::TemperatureSensor;

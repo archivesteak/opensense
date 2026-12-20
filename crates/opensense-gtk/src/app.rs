@@ -46,10 +46,7 @@ pub fn run() -> glib::ExitCode {
             existing.present();
             return;
         }
-        let (store, user) = store_cell
-            .borrow_mut()
-            .take()
-            .unwrap_or_else(load_user_settings);
+        let (store, user) = store_cell.borrow_mut().take().unwrap_or_else(load_user_settings);
         let built = WindowController::build(app, store, user, &opts_activate);
         *controller.borrow_mut() = Some(built);
     });
@@ -77,9 +74,7 @@ fn configure_typography() {
     };
 
     let current = settings.gtk_font_name().unwrap_or_default();
-    let is_legacy_default = current.is_empty()
-        || current.starts_with("Sans")
-        || current.starts_with("DejaVu");
+    let is_legacy_default = current.is_empty() || current.starts_with("Sans") || current.starts_with("DejaVu");
 
     if is_legacy_default {
         settings.set_gtk_xft_antialias(1);

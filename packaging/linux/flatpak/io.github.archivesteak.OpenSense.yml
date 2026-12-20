@@ -1,0 +1,44 @@
+id: io.github.archivesteak.OpenSense
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: opensense-gtk
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Host daemon Unix socket (/run/opensense/opensense.sock); connect() needs rw access.
+  - --filesystem=/run/opensense
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/opensense/cargo
+
+modules:
+  - name: opensense
+    buildsystem: simple
+    build-commands:
+      # build-flatpak.sh stages vendor/ + .cargo/config.toml inside the build tree for offline CI builds.
+      # For Flathub submissions, replace the dir source with git + generated cargo-sources.json.
+      - |
+        if [ -f vendor-config.toml ]; then
+          mkdir -p "$CARGO_HOME"
+          cp vendor-config.toml "$CARGO_HOME/config.toml"
+        fi
+        cargo build --release --offline --locked -p opensense-gtk
+      - install -Dm755 target/release/opensense-gtk /app/bin/opensense-gtk
+      - install -Dm644 packaging/linux/flatpak/io.github.archivesteak.OpenSense.desktop /app/share/applications/io.github.archivesteak.OpenSense.desktop
+      - install -Dm644 packaging/linux/flatpak/io.github.archivesteak.OpenSense.metainfo.xml /app/share/metainfo/io.github.archivesteak.OpenSense.metainfo.xml
+      - install -Dm644 resources/OpenSense.svg /app/share/icons/hicolor/scalable/apps/io.github.archivesteak.OpenSense.svg
+    sources:
+      - type: dir
+        path: ../../..
+        skip:
+          - .git
+          - target
+          - artifacts

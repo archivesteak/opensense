@@ -120,9 +120,7 @@ fn best_posix_match() -> Option<&'static str> {
 }
 
 fn match_posix_locale(raw: &str) -> Option<&'static str> {
-    let (without_mod, modifier) = raw
-        .split_once('@')
-        .map_or((raw, None), |(base, m)| (base, Some(m)));
+    let (without_mod, modifier) = raw.split_once('@').map_or((raw, None), |(base, m)| (base, Some(m)));
     let base = without_mod.split('.').next().unwrap_or(without_mod).trim();
     if base.is_empty() || base.eq_ignore_ascii_case("C") || base.eq_ignore_ascii_case("POSIX") {
         return None;
@@ -595,6 +593,9 @@ mod tests {
         assert!(is_right_to_left_language("he-IL"));
         assert!(is_right_to_left_language("fa-IR"));
         assert!(!is_right_to_left_language("en-US"));
-        assert_eq!(fill("{{literal}} {0} / {1:F1} / {2}", &[&"CPU", &65]), "{literal} CPU / 65 / ");
+        assert_eq!(
+            fill("{{literal}} {0} / {1:F1} / {2}", &[&"CPU", &65]),
+            "{literal} CPU / 65 / "
+        );
     }
 }

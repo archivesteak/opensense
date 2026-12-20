@@ -113,11 +113,7 @@ fn parse_layout(json: &str) -> KeyLayout {
             .map(|k| LayoutKey {
                 code: k.code,
                 legend: k.legend,
-                rects: k
-                    .rects
-                    .into_iter()
-                    .map(|[x, y, w, h]| Rect { x, y, w, h })
-                    .collect(),
+                rects: k.rects.into_iter().map(|[x, y, w, h]| Rect { x, y, w, h }).collect(),
             })
             .collect(),
     }
@@ -506,63 +502,63 @@ fn compute_placed_with_tray(
     let avail_h = (height - pad_y * 2.0).max(1.0);
 
     let device_keys: HashSet<&str> = device_list.iter().map(String::as_str).collect();
-    let mut keys: Vec<(String, String, Vec<Rect>, bool)> = if !device_keys.is_empty() && device_keys.len() <= CLUSTER_KEYS
-    {
-        standard_layout(layout_kind)
-            .keys
-            .iter()
-            .filter(|k| device_keys.contains(k.code.as_str()))
-            .map(|k| (k.code.clone(), k.legend.clone(), k.rects.clone(), true))
-            .collect()
-    } else {
-        let predator = !device_keys.is_empty() && use_predator_layout(&device_keys);
-        let layout = if predator {
-            predator_layout(layout_kind)
-        } else {
+    let mut keys: Vec<(String, String, Vec<Rect>, bool)> =
+        if !device_keys.is_empty() && device_keys.len() <= CLUSTER_KEYS {
             standard_layout(layout_kind)
-        };
-        let has_pad = device_keys.is_empty()
-            || predator
-            || layout
                 .keys
                 .iter()
-                .any(|k| k.bounds().x >= PAD_LEFT && device_keys.contains(k.code.as_str()));
-        let my_key_top_row = predator && !device_keys.contains("Insert") && device_keys.contains("MyKey");
-        let mut keys: Vec<_> = layout
-            .keys
-            .iter()
-            .filter(|k| has_pad || k.bounds().x < PAD_LEFT || device_keys.contains(k.code.as_str()))
-            .map(|k| {
-                let (code, legend) = if my_key_top_row && k.code == "PrintScreen" {
-                    ("MyKey".to_owned(), extra_legend("MyKey").to_owned())
-                } else if my_key_top_row && k.code == "Insert" {
-                    ("PrintScreen".to_owned(), "PrtSc".to_owned())
-                } else {
-                    (k.code.clone(), k.legend.clone())
-                };
-                let present = device_keys.is_empty() || device_keys.contains(code.as_str());
-                (code, legend, k.rects.clone(), present)
-            })
-            .collect();
-        if !device_keys.is_empty() {
-            let placed_codes: HashSet<&str> = keys.iter().map(|(c, ..)| c.as_str()).collect();
-            let mut extras: Vec<&String> = device_list
+                .filter(|k| device_keys.contains(k.code.as_str()))
+                .map(|k| (k.code.clone(), k.legend.clone(), k.rects.clone(), true))
+                .collect()
+        } else {
+            let predator = !device_keys.is_empty() && use_predator_layout(&device_keys);
+            let layout = if predator {
+                predator_layout(layout_kind)
+            } else {
+                standard_layout(layout_kind)
+            };
+            let has_pad = device_keys.is_empty()
+                || predator
+                || layout
+                    .keys
+                    .iter()
+                    .any(|k| k.bounds().x >= PAD_LEFT && device_keys.contains(k.code.as_str()));
+            let my_key_top_row = predator && !device_keys.contains("Insert") && device_keys.contains("MyKey");
+            let mut keys: Vec<_> = layout
+                .keys
                 .iter()
-                .filter(|k| !placed_codes.contains(k.as_str()) && !on_any_layout(k))
+                .filter(|k| has_pad || k.bounds().x < PAD_LEFT || device_keys.contains(k.code.as_str()))
+                .map(|k| {
+                    let (code, legend) = if my_key_top_row && k.code == "PrintScreen" {
+                        ("MyKey".to_owned(), extra_legend("MyKey").to_owned())
+                    } else if my_key_top_row && k.code == "Insert" {
+                        ("PrintScreen".to_owned(), "PrtSc".to_owned())
+                    } else {
+                        (k.code.clone(), k.legend.clone())
+                    };
+                    let present = device_keys.is_empty() || device_keys.contains(code.as_str());
+                    (code, legend, k.rects.clone(), present)
+                })
                 .collect();
-            extras.sort_by(|a, b| extra_order(a).cmp(&extra_order(b)));
-            for (i, extra) in extras.into_iter().enumerate() {
-                let rect = Rect {
-                    x: i as f64 * EXTRA_KEY_WIDTH,
-                    y: -(EXTRA_ROW_HEIGHT + EXTRA_ROW_GAP),
-                    w: EXTRA_KEY_WIDTH,
-                    h: EXTRA_ROW_HEIGHT,
-                };
-                keys.push((extra.clone(), extra_legend(extra).to_owned(), vec![rect], true));
+            if !device_keys.is_empty() {
+                let placed_codes: HashSet<&str> = keys.iter().map(|(c, ..)| c.as_str()).collect();
+                let mut extras: Vec<&String> = device_list
+                    .iter()
+                    .filter(|k| !placed_codes.contains(k.as_str()) && !on_any_layout(k))
+                    .collect();
+                extras.sort_by(|a, b| extra_order(a).cmp(&extra_order(b)));
+                for (i, extra) in extras.into_iter().enumerate() {
+                    let rect = Rect {
+                        x: i as f64 * EXTRA_KEY_WIDTH,
+                        y: -(EXTRA_ROW_HEIGHT + EXTRA_ROW_GAP),
+                        w: EXTRA_KEY_WIDTH,
+                        h: EXTRA_ROW_HEIGHT,
+                    };
+                    keys.push((extra.clone(), extra_legend(extra).to_owned(), vec![rect], true));
+                }
             }
-        }
-        keys
-    };
+            keys
+        };
 
     if keys.is_empty() {
         return (Vec::new(), empty_rect, empty_rect);
@@ -640,12 +636,7 @@ fn zone_edges(zones: usize, bounds: &Rect) -> Vec<f64> {
 
 /// Samples the keyboard's horizontal light color and zone-level lit strength (`0.0..=1.0`)
 /// at `x_units` in layout coordinates, using smooth premultiplied transitions of width [`BLEND`].
-fn sample_zone_light(
-    state: &LightingPreviewState,
-    x_units: f64,
-    bounds: &Rect,
-    edges: &[f64],
-) -> Option<(Rgba, f64)> {
+fn sample_zone_light(state: &LightingPreviewState, x_units: f64, bounds: &Rect, edges: &[f64]) -> Option<(Rgba, f64)> {
     let b = state.brightness.clamp(0.0, 1.0);
     if b <= 0.0 || bounds.w <= 0.0 {
         return None;
@@ -696,12 +687,7 @@ fn sample_zone_light(
 }
 
 /// Linearly interpolates premultiplied `(r, g, b, a)` zone colors across `edges` with transition width `blend`.
-fn blend_premul(
-    samples: &[(f64, f64, f64, f64)],
-    x: f64,
-    edges: &[f64],
-    blend: f64,
-) -> (f64, f64, f64, f64) {
+fn blend_premul(samples: &[(f64, f64, f64, f64)], x: f64, edges: &[f64], blend: f64) -> (f64, f64, f64, f64) {
     if samples.is_empty() {
         return (0.0, 0.0, 0.0, 0.0);
     }
@@ -764,13 +750,7 @@ fn draw_chassis_tray(cr: &cairo::Context, tray: Rect, radius: f64) {
 }
 
 /// Draws the 3-layer soft neon underglow halo behind all lit keys, clipped strictly inside `tray`.
-fn draw_key_glows(
-    cr: &cairo::Context,
-    tray: Rect,
-    unit: f64,
-    key_radius: f64,
-    lit_rects: &[(&[Rect], Rgba, f64)],
-) {
+fn draw_key_glows(cr: &cairo::Context, tray: Rect, unit: f64, key_radius: f64, lit_rects: &[(&[Rect], Rgba, f64)]) {
     if lit_rects.is_empty() {
         return;
     }
@@ -916,13 +896,7 @@ fn draw_zoned_keyboard(cr: &cairo::Context, w: f64, h: f64, state: &LightingPrev
     }
 }
 
-fn draw_per_key(
-    cr: &cairo::Context,
-    state: &LightingPreviewState,
-    placed: &[PlacedKey],
-    tray: Rect,
-    bounds: Rect,
-) {
+fn draw_per_key(cr: &cairo::Context, state: &LightingPreviewState, placed: &[PlacedKey], tray: Rect, bounds: Rect) {
     let Some(unit) = placed.first().map(|k| k.unit) else {
         return;
     };
@@ -992,8 +966,7 @@ fn draw_per_key(
         if !key.legend.is_empty() {
             let r = key.rects[0];
             if let Some((_, fill, _)) = sample {
-                let lum =
-                    (0.299 * f64::from(fill.r) + 0.587 * f64::from(fill.g) + 0.114 * f64::from(fill.b)) / 255.0;
+                let lum = (0.299 * f64::from(fill.r) + 0.587 * f64::from(fill.g) + 0.114 * f64::from(fill.b)) / 255.0;
                 if lum > 0.58 {
                     cr.set_source_rgba(0.05, 0.05, 0.08, 0.84);
                 } else {
@@ -1013,12 +986,7 @@ fn draw_per_key(
     }
 }
 
-fn per_key_sample(
-    state: &LightingPreviewState,
-    key: &PlacedKey,
-    bounds: &Rect,
-    edges: &[f64],
-) -> Option<(Rgba, f64)> {
+fn per_key_sample(state: &LightingPreviewState, key: &PlacedKey, bounds: &Rect, edges: &[f64]) -> Option<(Rgba, f64)> {
     if state.brightness <= 0.0 {
         return None;
     }
@@ -1251,11 +1219,7 @@ fn draw_logo(cr: &cairo::Context, w: f64, h: f64, state: &LightingPreviewState) 
         // Multi-layer glowing stroke halo hugging the chevron emblem.
         cr.set_line_join(cairo::LineJoin::Round);
         cr.set_line_cap(cairo::LineCap::Round);
-        for (lw, alpha) in [
-            (scale * 0.28, 0.08),
-            (scale * 0.16, 0.15),
-            (scale * 0.07, 0.26),
-        ] {
+        for (lw, alpha) in [(scale * 0.28, 0.08), (scale * 0.16, 0.15), (scale * 0.07, 0.26)] {
             let grad = cairo::LinearGradient::new(cx - scale, cy, cx + scale, cy);
             for &(t, color, gs) in &stops {
                 let (r, g, b, _) = color.to_f64();
@@ -1347,7 +1311,12 @@ mod tests {
             }
         }
 
-        let cluster = vec!["KeyW".to_owned(), "KeyA".to_owned(), "KeyS".to_owned(), "KeyD".to_owned()];
+        let cluster = vec![
+            "KeyW".to_owned(),
+            "KeyA".to_owned(),
+            "KeyS".to_owned(),
+            "KeyD".to_owned(),
+        ];
         let placed_cluster = compute_placed(&cluster, KeyboardLayout::Iso, 400.0, 200.0);
         assert_eq!(placed_cluster.len(), 4);
 

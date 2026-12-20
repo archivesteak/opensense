@@ -213,9 +213,8 @@ fn draw_sparkline(cr: &cairo::Context, w: f64, h: f64, st: &SparkState) {
             }
         }
     }
-    let y_of = |val: f64, min: f64, max: f64| {
-        plot_bottom - ((val - min) / (max - min).max(1.0)).clamp(0.0, 1.0) * plot_h
-    };
+    let y_of =
+        |val: f64, min: f64, max: f64| plot_bottom - ((val - min) / (max - min).max(1.0)).clamp(0.0, 1.0) * plot_h;
 
     // Crisp subtle dashed horizontal reference lines (50°, 75°, 100°)
     let grid_rgba = if dark {
@@ -508,7 +507,10 @@ fn draw_chart(cr: &cairo::Context, width: f64, height: f64, data: &HistoryData) 
         cr.set_dash(&[], 0.0);
 
         let c = TEMP_MIN + frac * (TEMP_MAX - TEMP_MIN);
-        let label = format!("{}°", format::integer(format::round_i64(format::to_display(c, data.fahrenheit))));
+        let label = format!(
+            "{}°",
+            format::integer(format::round_i64(format::to_display(c, data.fahrenheit)))
+        );
         cr.set_source_rgba(text_muted.0, text_muted.1, text_muted.2, text_muted.3);
         if let Ok(ext) = cr.text_extents(&label) {
             cr.move_to(pad_left - ext.width() - 8.0, y + ext.height() / 2.0 - 1.0);
@@ -526,7 +528,11 @@ fn draw_chart(cr: &cairo::Context, width: f64, height: f64, data: &HistoryData) 
     }
 
     let cap = data.cpu_temp.capacity().max(2);
-    for (frac, label) in [(0.0, format!("-{cap}s")), (0.5, format!("-{}s", cap / 2)), (1.0, "0s".into())] {
+    for (frac, label) in [
+        (0.0, format!("-{cap}s")),
+        (0.5, format!("-{}s", cap / 2)),
+        (1.0, "0s".into()),
+    ] {
         let x = pad_left + plot_w * frac;
         cr.set_line_width(1.0);
         cr.set_source_rgba(grid_rgba.0, grid_rgba.1, grid_rgba.2, grid_rgba.3 * 0.7);
@@ -609,11 +615,7 @@ fn draw_legend(
 ) {
     let mut items: Vec<(Rgba, String, bool)> = Vec::new();
     let latest = |buf: &HistoryBuffer| {
-        if buf.len() == 0 {
-            None
-        } else {
-            buf.get(buf.len() - 1)
-        }
+        if buf.len() == 0 { None } else { buf.get(buf.len() - 1) }
     };
 
     items.push((

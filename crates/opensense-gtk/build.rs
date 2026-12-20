@@ -12,10 +12,7 @@ fn main() {
     let app_dir = crate_dir.join("../opensense-app");
 
     println!("cargo:rerun-if-changed={}", app_dir.join("Strings").display());
-    println!(
-        "cargo:rerun-if-changed={}",
-        app_dir.join("assets/Layouts").display()
-    );
+    println!("cargo:rerun-if-changed={}", app_dir.join("assets/Layouts").display());
 
     compile_strings(&app_dir.join("Strings"), &out_dir);
 }
@@ -82,9 +79,7 @@ fn unescape(text: &str) -> String {
             "gt" => '>',
             "quot" => '"',
             "apos" => '\'',
-            _ if entity.starts_with("#x") => {
-                char::from_u32(u32::from_str_radix(&entity[2..], 16).unwrap()).unwrap()
-            }
+            _ if entity.starts_with("#x") => char::from_u32(u32::from_str_radix(&entity[2..], 16).unwrap()).unwrap(),
             _ if entity.starts_with('#') => char::from_u32(entity[1..].parse().unwrap()).unwrap(),
             _ => panic!("unknown entity &{entity};"),
         };

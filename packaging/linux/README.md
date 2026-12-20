@@ -40,6 +40,43 @@ cargo build --release -p opensense-service -p opensense-gtk
 
 ## Installing
 
+### Flatpak and AppImage (UI Client)
+
+Both **Flatpak** and **AppImage** package the `opensense-gtk` desktop client only — because Flatpak is sandboxed and AppImage runs unprivileged, you still need the host `opensensed.service` daemon (and `opensense-wmi` kernel module) installed to control laptop hardware.
+
+#### Flatpak
+
+```bash
+flatpak install --user OpenSense-<version>-x86_64.flatpak
+flatpak run io.github.archivesteak.OpenSense
+```
+
+The Flatpak manifest (`packaging/linux/flatpak/io.github.archivesteak.OpenSense.yml`) requests `--filesystem=/run/opensense` so the client can connect to `/run/opensense/opensense.sock`. To build a single-file `.flatpak` bundle locally:
+
+```bash
+./packaging/linux/flatpak/build-flatpak.sh
+```
+
+*(Note: inside Flatpak, the in-app "Start automatically on login" toggle writes inside the sandbox unless `xdg-config/autostart:create` is granted; use your desktop environment's Startup Applications settings or `--autostart` instead.)*
+
+#### AppImage
+
+```bash
+chmod +x OpenSense-<version>-x86_64.AppImage
+./OpenSense-<version>-x86_64.AppImage
+```
+
+To build locally (recommended on Arch Linux or an `archlinux:latest` container via `quick-sharun`):
+
+```bash
+cargo build --release -p opensense-gtk
+./packaging/linux/appimage/build-appimage.sh
+```
+
+### Daemon + Kernel Module (`opensense-service` + `opensense-wmi`)
+
+From a release tarball (`OpenSense-<version>-linux-daemon-x86_64.tar.gz`) or a local release build:
+
 ```bash
 sudo ./packaging/linux/install.sh
 ```

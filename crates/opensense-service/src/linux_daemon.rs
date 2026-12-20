@@ -63,9 +63,7 @@ impl CliOptions {
             } else if bytes == b"--verbose" || bytes == b"-v" {
                 options.verbose = true;
             } else if bytes == b"--socket" {
-                let value = args
-                    .next()
-                    .ok_or_else(|| "missing path after --socket".to_owned())?;
+                let value = args.next().ok_or_else(|| "missing path after --socket".to_owned())?;
                 options.socket = Some(non_empty_path(value, "--socket")?);
             } else if let Some(rest) = bytes.strip_prefix(b"--socket=") {
                 if rest.is_empty() {
@@ -73,9 +71,7 @@ impl CliOptions {
                 }
                 options.socket = Some(PathBuf::from(OsStr::from_bytes(rest)));
             } else if bytes == b"--data-dir" {
-                let value = args
-                    .next()
-                    .ok_or_else(|| "missing path after --data-dir".to_owned())?;
+                let value = args.next().ok_or_else(|| "missing path after --data-dir".to_owned())?;
                 options.data_dir = Some(non_empty_path(value, "--data-dir")?);
             } else if let Some(rest) = bytes.strip_prefix(b"--data-dir=") {
                 if rest.is_empty() {
@@ -184,7 +180,10 @@ fn sd_notify(state: &str) {
     } else if bytes.starts_with(b"/") {
         SocketAddr::from_pathname(Path::new(OsStr::from_bytes(bytes)))
     } else {
-        log::warn!("Ignoring unsupported NOTIFY_SOCKET address: {}", socket_os.to_string_lossy());
+        log::warn!(
+            "Ignoring unsupported NOTIFY_SOCKET address: {}",
+            socket_os.to_string_lossy()
+        );
         return;
     };
     let result = addr.and_then(|addr| {
@@ -221,7 +220,11 @@ impl WakePipe {
         let byte: u8 = 1;
         // SAFETY: `write_fd` is valid and non-blocking; EAGAIN means a wakeup byte is already queued.
         unsafe {
-            let _ = libc::write(self.write_fd.as_raw_fd(), ptr::from_ref(&byte).cast::<libc::c_void>(), 1);
+            let _ = libc::write(
+                self.write_fd.as_raw_fd(),
+                ptr::from_ref(&byte).cast::<libc::c_void>(),
+                1,
+            );
         }
     }
 }
@@ -475,7 +478,10 @@ fn run_power_monitor(engine: &OpenSenseEngine, wake: &WakePipe) {
                 break;
             }
             let packet = &buf[..n as usize];
-            if packet.split(|&b| b == 0).any(|field| field == b"SUBSYSTEM=power_supply") {
+            if packet
+                .split(|&b| b == 0)
+                .any(|field| field == b"SUBSYSTEM=power_supply")
+            {
                 changed = true;
             }
         }

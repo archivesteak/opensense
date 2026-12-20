@@ -151,10 +151,9 @@ impl DashboardPage {
         self.content.append(&failsafe_banner);
 
         // Row 1: 2 equal-width Thermal Cards side-by-side (CPU temperature | GPU temperature)
-        let has_gpu = session.gpu_name().is_some()
-            || latest.is_some_and(|t| t.gpu_temperature.is_some() || t.gpu_asleep);
-        let has_sys = latest.is_some_and(|t| t.system_temperature.is_some())
-            || caps.has(SensorId::SystemTemperature);
+        let has_gpu =
+            session.gpu_name().is_some() || latest.is_some_and(|t| t.gpu_temperature.is_some() || t.gpu_asleep);
+        let has_sys = latest.is_some_and(|t| t.system_temperature.is_some()) || caps.has(SensorId::SystemTemperature);
 
         let thermals_row = gtk4::Box::builder()
             .orientation(gtk4::Orientation::Horizontal)
@@ -316,10 +315,7 @@ impl DashboardPage {
                     .spacing(2)
                     .hexpand(true)
                     .build();
-                let lbl = gtk4::Label::builder()
-                    .label("CoolBoost")
-                    .xalign(0.0)
-                    .build();
+                let lbl = gtk4::Label::builder().label("CoolBoost").xalign(0.0).build();
                 lbl.add_css_class("heading");
                 let sub = gtk4::Label::builder()
                     .label(l10n::get("Dashboard_CoolBoost/Text"))
@@ -389,9 +385,7 @@ impl DashboardPage {
             card.append(&hdr);
 
             if !supported_modes.is_empty() {
-                let linked = gtk4::Box::builder()
-                    .orientation(gtk4::Orientation::Horizontal)
-                    .build();
+                let linked = gtk4::Box::builder().orientation(gtk4::Orientation::Horizontal).build();
                 linked.add_css_class("linked");
 
                 let selected_mode = mode_policy::target(profile, &caps.operating_modes, limit, rules)
@@ -549,20 +543,14 @@ impl DashboardPage {
         update_temp_dot(&refs.cpu_dot, t.cpu_temperature);
         refs.cpu_detail.set_text(&l10n::format(
             "Dashboard_LoadDetail",
-            &[
-                &format::percent(t.cpu_load),
-                &session.cpu_name().unwrap_or(""),
-            ],
+            &[&format::percent(t.cpu_load), &session.cpu_name().unwrap_or("")],
         ));
         refs.cpu_spark.set_fahrenheit(fahrenheit);
 
         // GPU temperature card
-        if let (Some(lbl), Some(dot), Some(det), Some(sp)) = (
-            &refs.gpu_temp_label,
-            &refs.gpu_dot,
-            &refs.gpu_detail,
-            &refs.gpu_spark,
-        ) {
+        if let (Some(lbl), Some(dot), Some(det), Some(sp)) =
+            (&refs.gpu_temp_label, &refs.gpu_dot, &refs.gpu_detail, &refs.gpu_spark)
+        {
             if t.gpu_asleep {
                 lbl.set_text(l10n::get("Gpu_Idle"));
                 lbl.add_css_class("dim-label");
@@ -577,10 +565,7 @@ impl DashboardPage {
                 update_temp_dot(dot, t.gpu_temperature);
                 det.set_text(&l10n::format(
                     "Dashboard_LoadDetail",
-                    &[
-                        &format::percent(t.gpu_load),
-                        &session.gpu_name().unwrap_or(""),
-                    ],
+                    &[&format::percent(t.gpu_load), &session.gpu_name().unwrap_or("")],
                 ));
             }
             sp.set_fahrenheit(fahrenheit);
@@ -637,8 +622,7 @@ impl DashboardPage {
         // Operating mode controls sync
         let rules = caps.mode_rules();
         let allowed_modes = mode_policy::allowed(&caps.operating_modes, t.power_limit, rules);
-        let shown_mode = mode_policy::target(profile, &caps.operating_modes, t.power_limit, rules)
-            .or(t.operating_mode);
+        let shown_mode = mode_policy::target(profile, &caps.operating_modes, t.power_limit, rules).or(t.operating_mode);
         let note_key = match t.power_limit {
             PowerLimit::Battery => Some("OperatingMode_BatteryModeNote"),
             PowerLimit::LowBattery => Some("OperatingMode_LowBatteryNote"),
@@ -707,11 +691,7 @@ fn build_temp_card(caption: &str) -> (gtk4::Box, gtk4::Label, gtk4::Box, gtk4::L
         .orientation(gtk4::Orientation::Horizontal)
         .spacing(8)
         .build();
-    let title = gtk4::Label::builder()
-        .label(caption)
-        .xalign(0.0)
-        .hexpand(true)
-        .build();
+    let title = gtk4::Label::builder().label(caption).xalign(0.0).hexpand(true).build();
     title.add_css_class("dim-label");
     title.add_css_class("caption");
     let dot = gtk4::Box::builder().valign(gtk4::Align::Center).build();
@@ -761,10 +741,7 @@ fn build_fan_card(caption: &str, gauge_size: i32, compact: bool, paused: bool) -
         .valign(gtk4::Align::Center)
         .build();
 
-    let title = gtk4::Label::builder()
-        .label(caption)
-        .xalign(0.0)
-        .build();
+    let title = gtk4::Label::builder().label(caption).xalign(0.0).build();
     title.add_css_class("dim-label");
     title.add_css_class("caption");
 

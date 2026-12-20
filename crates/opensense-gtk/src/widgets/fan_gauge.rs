@@ -143,8 +143,7 @@ impl FanGauge {
             if st.paused || st.timer_running {
                 return;
             }
-            let needs_anim =
-                st.rpm.unwrap_or(0) > 0 || (st.shown_boost - st.target_boost).abs() > 0.1;
+            let needs_anim = st.rpm.unwrap_or(0) > 0 || (st.shown_boost - st.target_boost).abs() > 0.1;
             if !needs_anim || !self.area.is_mapped() {
                 return;
             }
@@ -266,7 +265,12 @@ fn draw_gauge(area: &gtk4::DrawingArea, cr: &cairo::Context, width: f64, height:
         // Soft outer glow stroke
         cr.set_line_width(ring_stroke + 3.0);
         cr.set_line_cap(cairo::LineCap::Round);
-        cr.set_source_rgba(accent.0, accent.1, accent.2, (if dark { 0.24 } else { 0.16 }) * alpha_scale);
+        cr.set_source_rgba(
+            accent.0,
+            accent.1,
+            accent.2,
+            (if dark { 0.24 } else { 0.16 }) * alpha_scale,
+        );
         cr.new_path();
         if frac >= 0.999 {
             cr.arc(cx, cy, ring_r, 0.0, TAU);
@@ -392,14 +396,7 @@ fn draw_gauge(area: &gtk4::DrawingArea, cr: &cairo::Context, width: f64, height:
     let _ = cr.fill();
 
     // Brushed metallic central hub cap
-    let hub_grad = cairo::RadialGradient::new(
-        cx - hub_r * 0.26,
-        cy - hub_r * 0.30,
-        hub_r * 0.08,
-        cx,
-        cy,
-        hub_r,
-    );
+    let hub_grad = cairo::RadialGradient::new(cx - hub_r * 0.26, cy - hub_r * 0.30, hub_r * 0.08, cx, cy, hub_r);
     hub_grad.add_color_stop_rgba(0.0, 0.34, 0.36, 0.42, 1.0);
     hub_grad.add_color_stop_rgba(0.58, 0.20, 0.21, 0.25, 1.0);
     hub_grad.add_color_stop_rgba(1.0, 0.11, 0.12, 0.15, 1.0);

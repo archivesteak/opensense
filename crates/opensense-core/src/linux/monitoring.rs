@@ -249,10 +249,11 @@ pub struct LinuxGpuPowerState {
 
 impl LinuxGpuPowerState {
     pub fn try_open(gpu: &LinuxGpuAdapter, only_gpu: bool) -> Option<Self> {
-        let pci_path = gpu
-            .pci_bus_id
-            .as_deref()
-            .map(|bdf| PathBuf::from("/sys/bus/pci/devices").join(bdf).join("power/runtime_status"));
+        let pci_path = gpu.pci_bus_id.as_deref().map(|bdf| {
+            PathBuf::from("/sys/bus/pci/devices")
+                .join(bdf)
+                .join("power/runtime_status")
+        });
         let runtime_status_path = pci_path
             .filter(|p| p.exists())
             .unwrap_or_else(|| gpu.sysfs_dir.join("power/runtime_status"));
@@ -616,7 +617,10 @@ fn parse_gpu_adapter(device_dir: &Path) -> Option<LinuxGpuAdapter> {
         .and_then(|u| parse_uevent_field(u, "DRIVER"))
         .map(str::to_owned);
     let subsystem_id = (subsystem_device << 16) | (subsystem_vendor & 0xFFFF);
-    let name = format!("{} GPU ({vendor_id:04X}:{device_id:04X})", vendor_display_name(vendor_id));
+    let name = format!(
+        "{} GPU ({vendor_id:04X}:{device_id:04X})",
+        vendor_display_name(vendor_id)
+    );
     let sysfs_dir = fs::canonicalize(device_dir).unwrap_or_else(|_| device_dir.to_path_buf());
 
     Some(LinuxGpuAdapter {

@@ -29,9 +29,18 @@ pub fn set_enabled(on: bool) -> io::Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("opensense-gtk"));
+    let exe = autostart_exec_path();
     let contents = desktop_entry(&quote_exec(&exe.display().to_string()));
     std::fs::write(&path, contents)
+}
+
+fn autostart_exec_path() -> PathBuf {
+    // Inside an AppImage, current_exe() points at a temporary /tmp/.mount_* path that disappears on exit.
+    std::env::var_os("APPIMAGE")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| std::env::current_exe().ok())
+        .unwrap_or_else(|| PathBuf::from("opensense-gtk"))
 }
 
 fn desktop_entry(exec_line: &str) -> String {

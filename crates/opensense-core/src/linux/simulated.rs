@@ -691,12 +691,9 @@ impl WmiTransport for SimTransport {
                     ("gmOutput".to_owned(), WmiValue::Bytes(s.bar_layout())),
                 ]))
             }
-            (GAMING_CLASS, "GetGamingLED") if int_arg(&args, "gmInput") == keyboard_protocol::ZONE_ENABLE_QUERY => {
-                Ok(WmiOutputs::new([(
-                    "gmOutput".to_owned(),
-                    WmiValue::Integer(s.zones_on << 40),
-                )]))
-            }
+            (GAMING_CLASS, "GetGamingLED") if int_arg(&args, "gmInput") == keyboard_protocol::ZONE_ENABLE_QUERY => Ok(
+                WmiOutputs::new([("gmOutput".to_owned(), WmiValue::Integer(s.zones_on << 40))]),
+            ),
             (bios::METHOD_CLASS, _) => Ok(WmiOutputs::new([(
                 "Return".to_owned(),
                 WmiValue::Text(s.bios_method(method, &args)),
@@ -777,10 +774,7 @@ impl LoadMonitor for SimLoadMonitor {
     fn sample(&self) -> (Option<f64>, Option<f64>) {
         let mut s = crate::lock(&self.0);
         s.step();
-        (
-            Some(s.cpu_load.clamp(0.0, 100.0)),
-            Some(s.gpu_load.clamp(0.0, 100.0)),
-        )
+        (Some(s.cpu_load.clamp(0.0, 100.0)), Some(s.gpu_load.clamp(0.0, 100.0)))
     }
 }
 

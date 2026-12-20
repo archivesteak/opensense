@@ -112,9 +112,7 @@ impl EditorState {
         } else {
             FanCurve::MAX_TEMPERATURE
         };
-        let temperature = temp
-            .clamp(f64::from(low), f64::from(high.max(low)))
-            .round_ties_even() as i32;
+        let temperature = temp.clamp(f64::from(low), f64::from(high.max(low))).round_ties_even() as i32;
         let percent = fan_speed::nearest(pct.clamp(0.0, 100.0).round_ties_even() as i32);
         self.points[index] = CurvePoint::new(temperature, percent);
         if emit {
@@ -584,7 +582,17 @@ fn draw_editor(area: &gtk4::DrawingArea, cr: &cairo::Context, width: f64, height
 
         // Top floating pill badge showing current temperature
         let temp_pill = format::temperature(Some(live_temp), s.fahrenheit);
-        draw_pill_badge(cr, lx, 8.0, &temp_pill, &plot, width, (tr, tg, tb), pill_bg, text_primary);
+        draw_pill_badge(
+            cr,
+            lx,
+            8.0,
+            &temp_pill,
+            &plot,
+            width,
+            (tr, tg, tb),
+            pill_bg,
+            text_primary,
+        );
     }
 
     // Draggable control handles: soft shadow, accent ring, pure white inner core, halo on hover/drag
@@ -624,11 +632,7 @@ fn draw_editor(area: &gtk4::DrawingArea, cr: &cairo::Context, width: f64, height
             format::temperature(Some(f64::from(pt.temperature)), s.fahrenheit),
             format::percent(Some(f64::from(pt.percent)))
         );
-        let top = if py - 36.0 >= plot.y {
-            py - 36.0
-        } else {
-            py + 16.0
-        };
+        let top = if py - 36.0 >= plot.y { py - 36.0 } else { py + 16.0 };
         draw_pill_badge(cr, px, top, &text, &plot, width, accent, pill_bg, text_primary);
     }
 }

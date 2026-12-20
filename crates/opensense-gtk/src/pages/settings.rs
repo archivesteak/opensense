@@ -127,11 +127,7 @@ impl SettingsPage {
             .ui
             .language
             .as_deref()
-            .and_then(|tag| {
-                l10n::AVAILABLE
-                    .iter()
-                    .position(|o| o.tag.eq_ignore_ascii_case(tag))
-            })
+            .and_then(|tag| l10n::AVAILABLE.iter().position(|o| o.tag.eq_ignore_ascii_case(tag)))
             .map_or(0, |i| i + 1) as u32;
         let lang_row = adw::ComboRow::builder()
             .title(l10n::get("Settings_Language/Header"))
@@ -210,10 +206,7 @@ impl SettingsPage {
             Some(v) => l10n::format("Settings_Bios", &[&v]),
             None => l10n::get("Settings_BiosUnknown").to_owned(),
         };
-        let laptop_exp = adw::ExpanderRow::builder()
-            .title(model_name)
-            .subtitle(bios_ver)
-            .build();
+        let laptop_exp = adw::ExpanderRow::builder().title(model_name).subtitle(bios_ver).build();
         let laptop_icon = gtk4::Image::builder()
             .icon_name("computer-symbolic")
             .valign(gtk4::Align::Center)
@@ -413,7 +406,10 @@ impl SettingsPage {
         let ver_text = if engine_ver.is_empty() {
             l10n::format("Settings_Version", &[&version])
         } else {
-            format!("{} (daemon {engine_ver})", l10n::format("Settings_Version", &[&version]))
+            format!(
+                "{} (daemon {engine_ver})",
+                l10n::format("Settings_Version", &[&version])
+            )
         };
         let about_row = adw::ActionRow::builder()
             .title("OpenSense")
@@ -428,10 +424,7 @@ impl SettingsPage {
         about_row.add_suffix(&ver_badge);
         about_group.add(&about_row);
 
-        let ver_row = adw::ActionRow::builder()
-            .title("Version")
-            .subtitle(ver_text)
-            .build();
+        let ver_row = adw::ActionRow::builder().title("Version").subtitle(ver_text).build();
         ver_row.set_subtitle_selectable(true);
         about_group.add(&ver_row);
 

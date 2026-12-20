@@ -506,10 +506,7 @@ impl SystemPage {
                 .is_some();
 
             if caps.battery.charge_limit {
-                let on = power
-                    .charge_limit
-                    .or(fw.and_then(|f| f.charge_limit))
-                    .unwrap_or(false);
+                let on = power.charge_limit.or(fw.and_then(|f| f.charge_limit)).unwrap_or(false);
                 let row = adw::SwitchRow::builder()
                     .title(l10n::get("System_ChargeLimit/Header"))
                     .subtitle(l10n::get("System_ChargeLimit/Description"))
@@ -598,10 +595,7 @@ impl SystemPage {
                     .collect();
                 let refs: Vec<&str> = floor_names.iter().map(String::as_str).collect();
                 let model = gtk4::StringList::new(&refs);
-                let sel = USB_CHARGING_FLOORS
-                    .iter()
-                    .position(|&fl| fl == usb_floor)
-                    .unwrap_or(0) as u32;
+                let sel = USB_CHARGING_FLOORS.iter().position(|&fl| fl == usb_floor).unwrap_or(0) as u32;
                 let indent = gtk4::Box::builder().width_request(12).build();
                 let floor_row = adw::ComboRow::builder()
                     .title("Battery threshold")
@@ -768,9 +762,7 @@ impl SystemPage {
                 let allowed = bios_access.allows(setting.risk) && !view.bios_busy;
                 let dangerous = setting.risk == BiosRisk::Dangerous;
                 let sub = match setting.risk {
-                    BiosRisk::Dangerous if bios_access.allows(setting.risk) => {
-                        l10n::get("Bios_Dangerous")
-                    }
+                    BiosRisk::Dangerous if bios_access.allows(setting.risk) => l10n::get("Bios_Dangerous"),
                     BiosRisk::Dangerous => l10n::get("Bios_DangerousLocked"),
                     _ => "",
                 };
@@ -847,11 +839,7 @@ impl SystemPage {
                 } else {
                     let refs: Vec<&str> = setting.options.iter().map(String::as_str).collect();
                     let model = gtk4::StringList::new(&refs);
-                    let sel = setting
-                        .options
-                        .iter()
-                        .position(|o| o == &setting.current)
-                        .unwrap_or(0) as u32;
+                    let sel = setting.options.iter().position(|o| o == &setting.current).unwrap_or(0) as u32;
                     let row = adw::ActionRow::builder()
                         .title(&setting.name)
                         .subtitle(sub)

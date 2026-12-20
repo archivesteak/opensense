@@ -61,10 +61,10 @@ jobs:
         run: cargo fmt --all --check
 
       - name: Lint
-        run: cargo clippy --workspace --all-targets --release -- -D warnings
+        run: cargo clippy -p opensense-contract -p opensense-core -p opensense-service -p opensense-gtk --all-targets --release -- -D warnings
 
       - name: Test
-        run: cargo test --workspace --release
+        run: cargo test -p opensense-contract -p opensense-core -p opensense-service -p opensense-gtk --release
 
       - name: Build
         run: cargo build --workspace --release
@@ -117,10 +117,165 @@ jobs:
             artifacts/OpenSense-*-Portable-x64.zip
           if-no-files-found: error
 
+  linux-daemon:
+    name: Linux daemon, tests & kernel module
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libgtk-4-dev libadwaita-1-dev libudev-dev \
+            desktop-file-utils appstream "linux-headers-$(uname -r)"
+
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component clippy,rustfmt
+          rustup default "$RUST_TOOLCHAIN"
+
+      - name: Version
+        id: version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            version="${GITHUB_REF_NAME#v}"
+            sed -i -E "s/^version = \".*\"$/version = \"$version\"/" Cargo.toml
+          fi
+          version="$(python3 -c 'import re; print(re.search(r"^version = \"([^\"]+)\"", open("Cargo.toml").read(), re.M).group(1))')"
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Validate desktop and metainfo files
+        run: |
+          desktop-file-validate packaging/linux/opensense.desktop
+          desktop-file-validate packaging/linux/opensense-autostart.desktop
+          desktop-file-validate packaging/linux/flatpak/io.github.archivesteak.OpenSense.desktop
+          appstreamcli validate --no-net packaging/linux/flatpak/io.github.archivesteak.OpenSense.metainfo.xml
+
+      - name: Lint
+        run: cargo clippy -p opensense-contract -p opensense-core -p opensense-service -p opensense-gtk --all-targets --release -- -D warnings
+
+      - name: Test
+        run: cargo test -p opensense-contract -p opensense-core -p opensense-service -p opensense-gtk --release
+
+      - name: Build daemon
+        run: cargo build --release -p opensense-service
+
+      - name: Compile opensense-wmi kernel module
+        run: make -C kernel/opensense-wmi KDIR="/lib/modules/$(uname -r)/build"
+
+      - name: Package daemon tarball
+        run: |
+          version="${{ steps.version.outputs.value }}"
+          stage="artifacts/OpenSense-${version}-linux-daemon-x86_64"
+          mkdir -p "$stage/bin" "$stage/kernel/opensense-wmi" "$stage/packaging/linux" "$stage/resources"
+          cp target/release/opensense-service "$stage/bin/"
+          cp kernel/opensense-wmi/{Kbuild,Makefile,README.md,dkms.conf,modprobe-opensense-wmi.conf,opensense-wmi.conf,opensense_wmi.c,opensense_wmi.h} "$stage/kernel/opensense-wmi/"
+          cp packaging/linux/{README.md,install.sh,uninstall.sh,opensensed.service,opensense.desktop,opensense-autostart.desktop} "$stage/packaging/linux/"
+          cp resources/OpenSense.svg "$stage/resources/"
+          chmod +x "$stage/packaging/linux/install.sh" "$stage/packaging/linux/uninstall.sh"
+          tar -C artifacts -czf "artifacts/OpenSense-${version}-linux-daemon-x86_64.tar.gz" "OpenSense-${version}-linux-daemon-x86_64"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: OpenSense-${{ steps.version.outputs.value }}-linux-daemon-x86_64
+          path: artifacts/OpenSense-*-linux-daemon-x86_64.tar.gz
+          if-no-files-found: error
+
+  linux-appimage:
+    name: Linux AppImage
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            base-devel git curl wget patchelf pkgconf python file binutils \
+            gtk4 libadwaita librsvg gdk-pixbuf2 adwaita-icon-theme desktop-file-utils \
+            rustup squashfs-tools zsync
+
+      - uses: actions/checkout@v7
+
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+
+      - name: Version
+        id: version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            version="${GITHUB_REF_NAME#v}"
+            sed -i -E "s/^version = \".*\"$/version = \"$version\"/" Cargo.toml
+          fi
+          version="$(python3 -c 'import re; print(re.search(r"^version = \"([^\"]+)\"", open("Cargo.toml").read(), re.M).group(1))')"
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build opensense-gtk
+        run: cargo build --release --locked -p opensense-gtk
+
+      - name: Build AppImage
+        run: |
+          chmod +x packaging/linux/appimage/build-appimage.sh
+          ./packaging/linux/appimage/build-appimage.sh --out-dir artifacts
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: OpenSense-${{ steps.version.outputs.value }}-x86_64-AppImage
+          path: |
+            artifacts/OpenSense-*-x86_64.AppImage
+            artifacts/OpenSense-*-x86_64.AppImage.zsync
+          if-no-files-found: error
+
+  linux-flatpak:
+    name: Linux Flatpak
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Flatpak tooling
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            flatpak flatpak-builder ca-certificates python3
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub \
+            org.gnome.Platform//50 \
+            org.gnome.Sdk//50 \
+            org.freedesktop.Sdk.Extension.rust-stable//25.08
+
+      - name: Rust toolchain (for cargo vendor)
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+
+      - name: Version
+        id: version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            version="${GITHUB_REF_NAME#v}"
+            sed -i -E "s/^version = \".*\"$/version = \"$version\"/" Cargo.toml
+          fi
+          version="$(python3 -c 'import re; print(re.search(r"^version = \"([^\"]+)\"", open("Cargo.toml").read(), re.M).group(1))')"
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build Flatpak bundle
+        run: |
+          chmod +x packaging/linux/flatpak/build-flatpak.sh
+          ./packaging/linux/flatpak/build-flatpak.sh --out-dir artifacts
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: OpenSense-${{ steps.version.outputs.value }}-x86_64-flatpak
+          path: artifacts/OpenSense-*-x86_64.flatpak
+          if-no-files-found: error
+
   release:
     name: Publish release
     if: github.ref_type == 'tag'
-    needs: build
+    needs: [build, linux-daemon, linux-appimage, linux-flatpak]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -134,7 +289,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.zip
+          gh release create "$GITHUB_REF_NAME"
+          dist/*.exe dist/*.zip dist/*.tar.gz dist/*.AppImage dist/*.zsync dist/*.flatpak
           --repo "$GITHUB_REPOSITORY"
           --title "OpenSense ${GITHUB_REF_NAME#v}"
           --generate-notes

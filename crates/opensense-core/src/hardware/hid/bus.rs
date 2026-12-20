@@ -389,7 +389,8 @@ mod windows_impl {
                 ..Default::default()
             };
             let mut preparsed = PHIDP_PREPARSED_DATA::default();
-            if HidD_GetAttributes(handle.0, &mut attributes) == 0 || HidD_GetPreparsedData(handle.0, &mut preparsed) == 0
+            if HidD_GetAttributes(handle.0, &mut attributes) == 0
+                || HidD_GetPreparsedData(handle.0, &mut preparsed) == 0
             {
                 return None;
             }

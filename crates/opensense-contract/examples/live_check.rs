@@ -6,12 +6,12 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-#[cfg(unix)]
-use opensense_contract::ipc::{OpenSenseService, unix};
+use opensense_contract::ipc::ServiceEvent;
 #[cfg(windows)]
 use opensense_contract::ipc::pipe;
-use opensense_contract::ipc::ServiceEvent;
 use opensense_contract::ipc::rpc::RpcClient;
+#[cfg(unix)]
+use opensense_contract::ipc::{OpenSenseService, unix};
 use serde_json::Value;
 
 fn same(left: &Value, right: &Value, path: &str, problems: &mut Vec<String>) {

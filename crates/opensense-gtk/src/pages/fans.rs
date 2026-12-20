@@ -236,9 +236,7 @@ impl FansPage {
                     hdr.append(&preset_btn);
                 }
 
-                let kind_box = gtk4::Box::builder()
-                    .orientation(gtk4::Orientation::Horizontal)
-                    .build();
+                let kind_box = gtk4::Box::builder().orientation(gtk4::Orientation::Horizontal).build();
                 kind_box.add_css_class("linked");
                 let fixed_btn = gtk4::ToggleButton::builder()
                     .label(l10n::get("Fans_BoostFixed/Content"))
@@ -539,7 +537,8 @@ impl FansPage {
         self.syncing.set(true);
 
         let unlocked = t.fan_lock.is_none();
-        refs.mode_group.set_sensitive(!caps.controllable_fans().is_empty() && unlocked);
+        refs.mode_group
+            .set_sensitive(!caps.controllable_fans().is_empty() && unlocked);
         if let Some(lock) = t.fan_lock {
             refs.lock_banner.set_title(names::fan_lock(lock));
             refs.lock_banner.set_revealed(true);
@@ -637,10 +636,7 @@ fn build_fan_card(caption: &str, gauge_size: i32, compact: bool, paused: bool) -
         .valign(gtk4::Align::Center)
         .build();
 
-    let title = gtk4::Label::builder()
-        .label(caption)
-        .xalign(0.0)
-        .build();
+    let title = gtk4::Label::builder().label(caption).xalign(0.0).build();
     title.add_css_class("dim-label");
     title.add_css_class("caption");
 

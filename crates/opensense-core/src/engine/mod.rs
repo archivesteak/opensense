@@ -45,13 +45,13 @@ use crate::hardware::acpi::AcpiTable;
 #[cfg(windows)]
 use crate::hardware::boot::BootLogoFolder;
 use crate::hardware::boot::BootLogoStore;
-use crate::hardware::firmware_events::{FirmwareEvent, FirmwareEvents};
 #[cfg(windows)]
 use crate::hardware::firmware_events::WmiFirmwareEvents;
+use crate::hardware::firmware_events::{FirmwareEvent, FirmwareEvents};
 use crate::hardware::firmware_profile::AcerFirmwareProfile;
-use crate::hardware::hid::bus::{HidBus, UnavailableHidBus};
 #[cfg(windows)]
 use crate::hardware::hid::bus::WindowsHidBus;
+use crate::hardware::hid::bus::{HidBus, UnavailableHidBus};
 use crate::hardware::hid::ec_hid::EcHidDevice;
 use crate::hardware::hid::hotkey_input::HidHotkeyWatcher;
 use crate::hardware::system_info::PowerSource;
@@ -63,9 +63,9 @@ use crate::hardware::system_power::WindowsSystemPower;
 #[cfg(windows)]
 use crate::hardware::wmi::WindowsWmi;
 use crate::hardware::wmi::WmiTransport;
-use crate::hardware::{capabilities, firmware_state};
 #[cfg(windows)]
 use crate::hardware::{battery_health, smbios, system_info};
+use crate::hardware::{capabilities, firmware_state};
 use crate::lighting::hid::HidLights;
 use crate::lighting::worker::LightingWorker;
 use crate::lock;

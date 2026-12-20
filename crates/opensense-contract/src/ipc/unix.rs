@@ -214,10 +214,7 @@ impl UnixServer {
                     }
                 }
             } else if (pollfds[0].revents & (libc::POLLERR | libc::POLLHUP | libc::POLLNVAL)) != 0 {
-                result = Err(io::Error::new(
-                    io::ErrorKind::BrokenPipe,
-                    "Unix socket listener failed",
-                ));
+                result = Err(io::Error::new(io::ErrorKind::BrokenPipe, "Unix socket listener failed"));
                 break;
             }
         }
@@ -378,11 +375,7 @@ fn verify_peer(path: &Path, stream: &UnixStream) -> io::Result<()> {
 
 #[cfg(any(target_os = "linux", target_os = "android"))]
 fn peer_uid(stream: &UnixStream) -> io::Result<libc::uid_t> {
-    let mut cred = libc::ucred {
-        pid: 0,
-        uid: 0,
-        gid: 0,
-    };
+    let mut cred = libc::ucred { pid: 0, uid: 0, gid: 0 };
     let mut len = size_of::<libc::ucred>() as libc::socklen_t;
     // SAFETY: `cred` is initialized and `len` holds its byte size; `stream` keeps the fd open for the call.
     let rc = unsafe {
@@ -398,10 +391,7 @@ fn peer_uid(stream: &UnixStream) -> io::Result<libc::uid_t> {
         return Err(io::Error::last_os_error());
     }
     if (len as usize) < size_of::<libc::ucred>() {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "short SO_PEERCRED response",
-        ));
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "short SO_PEERCRED response"));
     }
     Ok(cred.uid)
 }
@@ -424,9 +414,7 @@ mod tests {
     use super::*;
     use crate::bios::{BiosAccess, BiosChangeResult, BiosSetting};
     use crate::boot::{BootLogoResult, BootLogoState};
-    use crate::control::{
-        CalibrationResult, ControlProfile, KeyboardSettings, KeyboardState, PowerSettings,
-    };
+    use crate::control::{CalibrationResult, ControlProfile, KeyboardSettings, KeyboardState, PowerSettings};
     use crate::hardware::{BatteryHealth, CapabilityOverrides, DustDefenderStart, GpuMode};
     use crate::ipc::{EngineSnapshot, EventHandler, EventHub, ServiceError, ServiceEvent, ServiceResult, Subscription};
     use crate::lighting::{LightingConfig, LightingSettings};
@@ -611,7 +599,10 @@ mod tests {
             ..Default::default()
         };
         client.set_profile(&profile).unwrap();
-        assert_eq!(client.get_snapshot().unwrap().settings.profile.auto_boost, profile.auto_boost);
+        assert_eq!(
+            client.get_snapshot().unwrap().settings.profile.auto_boost,
+            profile.auto_boost
+        );
 
         let event = ServiceEvent::SettingsChanged(Box::new(MachineSettings {
             profile,

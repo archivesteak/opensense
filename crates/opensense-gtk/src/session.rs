@@ -382,9 +382,7 @@ impl Session {
                     Vec::new()
                 }
             }
-            SessionEvent::Service { generation, event } if generation == self.generation => {
-                self.on_service(*event)
-            }
+            SessionEvent::Service { generation, event } if generation == self.generation => self.on_service(*event),
             SessionEvent::Service { .. } => Vec::new(),
             SessionEvent::Disconnected { generation } if generation == self.generation => {
                 if self.stopping.load(Ordering::SeqCst) {
@@ -553,9 +551,7 @@ impl Session {
     pub fn start_battery_calibration(&self) {
         let sender = self.sender.clone();
         self.enqueue(move |svc| {
-            let result = svc
-                .start_battery_calibration()
-                .unwrap_or(CalibrationResult::Rejected);
+            let result = svc.start_battery_calibration().unwrap_or(CalibrationResult::Rejected);
             let _ = sender.send_blocking(SessionEvent::CalibrationResult(result));
         });
     }

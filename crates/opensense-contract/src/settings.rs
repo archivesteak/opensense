@@ -735,9 +735,7 @@ pub mod paths {
 
     #[cfg(not(windows))]
     fn non_empty_env(variable: &str) -> Option<PathBuf> {
-        std::env::var_os(variable)
-            .filter(|v| !v.is_empty())
-            .map(PathBuf::from)
+        std::env::var_os(variable).filter(|v| !v.is_empty()).map(PathBuf::from)
     }
 
     /// Each user's app settings: `%APPDATA%\OpenSense\settings.json`.

@@ -117,11 +117,7 @@ impl LightingPage {
             let mut head: Option<gtk4::ToggleButton> = None;
             for light in lights {
                 let label = device_label(light, lights);
-                let btn = segmented_icon_toggle(
-                    device_icon_name(light.location),
-                    &label,
-                    light.id == device.id,
-                );
+                let btn = segmented_icon_toggle(device_icon_name(light.location), &label, light.id == device.id);
                 if let Some(ref h) = head {
                     btn.set_group(Some(h));
                 } else {
@@ -237,10 +233,7 @@ impl LightingPage {
                 } else {
                     format::percent(Some(f64::from(lvl)))
                 };
-                let btn = gtk4::ToggleButton::builder()
-                    .label(text)
-                    .active(lvl == nearest)
-                    .build();
+                let btn = gtk4::ToggleButton::builder().label(text).active(lvl == nearest).build();
                 if let Some(ref h) = head {
                     btn.set_group(Some(h));
                 } else {
@@ -521,10 +514,7 @@ impl LightingPage {
                 header.append(&title);
 
                 if device.zone_switches {
-                    let sw = gtk4::Switch::builder()
-                        .active(z.on)
-                        .valign(gtk4::Align::Center)
-                        .build();
+                    let sw = gtk4::Switch::builder().active(z.on).valign(gtk4::Align::Center).build();
                     let act_s = Rc::clone(&self.on_action);
                     sw.connect_state_set(move |_, active| {
                         act_s(Action::SetLightZoneOn(i, active));
@@ -809,10 +799,7 @@ fn segmented_icon_toggle(icon_name: &str, label: &str, active: bool) -> gtk4::To
     inner.append(&icon);
     inner.append(&lbl);
 
-    gtk4::ToggleButton::builder()
-        .active(active)
-        .child(&inner)
-        .build()
+    gtk4::ToggleButton::builder().active(active).child(&inner).build()
 }
 
 fn device_label(light: &LightingDeviceInfo, all: &[LightingDeviceInfo]) -> String {
@@ -965,7 +952,12 @@ fn zone_color_bar(color: RgbColor, enabled: bool, on_change: impl Fn(RgbColor) +
                 let _ = cr.fill();
 
                 rounded_rect(cr, pad_x + 0.5, pad_y + 0.5, bar_w - 1.0, bar_h - 1.0, r - 0.5);
-                cr.set_source_rgba(if dark { 1.0 } else { 0.0 }, if dark { 1.0 } else { 0.0 }, if dark { 1.0 } else { 0.0 }, 0.09);
+                cr.set_source_rgba(
+                    if dark { 1.0 } else { 0.0 },
+                    if dark { 1.0 } else { 0.0 },
+                    if dark { 1.0 } else { 0.0 },
+                    0.09,
+                );
                 cr.set_line_width(1.0);
                 let _ = cr.stroke();
             }

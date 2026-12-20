@@ -66,7 +66,8 @@ mod windows_impl {
         let mut kind = DEVPROPTYPE::default();
         let mut size = size_of::<T>() as u32;
         // SAFETY: the buffer is one T, as its size says.
-        let result = unsafe { CM_Get_DevNode_PropertyW(node, key, &mut kind, Some((&raw mut value).cast()), &mut size, 0) };
+        let result =
+            unsafe { CM_Get_DevNode_PropertyW(node, key, &mut kind, Some((&raw mut value).cast()), &mut size, 0) };
         (result == CR_SUCCESS && size as usize == size_of::<T>()).then_some(value)
     }
 

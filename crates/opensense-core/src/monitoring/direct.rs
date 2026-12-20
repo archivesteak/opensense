@@ -13,9 +13,9 @@ use super::gpu_power::WindowsGpuPowerState;
 use super::nvml::{NvmlGpuClocks, NvmlGpuSensor, NvmlLibrary};
 #[cfg(windows)]
 use super::windows_gpu::WindowsGpuSensor;
+use super::{GpuClockControl, GpuPowerState, TemperatureSensor};
 #[cfg(windows)]
 use super::{adapters, cpu};
-use super::{GpuClockControl, GpuPowerState, TemperatureSensor};
 
 struct Statuses {
     cpu: SensorStatus,

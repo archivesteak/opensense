@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=OpenSense
+Comment=Fan, performance and lighting control for Acer Nitro and Predator laptops
+Exec=opensense-gtk
+Icon=io.github.archivesteak.OpenSense
+Terminal=false
+Categories=Settings;HardwareSettings;
+StartupWMClass=io.github.archivesteak.OpenSense
+Keywords=Acer;Nitro;Predator;Fan;Thermal;RGB;Battery;

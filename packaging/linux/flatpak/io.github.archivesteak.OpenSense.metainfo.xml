@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.archivesteak.OpenSense</id>
+  <name>OpenSense</name>
+  <summary>Fan, performance, and lighting control for Acer Nitro and Predator laptops</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.archivesteak">
+    <name>OpenSense contributors</name>
+  </developer>
+  <description>
+    <p>
+      OpenSense is an open-source replacement for Acer NitroSense and PredatorSense, built with native GTK4 and libadwaita.
+    </p>
+    <p>
+      Features include real-time CPU and GPU temperature graphs, custom fan curves with Anti-throttle safety, operating modes, RGB keyboard and light-bar control (zoned and per-key), battery charge limits and calibration, GPU MUX switching, and BIOS settings on supported models.
+    </p>
+    <p>
+      Requires the OpenSense host daemon (opensensed.service) and companion ACPI-WMI kernel module (opensense-wmi) to control laptop hardware.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.archivesteak.OpenSense.desktop</launchable>
+  <url type="homepage">https://github.com/archivesteak/opensense</url>
+  <url type="bugtracker">https://github.com/archivesteak/opensense/issues</url>
+  <url type="vcs-browser">https://github.com/archivesteak/opensense</url>
+  <categories>
+    <category>Settings</category>
+    <category>HardwareSettings</category>
+  </categories>
+  <keywords>
+    <keyword>Acer</keyword>
+    <keyword>Nitro</keyword>
+    <keyword>Predator</keyword>
+    <keyword>Fan</keyword>
+    <keyword>Thermal</keyword>
+    <keyword>RGB</keyword>
+    <keyword>Battery</keyword>
+  </keywords>
+  <provides>
+    <binary>opensense-gtk</binary>
+  </provides>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.9.0" date="2026-12-20">
+      <description>
+        <p>First Linux release featuring native GTK4/libadwaita UI, systemd daemon, and companion opensense-wmi kernel module alongside the Rust rewrite.</p>
+      </description>
+    </release>
+  </releases>
+</component>

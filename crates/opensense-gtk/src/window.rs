@@ -16,8 +16,8 @@ use libadwaita as adw;
 use libadwaita::prelude::*;
 use opensense_contract::bios::{self, BiosAccess, BiosChangeResult, BiosSetting};
 use opensense_contract::boot::{BootLogoProblem, BootLogoResult, BootLogoState, rules};
-use opensense_contract::control::{CalibrationResult, FanControlMode, UsbChargingSettings, anti_throttle};
 use opensense_contract::control::fan_speed::DEFAULT_USB_CHARGING_FLOOR;
+use opensense_contract::control::{CalibrationResult, FanControlMode, UsbChargingSettings, anti_throttle};
 use opensense_contract::hardware::{BatteryHealth, DustDefenderStart};
 use opensense_contract::lighting::{LightingEffect, LightingLocation, LightingSettings};
 use opensense_contract::settings::{SettingsStore, UserSettings, paths};
@@ -132,7 +132,11 @@ impl WindowController {
 
         let row_dashboard = sidebar_row(PAGE_DASHBOARD, "view-grid-symbolic", l10n::get("Nav_Dashboard/Content"));
         let row_fans = sidebar_row(PAGE_FANS, "weather-windy-symbolic", l10n::get("Nav_Fans/Content"));
-        let row_lighting = sidebar_row(PAGE_LIGHTING, "preferences-color-symbolic", l10n::get("Nav_Lighting/Content"));
+        let row_lighting = sidebar_row(
+            PAGE_LIGHTING,
+            "preferences-color-symbolic",
+            l10n::get("Nav_Lighting/Content"),
+        );
         let row_system = sidebar_row(PAGE_SYSTEM, "computer-symbolic", l10n::get("Nav_System/Content"));
 
         sidebar_list.append(&row_dashboard);
@@ -153,7 +157,11 @@ impl WindowController {
             .selection_mode(gtk4::SelectionMode::Single)
             .build();
         bottom_sidebar_list.add_css_class("navigation-sidebar");
-        let row_settings = sidebar_row(PAGE_SETTINGS, "preferences-system-symbolic", l10n::get("Settings_Title/Text"));
+        let row_settings = sidebar_row(
+            PAGE_SETTINGS,
+            "preferences-system-symbolic",
+            l10n::get("Settings_Title/Text"),
+        );
         bottom_sidebar_list.append(&row_settings);
 
         let sidebar_content = gtk4::Box::builder()
@@ -213,21 +221,15 @@ impl WindowController {
         stack.add_named(settings.widget(), Some(PAGE_SETTINGS));
         stack.set_visible_child_name(PAGE_STATUS);
 
-        let notice_box = gtk4::Box::builder()
-            .orientation(gtk4::Orientation::Vertical)
-            .build();
+        let notice_box = gtk4::Box::builder().orientation(gtk4::Orientation::Vertical).build();
 
-        let content_inner = gtk4::Box::builder()
-            .orientation(gtk4::Orientation::Vertical)
-            .build();
+        let content_inner = gtk4::Box::builder().orientation(gtk4::Orientation::Vertical).build();
         content_inner.append(&notice_box);
         content_inner.append(&stack);
 
         let content_title = adw::WindowTitle::new(l10n::get("Nav_Dashboard/Content"), "");
 
-        let content_header = adw::HeaderBar::builder()
-            .title_widget(&content_title)
-            .build();
+        let content_header = adw::HeaderBar::builder().title_widget(&content_title).build();
 
         let content_toolbar = adw::ToolbarView::new();
         content_toolbar.set_top_bar_style(adw::ToolbarStyle::Flat);
@@ -441,9 +443,7 @@ impl WindowController {
                 if let Some(c) = weak.upgrade()
                     && !c.screenshot_started.get()
                 {
-                    eprintln!(
-                        "OPENSENSE_GTK_SCREENSHOTS error=timed out waiting for EngineState::Ready"
-                    );
+                    eprintln!("OPENSENSE_GTK_SCREENSHOTS error=timed out waiting for EngineState::Ready");
                     c.session.borrow_mut().shutdown();
                     std::process::exit(1);
                 }
@@ -458,11 +458,7 @@ impl WindowController {
     }
 
     fn apply_theme(&self) {
-        let scheme = match self
-            .theme_override
-            .get()
-            .unwrap_or_else(|| self.user.borrow().ui.theme)
-        {
+        let scheme = match self.theme_override.get().unwrap_or_else(|| self.user.borrow().ui.theme) {
             1 => adw::ColorScheme::ForceLight,
             2 => adw::ColorScheme::ForceDark,
             _ => adw::ColorScheme::Default,
@@ -488,8 +484,7 @@ impl WindowController {
             self.content_title.set_subtitle("");
             return;
         }
-        self.content_title
-            .set_subtitle(session.device_name().unwrap_or(""));
+        self.content_title.set_subtitle(session.device_name().unwrap_or(""));
     }
 
     fn cooling_available(&self) -> bool {
@@ -560,14 +555,16 @@ impl WindowController {
         let session = self.session.borrow();
         match session.state {
             SessionState::Connecting => {
-                self.status_page.set_icon_name(Some("network-transmit-receive-symbolic"));
+                self.status_page
+                    .set_icon_name(Some("network-transmit-receive-symbolic"));
                 self.status_page.set_title(l10n::get("Startup_Connecting/Text"));
                 self.status_page
                     .set_description(Some(&session.socket_path().display().to_string()));
             }
             SessionState::ServiceUnavailable => {
                 self.status_page.set_icon_name(Some("network-offline-symbolic"));
-                self.status_page.set_title(l10n::get("Problem_ServiceUnavailable_Title"));
+                self.status_page
+                    .set_title(l10n::get("Problem_ServiceUnavailable_Title"));
                 self.status_page.set_description(Some(&format!(
                     "Waiting for opensensed at {} (retrying every 2s)…",
                     session.socket_path().display()
@@ -806,12 +803,7 @@ impl WindowController {
                                 self.notices.borrow_mut().dismiss_message(disc_msg);
                                 self.render_notices();
                             } else {
-                                self.push_notice(
-                                    l10n::get("Notice_Service_Title"),
-                                    disc_msg,
-                                    Severity::Warning,
-                                    false,
-                                );
+                                self.push_notice(l10n::get("Notice_Service_Title"), disc_msg, Severity::Warning, false);
                             }
                         }
                     }
@@ -872,8 +864,7 @@ impl WindowController {
         let id = self.active_light_id.borrow();
         let draft = self.light_draft.borrow();
         let sel = self.selected_keys.borrow();
-        self.lighting
-            .rebuild(&session, id.as_deref(), draft.as_ref(), &sel);
+        self.lighting.rebuild(&session, id.as_deref(), draft.as_ref(), &sel);
     }
 
     fn rebuild_system(&self) {
@@ -898,8 +889,7 @@ impl WindowController {
     fn rebuild_settings(&self) {
         let session = self.session.borrow();
         let user = self.user.borrow();
-        self.settings
-            .rebuild(&session, &user, self.lang_restart_needed.get());
+        self.settings.rebuild(&session, &user, self.lang_restart_needed.get());
     }
 
     fn on_telemetry(&self) {
@@ -999,7 +989,10 @@ impl WindowController {
         Some((dev.id.clone(), dev.clone()))
     }
 
-    fn mutate_current_light(&self, f: impl FnOnce(&mut LightingSettings, &opensense_contract::lighting::LightingDeviceInfo)) {
+    fn mutate_current_light(
+        &self,
+        f: impl FnOnce(&mut LightingSettings, &opensense_contract::lighting::LightingDeviceInfo),
+    ) {
         let Some((id, info)) = self.current_light_info() else {
             return;
         };
@@ -1008,7 +1001,12 @@ impl WindowController {
             .borrow()
             .clone()
             .or_else(|| self.session.borrow().settings().lighting.get(&id).cloned())
-            .or_else(|| self.session.borrow().initial_lighting().and_then(|m| m.get(&id).cloned()))
+            .or_else(|| {
+                self.session
+                    .borrow()
+                    .initial_lighting()
+                    .and_then(|m| m.get(&id).cloned())
+            })
             .unwrap_or_else(|| LightingSettings::for_device(&info));
         f(&mut draft, &info);
         *self.light_draft.borrow_mut() = Some(draft.clone());
@@ -1091,10 +1089,9 @@ impl WindowController {
             }
             Action::SetFanCurve(fid, curve) => {
                 let mut profile = self.session.borrow().settings().profile.clone();
-                profile.curves.insert(
-                    fid,
-                    opensense_contract::control::CurveFanSetting::new(curve),
-                );
+                profile
+                    .curves
+                    .insert(fid, opensense_contract::control::CurveFanSetting::new(curve));
                 self.session.borrow_mut().set_profile(profile);
             }
             Action::ResetFanCurveDefault(fid) => {
@@ -1108,10 +1105,9 @@ impl WindowController {
                 let chip = opensense_contract::hardware::FanChannel::get(fid).chip;
                 let curve = anti_throttle::for_chip(chip, limits);
                 let mut profile = self.session.borrow().settings().profile.clone();
-                profile.curves.insert(
-                    fid,
-                    opensense_contract::control::CurveFanSetting::new(curve),
-                );
+                profile
+                    .curves
+                    .insert(fid, opensense_contract::control::CurveFanSetting::new(curve));
                 self.session.borrow_mut().set_profile(profile);
                 self.rebuild_fans();
             }
@@ -1199,7 +1195,9 @@ impl WindowController {
                 let hex = rgb.to_hex();
                 self.mutate_current_light(|draft, info| {
                     while draft.zones.len() < info.zones.max(1) as usize {
-                        draft.zones.push(opensense_contract::lighting::ZoneSetting::new(true, &hex));
+                        draft
+                            .zones
+                            .push(opensense_contract::lighting::ZoneSetting::new(true, &hex));
                     }
                     for z in draft.zones.iter_mut().filter(|z| z.on || !info.zone_switches) {
                         z.color = hex.clone();
@@ -1363,10 +1361,9 @@ impl WindowController {
             }
             Action::SetUsbCharging { on, floor } => {
                 let mut power = self.session.borrow().settings().power;
-                let cur = power.usb_charging.unwrap_or(UsbChargingSettings::new(
-                    false,
-                    DEFAULT_USB_CHARGING_FLOOR,
-                ));
+                let cur = power
+                    .usb_charging
+                    .unwrap_or(UsbChargingSettings::new(false, DEFAULT_USB_CHARGING_FLOOR));
                 power.usb_charging = Some(UsbChargingSettings::new(
                     on.unwrap_or(cur.on),
                     floor.unwrap_or(cur.floor),
@@ -1484,12 +1481,7 @@ impl WindowController {
                 }
             }
             Action::RequestSetBiosPassword(name) => {
-                let max_len = self
-                    .session
-                    .borrow()
-                    .capabilities()
-                    .bios_password_max_length
-                    .max(0) as usize;
+                let max_len = self.session.borrow().capabilities().bios_password_max_length.max(0) as usize;
                 let prompt_name = name.clone();
                 let weak = self.self_weak.borrow().clone();
                 dialogs::prompt_new_bios_password(&self.window, &prompt_name, max_len, move |pw_opt| {
@@ -1501,13 +1493,9 @@ impl WindowController {
                         if ok && let Some(c2) = weak2.upgrade() {
                             let pw = c2.bios_password.borrow().clone();
                             c2.bios_busy.set(true);
-                            c2.session.borrow().execute_bios_action(
-                                BiosAction::SetPassword {
-                                    name: n2,
-                                    new_password,
-                                },
-                                pw,
-                            );
+                            c2.session
+                                .borrow()
+                                .execute_bios_action(BiosAction::SetPassword { name: n2, new_password }, pw);
                             c2.rebuild_system();
                         }
                     });
@@ -1636,11 +1624,7 @@ impl WindowController {
                 let dir = autostart::app_log_dir();
                 let _ = std::fs::create_dir_all(&dir);
                 let file = gio::File::for_path(&dir);
-                gtk4::FileLauncher::new(Some(&file)).launch(
-                    Some(&self.window),
-                    None::<&gio::Cancellable>,
-                    |_| {},
-                );
+                gtk4::FileLauncher::new(Some(&file)).launch(Some(&self.window), None::<&gio::Cancellable>, |_| {});
             }
         }
     }
@@ -1712,8 +1696,7 @@ impl WindowController {
         let arc_bytes: Arc<[u8]> = Arc::from(bytes);
         let turn_on_anim = {
             let session = self.session.borrow();
-            session.capabilities().boot_animation
-                && !session.firmware().and_then(|f| f.boot_animation).unwrap_or(false)
+            session.capabilities().boot_animation && !session.firmware().and_then(|f| f.boot_animation).unwrap_or(false)
         };
         let weak = self.self_weak.borrow().clone();
         dialogs::confirm_boot_logo(&self.window, Arc::clone(&arc_bytes), turn_on_anim, move |ok| {
@@ -1976,13 +1959,7 @@ fn sidebar_row(name: &str, icon_name: &str, label: &str) -> gtk4::ListBoxRow {
     let icon = gtk4::Image::from_icon_name(icon_name);
     icon.set_pixel_size(16);
     hbox.append(&icon);
-    hbox.append(
-        &gtk4::Label::builder()
-            .label(label)
-            .xalign(0.0)
-            .hexpand(true)
-            .build(),
-    );
+    hbox.append(&gtk4::Label::builder().label(label).xalign(0.0).hexpand(true).build());
     let row = gtk4::ListBoxRow::builder().child(&hbox).build();
     row.set_widget_name(name);
     row
@@ -2006,9 +1983,7 @@ fn boot_logo_error(
         }
         BootLogoResult::ColorDepth => l10n::get("BootLogo_ColorDepth").to_owned(),
         BootLogoResult::NotBaseline => l10n::get("BootLogo_NotBaseline").to_owned(),
-        BootLogoResult::ScreenUnknown | BootLogoResult::TooManyPixels => {
-            l10n::get("BootLogo_ScreenUnknown").to_owned()
-        }
+        BootLogoResult::ScreenUnknown | BootLogoResult::TooManyPixels => l10n::get("BootLogo_ScreenUnknown").to_owned(),
         BootLogoResult::NoSpace => l10n::get("BootLogo_NoSpace").to_owned(),
         _ => l10n::get("BootLogo_WriteFailed").to_owned(),
     }
