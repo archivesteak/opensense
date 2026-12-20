@@ -35,6 +35,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -x "${BIN_PATH}" ]] || { echo "Binary not found or not executable: ${BIN_PATH}" >&2; exit 1; }
+BIN_PATH="$(cd "$(dirname "${BIN_PATH}")" && pwd)/$(basename "${BIN_PATH}")"
 
 VERSION="$(python3 - "${REPO_ROOT}/Cargo.toml" <<'PY'
 import re, sys
@@ -55,6 +56,7 @@ cleanup() {
 trap cleanup EXIT
 
 mkdir -p "${OUT_DIR}"
+OUT_DIR="$(cd "${OUT_DIR}" && pwd)"
 
 cd "${WORK_DIR}"
 echo "Downloading quick-sharun..."
@@ -77,4 +79,4 @@ echo "Bundling ${BIN_PATH} with quick-sharun (DEPLOY_GTK=1)..."
 echo "Building AppImage: ${OUTPATH}/${OUTNAME}"
 ./quick-sharun --make-appimage
 
-ls -lh "${OUTPATH}/${OUTNAME}"
+ls -lh "${OUTPATH}/${OUTNAME}"*
