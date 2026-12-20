@@ -35,6 +35,11 @@ modules:
       - install -Dm644 packaging/linux/flatpak/io.github.archivesteak.OpenSense.desktop /app/share/applications/io.github.archivesteak.OpenSense.desktop
       - install -Dm644 packaging/linux/flatpak/io.github.archivesteak.OpenSense.metainfo.xml /app/share/metainfo/io.github.archivesteak.OpenSense.metainfo.xml
       - install -Dm644 resources/OpenSense.svg /app/share/icons/hicolor/scalable/apps/io.github.archivesteak.OpenSense.svg
+      - |
+        if command -v rsvg-convert >/dev/null 2>&1; then
+          mkdir -p /app/share/icons/hicolor/256x256/apps
+          rsvg-convert -w 256 -h 256 resources/OpenSense.svg -o /app/share/icons/hicolor/256x256/apps/io.github.archivesteak.OpenSense.png
+        fi
     sources:
       - type: dir
         path: ../../..

@@ -193,7 +193,7 @@ jobs:
           pacman -Syu --noconfirm --needed \
             base-devel git curl wget patchelf pkgconf python file binutils \
             gtk4 libadwaita librsvg gdk-pixbuf2 adwaita-icon-theme desktop-file-utils \
-            rustup squashfs-tools zsync
+            rustup squashfs-tools zsync xorg-server-xvfb
 
       - uses: actions/checkout@v7
 
@@ -214,6 +214,12 @@ jobs:
 
       - name: Build opensense-gtk
         run: cargo build --release --locked -p opensense-gtk
+
+      - name: Replace Mesa with zero-LLVM debloated build
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/pkgforge-dev/Anylinux-AppImages/refs/heads/main/useful-tools/get-debloated-pkgs.sh" -o /tmp/get-debloated-pkgs.sh
+          chmod +x /tmp/get-debloated-pkgs.sh
+          /tmp/get-debloated-pkgs.sh --add-mesa --prefer-nano
 
       - name: Build AppImage
         run: |
@@ -239,7 +245,8 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            flatpak flatpak-builder ca-certificates python3
+            flatpak flatpak-builder librsvg2-common librsvg2-bin shared-mime-info \
+            desktop-file-utils ca-certificates python3
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y --noninteractive flathub \
             org.gnome.Platform//50 \
