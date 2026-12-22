@@ -1,7 +1,7 @@
 # Báo cáo Scan Mã Nguồn: OpenSense
 
 > **Phạm vi scan:** Toàn bộ cấu trúc giải pháp `OpenSense.sln` tại `d:\opensense` (`src/`, `installer/`, `.github/workflows/`, cấu hình gốc và bộ test `tests/OpenSense.Core.Tests/`).  
-> **Phiên bản trong mã nguồn:** `0.4.2` ([Directory.Build.props](file:///D:/opensense/Directory.Build.props)) · **Target Framework:** `net10.0-windows10.0.19041.0`
+> **Phiên bản trong mã nguồn:** `0.4.3` ([Directory.Build.props](file:///D:/opensense/Directory.Build.props)) · **Target Framework:** `net10.0-windows10.0.19041.0`
 
 ---
 
