@@ -10,7 +10,7 @@ Developer reference for OpenSense's unified **Update Notification Service**, whi
 |---|---|---|
 | Repo & Version Source | [`Directory.Build.props`](../Directory.Build.props) | Defines `<Version>` (`Major.Minor.Patch`) and `<RepositoryUrl>`, embedded into `OpenSense.dll` as `AssemblyMetadataAttribute("RepositoryUrl")`. |
 | Conditional Release Client | [`src/OpenSense.Core/Updates/GitHubUpdater.cs`](../src/OpenSense.Core/Updates/GitHubUpdater.cs) | Sends `GET /releases/latest` with optional `If-None-Match` (`304 Not Modified` = 0-byte body, 0 GitHub rate-limit points), filters drafts/prereleases, selects `-Setup-{arch}.exe` / `-Portable-{arch}.zip`, streams downloads (`80 KB`), and enforces mandatory SHA-256 verification. |
-| Release Monitor | [`src/OpenSense.Core/Updates/UpdateMonitor.cs`](../src/OpenSense.Core/Updates/UpdateMonitor.cs) | WinUI-free monitor (`DefaultInitialDelay = 5 s`, `DefaultPollInterval = 15 min`) caching only `_etag` and `_latest`. Provides `CheckOnceAsync` (conditional background ETag poll respecting declined tags) and `ForceCheckAsync` (uncached on-demand check for Settings that ignores declined tags and surfaces network errors). |
+| Release Monitor | [`src/OpenSense.Core/Updates/UpdateMonitor.cs`](../src/OpenSense.Core/Updates/UpdateMonitor.cs) | WinUI-free monitor (`DefaultInitialDelay = 5 s`, `DefaultPollInterval = 5 min`) caching only `_etag` and `_latest`. Provides `CheckOnceAsync` (conditional background ETag poll respecting declined tags) and `ForceCheckAsync` (uncached on-demand check for Settings that ignores declined tags and surfaces network errors). |
 | Portable File Swapper | [`src/OpenSense.Core/Updates/PortableUpdate.cs`](../src/OpenSense.Core/Updates/PortableUpdate.cs) | Copies unpacked files over the portable folder, backing up replaced files and rolling back both replaced and newly added files on `IOException` / `UnauthorizedAccessException`. |
 | Backend Notification Service | [`src/OpenSense.App/Services/UpdateNotificationService.cs`](../src/OpenSense.App/Services/UpdateNotificationService.cs) | Singleton service started at app launch (`App.xaml.cs`), hooks `SystemEvents.PowerModeChanged` (`Resume`), raises Windows toasts via `ToastService` when hidden, exposes Dashboard notification state (`HasUpdate`, `IsDownloading`, `DownloadProgress`), handles Settings manual checks (`CheckNowCommand`, `IsChecking`, `Status`, `CurrentVersionText`), and executes Yes (install) / No (decline) decisions. |
 | Host & OS Integration | [`src/OpenSense.App/Services/UpdateInstaller.cs`](../src/OpenSense.App/Services/UpdateInstaller.cs) | Detects `InstallKind` (`Installer` vs. `Portable`) via 64-bit HKLM registry, runs silent NSIS `/S /Relaunch`, or extracts and launches two-step portable updates. |
@@ -28,7 +28,7 @@ Developer reference for OpenSense's unified **Update Notification Service**, whi
 
 ```mermaid
 flowchart TD
-    A["CI/CD publishes new GitHub Release (vX.Y.Z)"] -. "New ETag on /releases/latest" .-> B["Background Monitor\n(startup 5s · wake from sleep · every 15m)"]
+    A["CI/CD publishes new GitHub Release (vX.Y.Z)"] -. "New ETag on /releases/latest" .-> B["Background Monitor\n(startup 5s · wake from sleep · every 5m)"]
     M["User clicks 'Check now' in Settings"] --> N["UpdateMonitor.ForceCheckAsync()\nUncached GET /releases/latest (ignores declined tag)"]
     B --> C["GitHubUpdater.CheckWithETagAsync(Kind, ETag)\nGET /releases/latest + If-None-Match"]
     C --> D{"HTTP Status"}

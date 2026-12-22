@@ -303,7 +303,7 @@ public sealed class UpdateMonitorTests
             NullLogger<UpdateMonitor>.Instance,
             timeProvider: time,
             initialDelay: TimeSpan.FromSeconds(5),
-            pollInterval: TimeSpan.FromMinutes(15));
+            pollInterval: UpdateMonitor.DefaultPollInterval);
         monitor.UpdateAvailable += u => detected.TrySetResult(u);
 
         using var cts = new CancellationTokenSource();
@@ -314,9 +314,10 @@ public sealed class UpdateMonitorTests
         await WaitUntilAsync(() => handler.RequestCount >= 1);
         Assert.False(detected.Task.IsCompleted);
 
-        // Deploy v0.2.0 via CI/CD, advance 15 min -> monitor detects and notifies.
+        // Deploy v0.2.0 via CI/CD, advance past the 5-minute default poll interval -> monitor detects and notifies.
         handler.Publish("\"etag-2\"", ReleaseJson("v0.2.0"));
-        time.Advance(TimeSpan.FromMinutes(15));
+        Assert.Equal(TimeSpan.FromMinutes(5), UpdateMonitor.DefaultPollInterval);
+        time.Advance(UpdateMonitor.DefaultPollInterval);
         var update = await detected.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Equal("v0.2.0", update.Tag);
 

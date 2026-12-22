@@ -28,7 +28,7 @@ public enum UpdateDecision
 
 /// <summary>
 /// Backend update notification service. Runs a lightweight conditional ETag monitor (<see cref="UpdateMonitor"/>)
-/// against GitHub Releases (startup + wake + 15-minute conditional checks with 0-byte 304 responses), supports
+/// against GitHub Releases (startup + wake + 5-minute conditional checks with 0-byte 304 responses), supports
 /// on-demand manual checks from Settings, and surfaces an "Update available" notification for the Dashboard.
 /// Clicking it prompts the user Yes/No to update or stay on their current version.
 /// </summary>

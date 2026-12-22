@@ -11,7 +11,7 @@ namespace OpenSense.Core.Updates;
 public sealed partial class UpdateMonitor : IDisposable
 {
     public static readonly TimeSpan DefaultInitialDelay = TimeSpan.FromSeconds(5);
-    public static readonly TimeSpan DefaultPollInterval = TimeSpan.FromMinutes(15);
+    public static readonly TimeSpan DefaultPollInterval = TimeSpan.FromMinutes(5);
 
     private readonly GitHubUpdater _updater;
     private readonly InstallKind _kind;
