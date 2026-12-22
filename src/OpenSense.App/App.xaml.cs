@@ -16,7 +16,7 @@ using OpenSense.Core.Updates;
 using Serilog;
 using Windows.Win32;
 using Windows.Win32.Foundation;
-using Windows.Win32.UI.WindowsAndMessaging;
+using Windows.Win32.Graphics.Gdi;
 
 namespace OpenSense.App;
 
@@ -24,6 +24,7 @@ public partial class App : Application
 {
     private readonly LaunchOptions _options;
     private readonly SingleInstance _instance;
+    private readonly FullscreenPinTracker _fullscreenPin = new();
     private IHost? _host;
     private MainWindow? _window;
     private bool _exiting;
@@ -69,11 +70,14 @@ public partial class App : Application
 
         _window = Services.GetRequiredService<MainWindow>();
         _lastWindowVisible = IsWindowVisible;
+        _window.Activated += OnWindowActivated;
         _window.AppWindow.Changed += (_, e) =>
         {
             if (!e.DidVisibilityChange && !e.DidPresenterChange)
                 return;
             var visible = IsWindowVisible;
+            if (!visible && _fullscreenPin.IsPinned)
+                ReleaseFullscreenPin();
             if (visible != _lastWindowVisible)
             {
                 _lastWindowVisible = visible;
@@ -172,14 +176,15 @@ public partial class App : Application
 
     /// <summary>
     /// Shows OpenSense when hidden, minimized, or behind another window; hides to tray (or minimizes when
-    /// <see cref="UiSettings.CloseToTray"/> is off) when already active in the foreground.
+    /// <see cref="UiSettings.CloseToTray"/> is off) when already active in the foreground or pinned topmost
+    /// over a fullscreen app.
     /// </summary>
     public void ToggleMainWindow()
     {
         if (_window is null || _exiting)
             return;
 
-        var hwnd = new HWND(WinRT.Interop.WindowNative.GetWindowHandle(_window));
+        var hwnd = WindowHandle(_window);
         var isForeground = PInvoke.GetForegroundWindow() == hwnd;
         var closeToTray = Services.GetRequiredService<SettingsService>().Current.Ui.CloseToTray;
         var action = WindowTogglePolicy.Decide(
@@ -187,14 +192,17 @@ public partial class App : Application
             IsWindowMinimized(_window),
             isForeground,
             _window.Shell.IsReady,
-            closeToTray);
+            closeToTray,
+            isPinnedTopMost: _fullscreenPin.IsPinned);
 
         switch (action)
         {
             case WindowToggleAction.HideToTray:
+                ReleaseFullscreenPin();
                 _window.HideToTray();
                 break;
             case WindowToggleAction.Minimize:
+                ReleaseFullscreenPin();
                 if (_window.AppWindow.Presenter is OverlappedPresenter presenter)
                     presenter.Minimize();
                 break;
@@ -212,43 +220,68 @@ public partial class App : Application
         if (_window is null || _exiting)
             return;
 
+        var hwnd = WindowHandle(_window);
+        var wasVisibleOnScreen = IsWindowVisible;
+
+        // Inspect the foreground fullscreen app and active monitor BEFORE showing/activating OpenSense.
+        var foreground = FullscreenWindowHelper.InspectForeground(hwnd);
+        var (ownMonitor, ownNormalBounds) = FullscreenWindowHelper.GetNormalPlacement(hwnd);
+        var sameMonitor = foreground.Monitor == HMONITOR.Null || ownMonitor == foreground.Monitor;
+        var plan = WindowTogglePolicy.PlanShow(
+            wasVisibleOnScreen,
+            sameMonitor,
+            foreground.Kind,
+            ownNormalBounds,
+            foreground.TargetWorkArea);
+
         if (_window.AppWindow.Presenter is OverlappedPresenter presenter && presenter.State == OverlappedPresenterState.Minimized)
             presenter.Restore();
 
+        if (plan.MoveToTargetMonitor && plan.TargetBounds is { } targetBounds)
+            FullscreenWindowHelper.MoveAndResize(_window, targetBounds);
+
+        if (plan.PinTopMost)
+        {
+            _fullscreenPin.OnPinnedShow();
+            FullscreenWindowHelper.SetTopMost(_window, hwnd, topMost: true);
+        }
+        else if (_fullscreenPin.IsPinned)
+        {
+            ReleaseFullscreenPin();
+        }
+
         _window.AppWindow.Show();
         _window.Activate();
-        BringToForeground(new HWND(WinRT.Interop.WindowNative.GetWindowHandle(_window)));
+        FullscreenWindowHelper.BringToForeground(hwnd, foreground.Window, plan.PinTopMost);
     }
 
-    private static unsafe void BringToForeground(HWND hwnd)
+    private void OnWindowActivated(object sender, WindowActivatedEventArgs args)
     {
-        var foreground = PInvoke.GetForegroundWindow();
-        if (foreground == hwnd)
+        if (args.WindowActivationState == WindowActivationState.Deactivated)
+        {
+            if (_fullscreenPin.TryReleaseOnDeactivated())
+                ApplyUnpinnedTopMost();
             return;
+        }
 
-        var currentThread = PInvoke.GetCurrentThreadId();
-        var foregroundThread = foreground == HWND.Null ? 0 : PInvoke.GetWindowThreadProcessId(foreground, null);
-        var attached = foregroundThread != 0 && foregroundThread != currentThread
-            && PInvoke.AttachThreadInput(foregroundThread, currentThread, true);
-        try
-        {
-            PInvoke.BringWindowToTop(hwnd);
-            if (!PInvoke.SetForegroundWindow(hwnd))
-            {
-                // Background raw input (RIDEV_INPUTSINK) has no foreground lock grant when another window owns
-                // focus; briefly toggling TOPMOST lifts the window without leaving it pinned on top.
-                const SET_WINDOW_POS_FLAGS flags = SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW;
-                PInvoke.SetWindowPos(hwnd, new HWND(-1), 0, 0, 0, 0, flags);
-                PInvoke.SetWindowPos(hwnd, new HWND(-2), 0, 0, 0, 0, flags);
-                PInvoke.SetForegroundWindow(hwnd);
-            }
-        }
-        finally
-        {
-            if (attached)
-                PInvoke.AttachThreadInput(foregroundThread, currentThread, false);
-        }
+        _fullscreenPin.OnActivated();
     }
+
+    private void ReleaseFullscreenPin()
+    {
+        if (_fullscreenPin.Release())
+            ApplyUnpinnedTopMost();
+    }
+
+    private void ApplyUnpinnedTopMost()
+    {
+        if (_window is null || _exiting)
+            return;
+        FullscreenWindowHelper.SetTopMost(_window, WindowHandle(_window), topMost: false);
+    }
+
+    private static HWND WindowHandle(MainWindow window) =>
+        new(WinRT.Interop.WindowNative.GetWindowHandle(window));
 
     private void HookSessionEnded()
     {

@@ -222,4 +222,148 @@ public class NitroSenseKeyTests
     {
         Assert.Equal(expected, WindowTogglePolicy.IsWindowVisibleOnScreen(isVisible, isMinimized));
     }
+
+    [Theory]
+    [InlineData(true, WindowToggleAction.HideToTray)]
+    [InlineData(false, WindowToggleAction.Minimize)]
+    public void Toggle_dismisses_when_pinned_topmost_even_if_foreground_focus_was_not_granted(bool closeToTray, WindowToggleAction expected)
+    {
+        Assert.Equal(expected, WindowTogglePolicy.Decide(
+            isVisible: true,
+            isMinimized: false,
+            isForeground: false,
+            isShellReady: true,
+            closeToTray: closeToTray,
+            isPinnedTopMost: true));
+    }
+
+    [Theory]
+    [InlineData("Progman", true)]
+    [InlineData("WorkerW", true)]
+    [InlineData("Shell_TrayWnd", true)]
+    [InlineData("Shell_SecondaryTrayWnd", true)]
+    [InlineData("NotifyIconOverflowWindow", true)]
+    [InlineData("TopLevelWindowForOverflowXamlIsland", true)]
+    [InlineData("ApplicationFrameWindow", false)]
+    [InlineData("UnrealWindow", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void Shell_window_class_ignores_desktop_wallpaper_and_taskbar(string? className, bool expected)
+    {
+        Assert.Equal(expected, WindowTogglePolicy.IsShellWindowClass(className));
+    }
+
+    [Fact]
+    public void Classify_foreground_distinguishes_exclusive_borderless_topmost_shell_and_normal_windows()
+    {
+        var monitor = new PixelRect(0, 0, 1920, 1080);
+        var maximizedWorkArea = new PixelRect(0, 0, 1920, 1040);
+        var normalWindow = new PixelRect(200, 100, 1400, 900);
+
+        Assert.Equal(FullscreenKind.None, WindowTogglePolicy.ClassifyForeground(true, false, true, true, monitor, monitor));
+        Assert.Equal(FullscreenKind.ExclusiveD3D, WindowTogglePolicy.ClassifyForeground(false, false, true, false, monitor, monitor));
+        Assert.Equal(FullscreenKind.BorderlessOrTopMost, WindowTogglePolicy.ClassifyForeground(false, false, false, false, monitor, monitor));
+        Assert.Equal(FullscreenKind.BorderlessOrTopMost, WindowTogglePolicy.ClassifyForeground(false, false, false, true, normalWindow, monitor));
+        Assert.Equal(FullscreenKind.None, WindowTogglePolicy.ClassifyForeground(false, true, false, false, monitor, monitor));
+        Assert.Equal(FullscreenKind.None, WindowTogglePolicy.ClassifyForeground(false, false, false, false, maximizedWorkArea, monitor));
+        Assert.Equal(FullscreenKind.None, WindowTogglePolicy.ClassifyForeground(false, false, false, false, normalWindow, monitor));
+    }
+
+    [Fact]
+    public void Plan_show_follows_active_monitor_only_when_hidden_or_minimized_and_clamps_bounds()
+    {
+        var largeWindow = new PixelRect(0, 0, 2200, 1400);
+        var secondaryWorkArea = new PixelRect(1920, 0, 3840, 1040); // 1920x1040 on Monitor 2
+
+        // Hidden on Monitor 1 while fullscreen on Monitor 2 -> pin topmost & move centered, clamped to Monitor 2.
+        var fromTray = WindowTogglePolicy.PlanShow(
+            wasVisibleOnScreen: false,
+            isOnSameMonitor: false,
+            FullscreenKind.BorderlessOrTopMost,
+            largeWindow,
+            secondaryWorkArea);
+        Assert.True(fromTray.PinTopMost);
+        Assert.True(fromTray.MoveToTargetMonitor);
+        Assert.Equal(secondaryWorkArea, fromTray.TargetBounds);
+
+        // Smaller window restores centered cleanly inside Monitor 2 work area.
+        var standardWindow = new PixelRect(100, 100, 1320, 960); // 1220x860
+        var centered = WindowTogglePolicy.PlanShow(
+            wasVisibleOnScreen: false,
+            isOnSameMonitor: false,
+            FullscreenKind.ExclusiveD3D,
+            standardWindow,
+            secondaryWorkArea);
+        Assert.True(centered.PinTopMost);
+        Assert.True(centered.MoveToTargetMonitor);
+        Assert.Equal(new PixelRect(1920 + 350, 90, 1920 + 350 + 1220, 950), centered.TargetBounds);
+
+        // Empty target work area does not attempt a move.
+        var emptyMonitor = WindowTogglePolicy.PlanShow(
+            wasVisibleOnScreen: false,
+            isOnSameMonitor: false,
+            FullscreenKind.BorderlessOrTopMost,
+            standardWindow,
+            default);
+        Assert.True(emptyMonitor.PinTopMost);
+        Assert.False(emptyMonitor.MoveToTargetMonitor);
+        Assert.Null(emptyMonitor.TargetBounds);
+
+        // Already visible on side Monitor 1 while fullscreen on Monitor 2 -> pin topmost, do NOT steal monitor placement (Option 2C).
+        var parkedOnSideMonitor = WindowTogglePolicy.PlanShow(
+            wasVisibleOnScreen: true,
+            isOnSameMonitor: false,
+            FullscreenKind.BorderlessOrTopMost,
+            standardWindow,
+            secondaryWorkArea);
+        Assert.True(parkedOnSideMonitor.PinTopMost);
+        Assert.False(parkedOnSideMonitor.MoveToTargetMonitor);
+        Assert.Null(parkedOnSideMonitor.TargetBounds);
+
+        // Same monitor normal desktop app -> neither pin nor move.
+        var sameMonitorNormal = WindowTogglePolicy.PlanShow(
+            wasVisibleOnScreen: false,
+            isOnSameMonitor: true,
+            FullscreenKind.None,
+            standardWindow,
+            secondaryWorkArea);
+        Assert.False(sameMonitorNormal.PinTopMost);
+        Assert.False(sameMonitorNormal.MoveToTargetMonitor);
+        Assert.Null(sameMonitorNormal.TargetBounds);
+    }
+
+    [Fact]
+    public void Fullscreen_pin_tracker_ignores_early_transient_deactivate_and_releases_once_activated()
+    {
+        var time = new FakeTimeProvider();
+        var pin = new FullscreenPinTracker(time, TimeSpan.FromMilliseconds(350));
+
+        Assert.False(pin.IsPinned);
+        Assert.False(pin.TryReleaseOnDeactivated());
+
+        // Pinned over fullscreen app: transient Deactivated before activation & inside grace window is ignored.
+        pin.OnPinnedShow();
+        Assert.True(pin.IsPinned);
+        time.Advance(TimeSpan.FromMilliseconds(100));
+        Assert.False(pin.TryReleaseOnDeactivated());
+        Assert.True(pin.IsPinned);
+
+        // Once OpenSense actually activates, clicking back into the fullscreen app immediately releases TopMost.
+        pin.OnActivated();
+        Assert.True(pin.HasBeenActivatedSincePin);
+        Assert.True(pin.TryReleaseOnDeactivated());
+        Assert.False(pin.IsPinned);
+
+        // If activation never arrived (e.g. elevated app) and Deactivated arrives after grace period, release cleanly.
+        pin.OnPinnedShow();
+        time.Advance(TimeSpan.FromMilliseconds(400));
+        Assert.True(pin.TryReleaseOnDeactivated());
+        Assert.False(pin.IsPinned);
+
+        // Explicit dismiss always releases immediately.
+        pin.OnPinnedShow();
+        Assert.True(pin.Release());
+        Assert.False(pin.IsPinned);
+        Assert.False(pin.Release());
+    }
 }

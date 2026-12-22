@@ -1,93 +1,112 @@
-# NitroSense Key & Global Shortcut Window Toggle
+# Window Toggle & Fullscreen Presentation
 
-Developer reference for how OpenSense toggles its main window when pressing the hardware NitroSense/PredatorSense key or the user-configured global shortcut (`OpenShortcut`).
-
-Mainly in the commmit c0f754146c701d9b62d2efb7ad5232554e3a7280 (opensense key toggling adjustments)
+How OpenSense shows and hides its main window when you press the **NitroSense/PredatorSense key**, a **custom shortcut**, the **tray icon**, or launch a second copy—including appearing cleanly above fullscreen apps and picking the right monitor.
 
 ---
 
-## 1. Architecture Overview (Why Input Listening Lives in `OpenSense.App`)
+## 1. Quick Summary
 
-OpenSense runs across two process boundaries:
-
-| Process | Session / Privilege | Responsibilities |
-|---|---|---|
-| `OpenSense.Service.exe` | Session 0 (`LocalSystem`) | Owns WMI/EC/HID hardware (`OpenSenseEngine`) and serves RPC over the `"OpenSense"` named pipe. Cannot receive interactive desktop keyboard Raw Input (`WM_INPUT`) or control user-session windows. |
-| `OpenSense.App.exe` | Interactive user session (`asInvoker`, or elevated in Portable mode) | Hosts the WinUI 3 `MainWindow`, `TrayService`, `NitroSenseKey` (Raw Input `RIDEV_INPUTSINK` on a hidden `MessageWindow`), and `OpenShortcut` (`RegisterHotKey`). |
-
-Because both `NitroSenseKey` and `OpenShortcut` live inside `OpenSense.App.exe`, dismissing the window must keep `OpenSense.App.exe` running (hide to tray or minimize) rather than calling `App.Current.Quit()`, otherwise future keypresses would no longer be received.
-
----
-
-## 2. Component Ownership
-
-- [`src/OpenSense.App/Services/NitroSenseKey.cs`](../src/OpenSense.App/Services/NitroSenseKey.cs) — Win32 Raw Input listener (`RIDEV_INPUTSINK`) for extended keyboard scan code `E0 75` and Acer vendor HID collection `0x88:0x01` (`81 FF`). Raises `Pressed` on the UI thread.
-- [`src/OpenSense.App/Services/NitroSenseKeyTracker.cs`](../src/OpenSense.App/Services/NitroSenseKeyTracker.cs) — WinUI/Win32-free state machine handling key-down edge detection, cross-channel (`E0 75` + HID `81 FF`) monotonic timestamp debouncing (`DefaultDebounceWindow = 100 ms`), and bounded registration retries.
-- [`src/OpenSense.App/Services/OpenShortcut.cs`](../src/OpenSense.App/Services/OpenShortcut.cs) — Global Win32 hotkey (`RegisterHotKey` with `MOD_NOREPEAT`) for the user-chosen shortcut. Raises `Pressed` on the UI thread (automatically unregistered while recording a new shortcut in `SettingsViewModel.RecordShortcut()`).
-- [`src/OpenSense.App/Services/WindowTogglePolicy.cs`](../src/OpenSense.App/Services/WindowTogglePolicy.cs) — WinUI/Win32-free pure decision policy deciding `Show`, `HideToTray`, or `Minimize`, plus on-screen visibility evaluation.
-- [`src/OpenSense.App/App.xaml.cs`](../src/OpenSense.App/App.xaml.cs) — Wires `nitroSenseKey.Pressed` and `shortcut.Pressed` to `RequestToggleMainWindow()`, keeps `_instance.Activated` and `TrayService` on `ShowMainWindow()`, and pauses UI animations via `WindowVisibilityChanged` when hidden or minimized.
-- [`src/OpenSense.App/MainWindow.xaml.cs`](../src/OpenSense.App/MainWindow.xaml.cs) — Exposes `HideToTray()` so both window close (`X`) and key toggle reuse the same hide + one-time `TrayHintShown` toast flow.
+| Situation | What happens |
+|---|---|
+| Normal desktop app | Opens on its current monitor without pinning `TopMost`. |
+| Fullscreen / always-on-top app (F11 browser, video, borderless or exclusive game) | Pins `TopMost` while open (**Smart Auto-Release**) so it stays visible above the app. |
+| Clicking back into the fullscreen app | Releases `TopMost` automatically (no focus theft), so OpenSense drops behind the app. |
+| Pressing NitroSense key again while OpenSense is active or pinned | Hides to the tray (or minimizes if `CloseToTray` is off) and releases `TopMost`. |
+| Dual monitor — OpenSense was **hidden/minimized** | Moves and centers OpenSense onto the monitor where the active app is running (clamped to fit). |
+| Dual monitor — OpenSense is **already visible** on a side monitor | Leaves it where you put it. |
 
 ---
 
-## 3. Execution Flow
+## 2. Step-by-Step Execution Workflow
 
 ```mermaid
 flowchart TD
-    A["User presses NitroSense key (WM_INPUT) or OpenShortcut (WM_HOTKEY)"] --> B{"Source"}
-    B -- "NitroSenseKey" --> C["NitroSenseKeyTracker\n• Reject non-E0 75 / held repeat\n• 100 ms cross-channel dedupe (E0 75 + HID 81 FF)"]
-    B -- "OpenShortcut" --> D["RegisterHotKey (MOD_NOREPEAT)"]
-    C -- "Accepted" --> E["App.RequestToggleMainWindow()"]
-    C -- "Ignored" --> Z["No-op"]
-    D --> E
-    E --> F{"_window ready?"}
-    F -- "No" --> G["Set _showPending = true"]
-    F -- "Yes" --> H["WindowTogglePolicy.Decide(\n  isVisible, isMinimized,\n  GetForegroundWindow() == hwnd,\n  Shell.IsReady, CloseToTray)"]
-    H -- "Show" --> I["App.ShowMainWindow()\nRestore + Show + Activate + BringToForeground"]
-    H -- "HideToTray" --> J["MainWindow.HideToTray()\nAppWindow.Hide() + one-time tray toast\nFocus returns to previous app"]
-    H -- "Minimize" --> K["OverlappedPresenter.Minimize()\nFocus returns to previous app"]
+    A["Input arrives:\nNitroSenseKey (WM_INPUT) · OpenShortcut (WM_HOTKEY)\nTray click · Second app launch"] --> B{"Toggle or Show-only?"}
+
+    B -- "Toggle (key / shortcut)" --> C["1. WindowTogglePolicy.Decide(...)"]
+    C -- "HideToTray / Minimize" --> D["Release TopMost (if pinned)\nHide to tray or Minimize\n(App stays running to keep listening)"]
+    C -- "Show" --> E
+    B -- "Show-only (tray / relaunch)" --> E["2. App.ShowMainWindow()"]
+
+    E --> F["3. Inspect active window & own placement\nFullscreenWindowHelper.InspectForeground()\nFullscreenWindowHelper.GetNormalPlacement()"]
+    F --> G["4. Build plan: WindowTogglePolicy.PlanShow()\n• PinTopMost = fullscreen or non-shell TopMost\n• MoveToTargetMonitor = hidden/min AND different monitor"]
+    G --> H["5. If minimized -> presenter.Restore()"]
+    H --> I["6. If MoveToTargetMonitor -> MoveAndResize()\n(centered & clamped to target monitor work area)"]
+    I --> J["7. Sync TopMost state (no premature show)\n• Pin -> OnPinnedShow() + SetTopMost(true)\n• Not needed & pinned -> ReleaseFullscreenPin()"]
+    J --> K["8. AppWindow.Show() + Activate()"]
+    K --> L["9. FullscreenWindowHelper.BringToForeground()\n(see Section 3 escalation ladder)"]
+    L --> M["MainWindow is visible above the app"]
+
+    M --> N{"User clicks back to\nthe fullscreen app"}
+    N --> O["Window.Activated (Deactivated)"]
+    O --> P{"TryReleaseOnDeactivated()\nActivated already seen OR > 350 ms grace?"}
+    P -- "Yes" --> Q["SetTopMost(false) with SWP_NOACTIVATE\nDrops cleanly behind fullscreen app"]
+    P -- "No (transient blip)" --> M
 ```
 
----
+### Reading the flow in plain steps
 
-## 4. Design Invariants & Edge Cases
-
-1. **Misclick recovery vs. hardware duplicate dedupe (`100 ms` window):**
-   - Some Acer firmware/drivers report a single NitroSense press over both keyboard `E0 75` and vendor HID `81 FF` within ~5–30 ms, or emit repeated HID packets.
-   - `NitroSenseKeyTracker` shares a monotonic `TimeProvider.GetTimestamp()` cooldown (`DefaultDebounceWindow = 100 ms`) across both `HandleKeyboardInput` and `HandleHidReports`.
-   - `100 ms` is long enough to swallow dual-channel hardware duplicates and switch bounce, while short enough that a deliberate fast double-tap (~150–250 ms) immediately dismisses an accidental press.
-   - `ResetKeyState()` (called on session lock/unlock/resume) clears both `_keyDown` and debounce state.
-2. **True foreground check (`GetForegroundWindow() == hwnd`):**
-   - If OpenSense is open *behind* a game or browser, `AppWindow.IsVisible` is still `true`, so `WindowTogglePolicy.Decide` checks `isForeground` before dismissing. The first press brings OpenSense to the front; a second press while active dismisses it.
-3. **Never terminates the listener on toggle:**
-   - When `UiSettings.CloseToTray` is `true` (default), toggling hides to the notification area.
-   - When `UiSettings.CloseToTray` is `false`, toggling calls `OverlappedPresenter.Minimize()` instead of `App.Current.Quit()` so the next keypress still reopens the app.
-4. **Animation pausing while minimized:**
-   - WinUI 3 keeps `AppWindow.IsVisible == true` when a window is minimized.
-   - `App.IsWindowVisible` uses `WindowTogglePolicy.IsWindowVisibleOnScreen(isVisible, isMinimized)` and `AppWindow.Changed` checks both `DidVisibilityChange` and `DidPresenterChange`, ensuring `FanRotor` and `KeyboardPreview` pause Win2D/Composition animations while minimized as well as hidden.
-5. **Show-only entry points remain show-only:**
-   - Single-instance relaunch (`SingleInstance.Activated`) and `TrayService` left-click / "Open" menu continue calling `ShowMainWindow()` so they never unexpectedly hide the window.
+1. **Catch the trigger** — `NitroSenseKey` (Raw Input `E0 75` or HID `81 FF`, deduplicated across both channels for `100 ms`) or `OpenShortcut` (`RegisterHotKey`) calls `App.RequestToggleMainWindow()`. Tray clicks and second-instance launches call `App.RequestShowMainWindow()` directly so they never accidentally hide the window.
+2. **Decide `Show` vs. dismiss** — `WindowTogglePolicy.Decide()` dismisses only when the window is on screen, startup finished (`Shell.IsReady`), and OpenSense is either the foreground window or currently pinned `TopMost` over a fullscreen app. Otherwise it chooses `Show`.
+3. **Inspect before showing** — Before touching OpenSense's visibility, `FullscreenWindowHelper.InspectForeground()` checks the *current* foreground window (`QUNS_RUNNING_D3D_FULL_SCREEN`, `WS_EX_TOPMOST`, or bounds covering the full monitor while ignoring system shell windows), and `GetNormalPlacement()` reads OpenSense's restored size/monitor via `GetWindowPlacement`.
+4. **Plan** — `WindowTogglePolicy.PlanShow()` returns `PinTopMost`, `MoveToTargetMonitor`, and clamped centered `TargetBounds`.
+5. **Restore** — If minimized, `presenter.Restore()` brings it out of the taskbar.
+6. **Move (multi-monitor only)** — If `MoveToTargetMonitor` is true, `AppWindow.MoveAndResize()` centers it on the target monitor's work area.
+7. **Set `TopMost` state** — `SetTopMost()` updates both `OverlappedPresenter.IsAlwaysOnTop` and Win32 `SetWindowPos(..., SWP_NOACTIVATE)` without prematurely showing the window. If a pinned window is summoned over a normal desktop app, the old pin is cleared here.
+8. **Show & activate** — Calls `AppWindow.Show()` then `_window.Activate()`.
+9. **Escalate foreground focus** — If Windows didn't hand focus to OpenSense yet, `BringToForeground()` walks the escalation ladder below.
+10. **Auto-release later** — Once `MainWindow` loses focus (`WindowActivationState.Deactivated`) after activation (or after the `350 ms` startup grace), or whenever the window is hidden/minimized (`AppWindow.Changed`), `TopMost` is cleared with `SWP_NOACTIVATE`.
 
 ---
 
-## 5. Complexity & Memory Profile
+## 3. How `BringToForeground()` Escalates Focus
 
-- **Keyboard Raw Input (`HandleKeyboardInput`):** `O(1)` time. Non-matching keys exit before acquiring `_gate` or reading the clock.
-- **HID Raw Input (`HandleHidReports`):** `O(k)` time, where `k = min(reportCount, payload.Length / reportSize)` (typically `k = 1`). Non-matching reports exit before locking.
-- **Window toggle decision (`WindowTogglePolicy.Decide`):** `O(1)` time.
-- **Per-event heap allocations:** `0 bytes` (`RAWINPUT` uses `stackalloc`, debounce uses stack primitives `long` / `TimeSpan`, no debounce timer).
-- **Persistent memory overhead:** ~24–32 bytes added to the singleton `NitroSenseKeyTracker` instance (`TimeProvider` ref, `TimeSpan`, `long`, `bool`).
+Background Raw Input (`RIDEV_INPUTSINK`) does not grant Windows foreground focus permission, and some fullscreen games block thread attachment. Rather than sending fake `Alt` keystrokes (`SendInput`), OpenSense escalates in order and stops as soon as `GetForegroundWindow() == hwnd`:
+
+| Step | Win32 call | When it runs |
+|---|---|---|
+| 1 | Return immediately | `_window.Activate()` already gave OpenSense focus. |
+| 2 | `BringWindowToTop` + `SetForegroundWindow` | Standard foreground attempt. |
+| 3 | `AttachThreadInput` → `BringWindowToTop` + `SetForegroundWindow` + `SetActiveWindow` | Same-integrity apps (F11 browsers, borderless games) that ignored Step 2. Always detaches in `finally`. |
+| 4 | Brief `HWND_TOPMOST` → `HWND_NOTOPMOST` + `SetForegroundWindow` | Normal desktop windows only (`!pinTopMost`), to lift above normal windows without staying pinned. |
+| 5 | `SwitchToThisWindow(hwnd, true)` + `SetForegroundWindow` (+ re-apply `HWND_TOPMOST` if `pinTopMost`) | Last resort when focus is still blocked (including legacy DirectX Exclusive Fullscreen, where handing focus lets DXGI step out of exclusive mode). |
 
 ---
 
-## 6. Testing & Extending
+## 4. Two-Process Setup & Key Files
 
-Pure logic lives in `NitroSenseKeyTracker.cs` and `WindowTogglePolicy.cs`, which are compiled directly into `tests/OpenSense.Core.Tests` without WinUI/Win32 dependencies.
+`OpenSense.Service.exe` runs in Session 0 (`LocalSystem`) for hardware access and cannot receive interactive keyboard input or manage desktop windows. All window/input logic lives in `OpenSense.App.exe`, which is why dismissing the window hides or minimizes it instead of quitting.
 
-- Tests: [`tests/OpenSense.Core.Tests/NitroSenseKeyTests.cs`](../tests/OpenSense.Core.Tests/NitroSenseKeyTests.cs)
-- Run locally:
-  ```powershell
-  dotnet build tests\OpenSense.Core.Tests -c Release --no-restore --disable-build-servers
-  tests\OpenSense.Core.Tests\bin\Release\net10.0-windows10.0.19041.0\OpenSense.Core.Tests.exe
-  ```
-- To customize foreground dismiss behavior in the future (e.g., an optional user preference), extend `WindowTogglePolicy.Decide` and pass the preference from `App.ToggleMainWindow()`.
+| File | Role |
+|---|---|
+| [`src/OpenSense.App/Services/NitroSenseKey.cs`](../src/OpenSense.App/Services/NitroSenseKey.cs) | Raw Input listener (`E0 75` + Acer vendor HID `81 FF`) on a hidden message-only window. |
+| [`src/OpenSense.App/Services/NitroSenseKeyTracker.cs`](../src/OpenSense.App/Services/NitroSenseKeyTracker.cs) | Pure key-down edge detection, `100 ms` cross-channel debounce (`0` heap allocations per event), and retry backoff. |
+| [`src/OpenSense.App/Services/OpenShortcut.cs`](../src/OpenSense.App/Services/OpenShortcut.cs) | Global `RegisterHotKey` (`MOD_NOREPEAT`) listener for the custom shortcut in Settings. |
+| [`src/OpenSense.App/Services/WindowTogglePolicy.cs`](../src/OpenSense.App/Services/WindowTogglePolicy.cs) | Pure, WinUI-free policy: `WindowTogglePolicy` (`Decide`, `IsShellWindowClass`, `ClassifyForeground`, `CenterInWorkArea`, `PlanShow`) and `FullscreenPinTracker`. |
+| [`src/OpenSense.App/Services/FullscreenWindowHelper.cs`](../src/OpenSense.App/Services/FullscreenWindowHelper.cs) | Focused Win32 interop (`InspectForeground`, `GetNormalPlacement`, `MoveAndResize`, `SetTopMost`, `BringToForeground`). API list lives in [`NativeMethods.txt`](../src/OpenSense.App/NativeMethods.txt). |
+| [`src/OpenSense.App/App.xaml.cs`](../src/OpenSense.App/App.xaml.cs) | Wires triggers, `ShowMainWindow()`, `ToggleMainWindow()`, `OnWindowActivated`, `AppWindow.Changed`, and `WindowVisibilityChanged`. |
+| [`src/OpenSense.App/MainWindow.xaml.cs`](../src/OpenSense.App/MainWindow.xaml.cs) | Provides `HideToTray()` (shared by `X` close button and key toggle). |
+
+---
+
+## 5. Important Rules & Known Limits
+
+- **Ignored system windows (`IsShellWindowClass`):** `Progman`, `WorkerW`, `Shell_TrayWnd`, `Shell_SecondaryTrayWnd`, `NotifyIconOverflowWindow`, and `TopLevelWindowForOverflowXamlIsland` are never treated as fullscreen/topmost user apps (so opening OpenSense from the desktop or hidden `^` tray overflow won't falsely pin `TopMost`).
+- **350 ms grace on pin release:** `FullscreenPinTracker` ignores stray `Deactivated` events before initial activation within `350 ms` of pinning. Once OpenSense activates, any click away releases `TopMost` immediately.
+- **Minimized window placement:** `GetNormalPlacement()` reads `WINDOWPLACEMENT.rcNormalPosition` so minimized windows (live rect `-32000,-32000`) keep their true size and display. *(Caveat: Win32 stores `rcNormalPosition` in workspace coordinates, so monitor detection right at a screen edge with a top- or left-docked taskbar can differ by taskbar thickness.)*
+- **Windows UIPI (admin) limit:** Works over normal apps, F11 browsers, borderless/DX12 games, and all windows in elevated **Portable mode**. In non-elevated **Installed mode** (`asInvoker`), Windows prevents placing OpenSense above an **Administrator `WS_EX_TOPMOST`** window or attaching to its thread.
+- **Pinned dismissal:** Even if Windows refuses to hand keyboard focus to OpenSense, pressing the NitroSense key again still dismisses it because `Decide()` checks `isForeground || isPinnedTopMost`.
+- **Animation pausing:** WinUI leaves `AppWindow.IsVisible == true` when minimized, so `App.IsWindowVisible` checks `isVisible && !isMinimized` to pause Win2D/Composition animations (`FanRotor`, `KeyboardPreview`) in both hidden and minimized states.
+- **No accidental exit on toggle:** With `CloseToTray` off, toggling minimizes instead of quitting so the next keypress still opens OpenSense.
+
+---
+
+## 6. Testing
+
+Pure logic in `WindowTogglePolicy.cs` and `NitroSenseKeyTracker.cs` is linked directly into `tests/OpenSense.Core.Tests` with zero WinUI/Win32 dependencies ([`NitroSenseKeyTests.cs`](../tests/OpenSense.Core.Tests/NitroSenseKeyTests.cs)).
+
+```powershell
+dotnet build tests\OpenSense.Core.Tests -c Release --no-restore --disable-build-servers
+tests\OpenSense.Core.Tests\bin\Release\net10.0-windows10.0.19041.0\OpenSense.Core.Tests.exe
+dotnet build src\OpenSense.App -c Release -p:Platform=x64 --no-restore --disable-build-servers
+```
